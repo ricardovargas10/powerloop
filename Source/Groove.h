@@ -101,7 +101,9 @@ public:
         std::vector<std::unique_ptr<float[]>> own;
         std::atomic<int> chunks { 0 };
         std::vector<float> peaks;
-        int length = 0, offset = 0;
+        int length = 0, offset = 0;        // o pedaço que toca (o corte)
+        int total = 0;                     // a gravação inteira, pra dá pra abrir o corte de novo
+        int autoIni = 0, autoFim = 0;      // o corte automático (sem o silêncio do começo e do fim)
 
         Audio() { peaks.assign ((size_t) maxChunks << (chunkBits - peakBits), 0.0f); }
 
@@ -161,6 +163,8 @@ public:
             fs = sampleRate;
             latency = juce::jmax (0, roundTripLatency);
             drums.prepare (fs);
+            fadeIn = juce::jmax (1, (int) (0.003 * fs));
+            fadeOut = juce::jmax (1, (int) (0.015 * fs));
             recomputeTiming();
         }
     }
@@ -242,8 +246,11 @@ public:
                     if (st == Play || t.gainNow > 1.0e-5f)
                     {
                         const int k = a->offset + t.pos;
-                        addL += a->l (k) * t.gainNow;
-                        addR += a->r (k) * t.gainNow;
+                        float g = t.gainNow;
+                        if (t.pos < fadeIn)                     g *= (float) t.pos / (float) fadeIn;
+                        else if (a->length - t.pos <= fadeOut)  g *= (float) (a->length - t.pos) / (float) fadeOut;
+                        addL += a->l (k) * g;
+                        addR += a->r (k) * g;
                         if (++t.pos >= a->length) t.pos = 0;   // acabou o som: recomeça
                     }
                 }
@@ -452,6 +459,35 @@ public:
     }
 
     void setMuted (int id, bool m)          { if (auto* t = find (id)) t->muted = m; }
+
+    // corte manual: ini e fim de 0 a 1 da gravação inteira
+    void setTrim (int id, double ini, double fim)
+    {
+        auto* t = find (id);
+        if (t == nullptr) return;
+        const juce::SpinLock::ScopedLockType sl (lock);
+        Audio* a = t->cur.get();
+        if (a == nullptr || a->total <= 0 || t->state == Empty || t->state == Rec || t->state == Count) return;
+        const int ml = juce::jmin (a->total, minLen());
+        int i0 = juce::jlimit (0, a->total - ml, (int) std::round (ini * a->total));
+        int i1 = juce::jlimit (i0 + ml, a->total, (int) std::round (fim * a->total));
+        a->offset = i0; a->length = i1 - i0;
+        if (t->pos >= a->length) t->pos = 0;
+        t->dirty = true;
+    }
+
+    // volta pro corte automático
+    void autoTrim (int id)
+    {
+        auto* t = find (id);
+        if (t == nullptr) return;
+        const juce::SpinLock::ScopedLockType sl (lock);
+        Audio* a = t->cur.get();
+        if (a == nullptr || a->autoFim <= a->autoIni || t->state == Empty || t->state == Rec || t->state == Count) return;
+        a->offset = a->autoIni; a->length = a->autoFim - a->autoIni;
+        if (t->pos >= a->length) t->pos = 0;
+        t->dirty = true;
+    }
     void setTrackVolume (int id, float v)   { if (auto* t = find (id)) { const float g = v / 80.0f; t->volume = g * g; } }
 
     // Apagar: fica vazia (dá pra desfazer com Z)
@@ -541,31 +577,55 @@ public:
     {
         juce::Array<juce::var> list;
 
+        // picos de [start, start + span) em numBins barras; o que passar de "upto" fica vazio
+        auto bins = [] (const Audio* a, int start, int span, int upto)
+        {
+            juce::Array<juce::var> pk;
+            for (int b = 0; b < numBins; ++b)
+            {
+                float m = 0;
+                const int b0 = start + (int) ((int64_t) span * b / numBins);
+                if (a != nullptr && span > 0 && b0 < upto)
+                {
+                    const int s = b0 >> peakBits;
+                    const int e = juce::jmax (s + 1, juce::jmin (upto, start + (int) ((int64_t) span * (b + 1) / numBins)) >> peakBits);
+                    for (int k = s; k < e && k < (int) a->peaks.size(); ++k) m = juce::jmax (m, a->peaks[(size_t) k]);
+                }
+                pk.add (std::round (juce::jmin (1.0f, m) * 1000.0f) / 1000.0);
+            }
+            return pk;
+        };
+
         for (auto& t : tracks)
             if (t->dirty.exchange (false))
             {
-                juce::Array<juce::var> pk;
-                const Audio* a = nullptr;
-                int start = 0, len = 0;
-
-                if (t->state == Rec && t->rec != nullptr) { a = t->rec.get(); len = t->writtenShared.load(); }
-                else if (t->state != Empty && t->state != Count && t->cur != nullptr) { a = t->cur.get(); start = t->cur->offset; len = t->cur->length; }
-
-                for (int b = 0; b < numBins; ++b)
-                {
-                    float m = 0;
-                    if (a != nullptr && len > 0)
-                    {
-                        const int s = (start + (int) ((int64_t) len * b / numBins)) >> peakBits;
-                        const int e = juce::jmax (s + 1, (start + (int) ((int64_t) len * (b + 1) / numBins)) >> peakBits);
-                        for (int k = s; k < e && k < (int) a->peaks.size(); ++k) m = juce::jmax (m, a->peaks[(size_t) k]);
-                    }
-                    pk.add (std::round (juce::jmin (1.0f, m) * 1000.0f) / 1000.0);
-                }
-
                 auto* f = new juce::DynamicObject();
                 f->setProperty ("id", t->id);
-                f->setProperty ("picos", pk);
+
+                if (t->state == Rec && t->rec != nullptr)
+                {
+                    // gravando: escala parada (do tamanho da maior faixa, ou 8 s), dobra só se passar do fim
+                    const int len = t->writtenShared.load();
+                    int escala = (int) (8.0 * fs);
+                    for (auto& o : tracks)
+                        if (o.get() != t.get() && ! o->hidden && o->cur != nullptr && o->state != Empty)
+                            escala = juce::jmax (escala, o->cur->length);
+                    while (escala < len) escala *= 2;
+                    f->setProperty ("picos", bins (t->rec.get(), 0, escala, len));
+                }
+                else if (t->state != Empty && t->state != Count && t->cur != nullptr)
+                {
+                    const Audio* a = t->cur.get();
+                    const int total = juce::jmax (a->total, a->offset + a->length);
+                    f->setProperty ("picos", bins (a, a->offset, a->length, a->offset + a->length));
+                    f->setProperty ("inteiro", bins (a, 0, total, total));
+                    f->setProperty ("ini", (double) a->offset / total);
+                    f->setProperty ("fim", (double) (a->offset + a->length) / total);
+                    f->setProperty ("total", total / fs);
+                }
+                else
+                    f->setProperty ("picos", bins (nullptr, 0, 0, 0));
+
                 list.add (juce::var (f));
             }
 
@@ -597,13 +657,17 @@ public:
                     const auto name = "faixa-" + juce::String (i + 1) + ".wav";
                     if (! writeWav (*t->cur, tmp.getChildFile (name), wav)) return false;
                     o->setProperty ("arquivo", name);
+                    o->setProperty ("ini", t->cur->offset / fs);
+                    o->setProperty ("fim", (t->cur->offset + t->cur->length) / fs);
+                    o->setProperty ("autoIni", t->cur->autoIni / fs);
+                    o->setProperty ("autoFim", t->cur->autoFim / fs);
                 }
 
             list.add (juce::var (o));
         }
 
         auto* root = new juce::DynamicObject();
-        root->setProperty ("versao", 1);
+        root->setProperty ("versao", 2);
         root->setProperty ("faixas", list);
         root->setProperty ("extra", extra);
         if (! tmp.getChildFile ("projeto.json").replaceWithText (juce::JSON::toString (juce::var (root))))
@@ -638,6 +702,14 @@ public:
             if (f["arquivo"].toString().isNotEmpty())
                 if (auto a = readWav (folder.getChildFile (f["arquivo"].toString()), fm))
                 {
+                    // corte salvo (loops antigos não têm: toca o arquivo inteiro)
+                    auto amostra = [&a, this] (const juce::var& v, int padrao)
+                    { return v.isVoid() ? padrao : juce::jlimit (0, a->total, (int) std::round ((double) v * fs)); };
+                    const int i0 = amostra (f["ini"], 0), i1 = amostra (f["fim"], a->total);
+                    if (i1 - i0 >= juce::jmin (a->total, minLen())) { a->offset = i0; a->length = i1 - i0; }
+                    a->autoIni = amostra (f["autoIni"], a->offset);
+                    a->autoFim = amostra (f["autoFim"], a->offset + a->length);
+                    if (a->autoFim <= a->autoIni) { a->autoIni = a->offset; a->autoFim = a->offset + a->length; }
                     t->cur = std::move (a);
                     t->state = Stopped;
                 }
@@ -694,11 +766,50 @@ private:
         t.cur = std::move (t.rec);
         t.cur->length = t.written;
         t.cur->offset = t.recOffset;   // compensa o atraso: o som que chega agora foi tocado um pouco antes
+        t.cur->total = juce::jmin (t.cur->capacity(), t.recOffset + t.written);
         t.tail = t.recOffset;          // e continua gravando esse pedacinho que ainda vai chegar
         if (t.tail == 0) t.writing = nullptr;
+        cortarSilencio (*t.cur, t.cur->offset, t.cur->offset + t.cur->length);
         startPlaying (t);
         lastUndoId = t.id;
     }
+
+    // Tira o silêncio do começo e do fim: a faixa fica só com o que foi tocado.
+    // Usa os picos (1 a cada 1024 amostras) pra achar rápido e depois acerta na amostra.
+    void cortarSilencio (Audio& a, int from, int to)
+    {
+        a.autoIni = a.offset; a.autoFim = a.offset + a.length;
+        if (to - from <= minLen()) return;
+
+        const int pb0 = from >> peakBits, pb1 = juce::jmin ((int) a.peaks.size() - 1, (to - 1) >> peakBits);
+        float top = 0;
+        for (int k = pb0; k <= pb1; ++k) top = juce::jmax (top, a.peaks[(size_t) k]);
+        if (top < 0.01f) return;                                   // só chiado: deixa como está
+
+        const float thr = juce::jmax (0.004f, top * 0.06f);        // ~24 dB abaixo do mais alto
+        int first = -1, last = -1;
+        for (int k = pb0; k <= pb1 && first < 0; ++k) if (a.peaks[(size_t) k] > thr) first = k;
+        for (int k = pb1; k >= pb0 && last < 0; --k)  if (a.peaks[(size_t) k] > thr) last = k;
+        if (first < 0) return;
+
+        auto alto = [&a, thr] (int i) { return std::abs (a.l (i)) > thr || std::abs (a.r (i)) > thr; };
+        int s = juce::jmax (from, first << peakBits);
+        const int sEnd = juce::jmin (to, (first + 1) << peakBits);
+        while (s < sEnd - 1 && ! alto (s)) ++s;
+        int e = juce::jmin (to, (last + 1) << peakBits) - 1;
+        const int eStart = juce::jmax (from, last << peakBits);
+        while (e > eStart && ! alto (e)) --e;
+
+        int ini = juce::jmax (from, s - (int) (0.012 * fs));       // um tiquinho antes da palhetada
+        int fim = juce::jmin (to, e + (int) (0.08 * fs));          // e um tiquinho do fim da nota
+        if (fim - ini < minLen()) fim = juce::jmin (to, ini + minLen());
+        if (fim - ini < minLen()) ini = juce::jmax (from, fim - minLen());
+
+        a.offset = ini; a.length = fim - ini;
+        a.autoIni = ini; a.autoFim = fim;
+    }
+
+    int minLen() const { return (int) (0.15 * fs); }
 
     void cancel (Track& t)
     {
@@ -739,13 +850,14 @@ private:
         if (writer == nullptr) return false;
 
         juce::AudioBuffer<float> buf (2, 8192);
-        for (int done = 0; done < a.length; )
+        const int total = juce::jmax (a.total, a.offset + a.length);
+        for (int done = 0; done < total; )
         {
-            const int n = juce::jmin (8192, a.length - done);
+            const int n = juce::jmin (8192, total - done);
             for (int i = 0; i < n; ++i)
             {
-                buf.setSample (0, i, a.l (a.offset + done + i));
-                buf.setSample (1, i, a.r (a.offset + done + i));
+                buf.setSample (0, i, a.l (done + i));
+                buf.setSample (1, i, a.r (done + i));
             }
             if (! writer->writeFromAudioSampleBuffer (buf, 0, n)) return false;
             done += n;
@@ -795,6 +907,8 @@ private:
 
         a->length = outPos;
         a->offset = 0;
+        a->total = outPos;
+        a->autoIni = 0; a->autoFim = outPos;
         if (a->length <= 0) return nullptr;
         return a;
     }
@@ -845,7 +959,7 @@ private:
 
     double fs = 48000;
     float bpm = 92;
-    int latency = 0;
+    int latency = 0, fadeIn = 144, fadeOut = 720;
     int barLen = 1, stepStart[17] {};
     int drumPos = 0, nextStep = 0;
     bool fillThisBar = false, crashNow = false;

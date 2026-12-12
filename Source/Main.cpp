@@ -174,6 +174,8 @@ private:
         else if (action == "faixa.mudo")        g.setMuted (id, (bool) value["v"]);
         else if (action == "faixa.vol")         g.setTrackVolume (id, (float) (double) value["v"]);
         else if (action == "faixa.apagar")      g.clearTrack (id);
+        else if (action == "faixa.corte")       g.setTrim (id, (double) value["ini"], (double) value["fim"]);
+        else if (action == "faixa.corteAuto")   g.autoTrim (id);
         else if (action == "loop.lista")        sendLoopList();
         else if (action == "loop.salvar")
         {
@@ -411,7 +413,8 @@ class PowerLoopApplication : public juce::JUCEApplication
 public:
     const juce::String getApplicationName() override       { return JUCE_APPLICATION_NAME_STRING; }
     const juce::String getApplicationVersion() override    { return POWERLOOP_VERSAO; }
-    bool moreThanOneInstanceAllowed() override             { return false; }
+    // só um PowerLoop aberto por vez (o teste interno pode rodar junto)
+    bool moreThanOneInstanceAllowed() override             { return getCommandLineParameters().contains ("--teste-som"); }
 
     void initialise (const juce::String& args) override
     {
@@ -542,6 +545,37 @@ public:
             g2->prepare (fs, 960);
             auto res = g2->loadProject (proj, 10);
             folder.getChildFile ("8-loop-salvo.txt").replaceWithText (juce::String (saved ? "salvou " : "nao salvou ") + juce::JSON::toString (res, true));
+        }
+
+        // corte do silêncio: 1 s de chiado, 1 s de som, 1 s de chiado → a faixa tem que ficar com ~1 s
+        {
+            auto g = std::make_unique<Groove>();
+            g->prepare (fs, 960);
+            g->addTrack (1);
+            g->pressRec (1);
+            const int total = (int) (fs * 3);
+            juce::AudioBuffer<float> io (2, block);
+            juce::String log;
+            for (int s = 0; s < total + (int) fs; s += block)
+            {
+                if (s == total) g->pressRec (1);
+                for (int i = 0; i < block; ++i)
+                {
+                    const int k = s + i;
+                    float x = (rnd.nextFloat() * 2 - 1) * 0.0004f;
+                    if (k >= (int) fs && k < 2 * (int) fs) x += dry[(size_t) (k - (int) fs)] * 2.0f;
+                    io.setSample (0, i, x); io.setSample (1, i, x);
+                }
+                g->service();
+                g->process (io.getWritePointer (0), io.getWritePointer (1), block);
+            }
+            auto dur = [&g] { return (double) g->describe()["faixas"][0]["dur"]; };
+            auto ondas = g->takePeaks();
+            log << "auto: dur=" << dur() << " ini=" << (double) ondas[0]["ini"] << " fim=" << (double) ondas[0]["fim"] << " total=" << (double) ondas[0]["total"] << "\n";
+            g->setTrim (1, 0.0, 1.0);   log << "inteiro: dur=" << dur() << "\n";
+            g->setTrim (1, 0.5, 0.52);  log << "minimo: dur=" << dur() << "\n";
+            g->autoTrim (1);            log << "volta auto: dur=" << dur() << "\n";
+            folder.getChildFile ("9-corte.txt").replaceWithText (log);
         }
 
         juce::AudioBuffer<float> in (1, n);

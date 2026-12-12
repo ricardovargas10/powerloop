@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 # Versão no padrão SemVer (semver.org): MAJOR.MINOR.PATCH
 #   PATCH (0.1.1): só correção  ·  MINOR (0.2.0): coisa nova  ·  MAJOR (1.0.0): versão pronta/estável pras lives
 #   Versão de teste: preencha POWERLOOP_TESTE (ex.: "beta.1" vira 0.2.0-beta.1)
-project(PowerLoop VERSION 0.1.0 LANGUAGES C CXX)
+project(PowerLoop VERSION 0.1.1 LANGUAGES C CXX)
 set(POWERLOOP_TESTE "")
 if(POWERLOOP_TESTE)
     set(POWERLOOP_VERSAO "${PROJECT_VERSION}-${POWERLOOP_TESTE}")

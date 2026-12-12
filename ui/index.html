@@ -23,7 +23,7 @@
 
   /* ---------- barra de cima ---------- */
   .topbar {
-    display: flex; align-items: center; gap: 22px;
+    display: flex; align-items: center; gap: 16px;
     background: linear-gradient(180deg, #1b1d21, #131518);
     border: 1px solid #262a30; border-radius: 12px;
     padding: 14px 20px; margin-bottom: 12px;
@@ -34,11 +34,11 @@
   .logo { display: flex; align-items: center; gap: 10px; }
   .logo img { width: 30px; height: 30px; display: block; }
   .tb-item { display: flex; flex-direction: column; gap: 5px; }
-  .tb-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
-  .tb-value { font-family: var(--fb); font-weight: 700; font-size: 13px; }
+  .tb-label { font-size: 10px; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+  .tb-value { font-family: var(--fb); font-weight: 700; font-size: 13px; white-space: nowrap; }
   .select {
     background: #0e0f12; border: 1px solid #2c3037; border-radius: 7px;
-    padding: 7px 10px; font-size: 12px; min-width: 180px;
+    padding: 7px 10px; font-size: 12px; min-width: 150px;
     display: flex; justify-content: space-between; gap: 10px;
   }
   .meter { height: 5px; background: #0e0f12; border-radius: 3px; overflow: hidden; }
@@ -53,6 +53,8 @@
   #modeSeg.bass button.on { background: #7fb2ff; color: #07152e; }
   .badge { font-family: var(--fb); font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 6px; background: #10261a; color: #3ddc84; border: 1px solid #1f4a31; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; margin-right: 6px; }
+  .dot.off { background: #555b66; box-shadow: none; }
+  .tb-value.off { color: var(--muted); }
   .spacer { flex: 1; }
   /* menus que abrem abaixo (listbox) */
   .dd { position: relative; }
@@ -177,7 +179,7 @@
   .clicavel:hover { border-color: #f2c14e; }
   .badge.medio { background: #2a2410; color: #f2c14e; border-color: #4a3f1a; }
   .badge.alto { background: #2a1212; color: #ff5b5b; border-color: #4a1f1f; }
-  .slider { width: 120px; accent-color: #f2c14e; }
+  .slider { width: 110px; accent-color: #f2c14e; }
 
   /* ---------- cenas ---------- */
   .scenes {
@@ -329,6 +331,22 @@
   .wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .wave .empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--muted); }
   .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; left: 0; }
+  /* corte da faixa */
+  .w-tools { position: absolute; top: 5px; right: 6px; display: none; gap: 6px; z-index: 3; }
+  .track[data-estado="tocando"] .w-tools, .track[data-estado="parada"] .w-tools { display: flex; }
+  .w-btn { font-family: var(--fb); font-weight: 700; font-size: 10px; text-transform: uppercase; color: #fff; background: rgba(8,6,13,.85); border: 1px solid rgba(255,255,255,.2); border-radius: 5px; padding: 3px 7px; cursor: pointer; }
+  .w-btn:hover, .w-btn:focus-visible { border-color: #f2c14e; outline: none; }
+  .w-btn.b-ok { background: #f2c14e; color: #241a00; border-color: #f2c14e; }
+  .b-auto, .b-ok, .w-fora, .w-alca { display: none; }
+  .track.cortando .b-cut { display: none; }
+  .track.cortando .b-auto, .track.cortando .b-ok { display: inline-block; }
+  .track.cortando .wave { overflow: visible; border-color: rgba(242,193,78,.45); }
+  .track.cortando .w-fora { display: block; position: absolute; top: 0; bottom: 0; background: rgba(8,6,13,.75); z-index: 1; pointer-events: none; }
+  .w-fora-l { left: 0; border-radius: 7px 0 0 7px; } .w-fora-r { right: 0; border-radius: 0 7px 7px 0; }
+  .track.cortando .w-alca { display: block; position: absolute; top: -4px; bottom: -4px; width: 16px; margin-left: -8px; cursor: ew-resize; z-index: 2; touch-action: none; }
+  .w-alca::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 4px; background: #f2c14e; border-radius: 2px; box-shadow: 0 0 8px rgba(242,193,78,.7); }
+  .w-alca::after { content: ""; position: absolute; left: 2px; top: 50%; width: 12px; height: 24px; margin-top: -12px; background: #f2c14e; border-radius: 3px; }
+  .w-alca:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 3px; }
   .t-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
   .t-actions .fs-box { margin: 0; }
   .t-actions .fs { width: 44px; height: 44px; }
@@ -457,7 +475,7 @@
     </div>
     <div class="tb-item">
       <div class="tb-label">Stream Deck</div>
-      <div class="tb-value"><span class="dot"></span>Conectado</div>
+      <div class="tb-value off" title="O Stream Deck entra na próxima fase"><span class="dot off"></span>Em breve</div>
     </div>
     <div class="tb-item">
       <div class="tb-label">Volume geral</div>
@@ -473,48 +491,9 @@
     <span class="chip ghost" id="presetManage">Editar</span>
   </div>
 
-  <!-- 1. loop station + bateria -->
-  <div class="section-title">Loop station <small>Rec começa e termina a gravação · Play toca e para · cada faixa tem o tamanho do que você tocou</small></div>
+  <!-- 1. loop station -->
+  <div class="section-title">Loop station <small>Rec começa e termina a gravação · Play toca e para · o silêncio do começo e do fim sai sozinho · ✂ Cortar ajusta</small></div>
   <section class="board">
-
-    <div class="pedal drums on">
-      <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
-      <div class="p-top"><span>Marcador de tempo</span><span>Sincroniza o delay</span></div>
-      <div class="dr-grid">
-        <div class="dr-left">
-          <div class="dr-head"><div><div class="p-title">Bateria</div><div class="p-sub">Clique ou bateria completa</div></div>
-            <div class="led-box dr-led" id="drLed"><span class="led"></span><span class="led-txt">Parada</span></div></div>
-          <div class="seg" id="drMode">
-            <button>Desligada</button>
-            <button>Só clique</button>
-            <button class="on">Bateria</button>
-          </div>
-          <div class="dr-bpm">
-            <button class="btn" id="bpmDown" title="Mais devagar">−</button>
-            <div class="lcd"><div><small>Andamento</small><b id="bpm">92</b></div><div><small>Compasso</small><b>4/4</b></div></div>
-            <button class="btn" id="bpmUp" title="Mais rápido">+</button>
-          </div>
-          <button class="btn" id="btnTap" style="align-self:flex-start" title="Bata no ritmo pra marcar o andamento">Tap tempo <span class="key" data-atalho="tap">T</span></button>
-        </div>
-        <div>
-          <div class="dr-styles" id="drStyles">
-            <span class="chip on" data-st="rock">Rock</span>
-            <span class="chip" data-st="pop">Pop</span>
-            <span class="chip" data-st="funk">Funk</span>
-            <span class="chip" data-st="balada">Balada</span>
-            <span class="chip" data-st="reggae">Reggae</span>
-            <span class="chip" data-st="bossa">Bossa</span>
-          </div>
-          <div class="steps" id="steps"></div>
-          <div class="beats"><span></span><span>1</span><span></span><span></span><span></span><span>2</span><span></span><span></span><span></span><span>3</span><span></span><span></span><span></span><span>4</span><span></span><span></span><span></span></div>
-        </div>
-        <div class="dr-right">
-          <div class="knob sm" id="drVol" data-s="bateria.volume" data-label="Volume" data-value="60"></div>
-          <button class="btn" id="btnFill" title="Faz uma virada no próximo compasso">Virada <span class="key" data-atalho="virada">V</span></button>
-          <div class="fs-box" style="margin-top:4px"><div class="fs" id="drPlay"><i></i></div><div class="fs-label">Play / Stop <span class="key" data-atalho="bateria">B</span></div></div>
-        </div>
-      </div>
-    </div>
 
     <div class="pedal looper on">
       <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
@@ -689,6 +668,49 @@
       </section>
     </div>
   </div>
+
+  <!-- 4. bateria -->
+  <div class="section-title">Bateria <small>Play / Stop liga e desliga · o delay segue o andamento</small></div>
+  <section class="board">
+    <div class="pedal drums on">
+      <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+      <div class="p-top"><span>Marcador de tempo</span><span>Sincroniza o delay</span></div>
+      <div class="dr-grid">
+        <div class="dr-left">
+          <div class="dr-head"><div><div class="p-title">Bateria</div><div class="p-sub">Clique ou bateria completa</div></div>
+            <div class="led-box dr-led" id="drLed"><span class="led"></span><span class="led-txt">Parada</span></div></div>
+          <div class="seg" id="drMode">
+            <button>Desligada</button>
+            <button>Só clique</button>
+            <button class="on">Bateria</button>
+          </div>
+          <div class="dr-bpm">
+            <button class="btn" id="bpmDown" title="Mais devagar">−</button>
+            <div class="lcd"><div><small>Andamento</small><b id="bpm">92</b></div><div><small>Compasso</small><b>4/4</b></div></div>
+            <button class="btn" id="bpmUp" title="Mais rápido">+</button>
+          </div>
+          <button class="btn" id="btnTap" style="align-self:flex-start" title="Bata no ritmo pra marcar o andamento">Tap tempo <span class="key" data-atalho="tap">T</span></button>
+        </div>
+        <div>
+          <div class="dr-styles" id="drStyles">
+            <span class="chip on" data-st="rock">Rock</span>
+            <span class="chip" data-st="pop">Pop</span>
+            <span class="chip" data-st="funk">Funk</span>
+            <span class="chip" data-st="balada">Balada</span>
+            <span class="chip" data-st="reggae">Reggae</span>
+            <span class="chip" data-st="bossa">Bossa</span>
+          </div>
+          <div class="steps" id="steps"></div>
+          <div class="beats"><span></span><span>1</span><span></span><span></span><span></span><span>2</span><span></span><span></span><span></span><span>3</span><span></span><span></span><span></span><span>4</span><span></span><span></span><span></span></div>
+        </div>
+        <div class="dr-right">
+          <div class="knob sm" id="drVol" data-s="bateria.volume" data-label="Volume" data-value="60"></div>
+          <button class="btn" id="btnFill" title="Faz uma virada no próximo compasso">Virada <span class="key" data-atalho="virada">V</span></button>
+          <div class="fs-box" style="margin-top:4px"><div class="fs" id="drPlay"><i></i></div><div class="fs-label">Play / Stop <span class="key" data-atalho="bateria">B</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
 </div>
 
@@ -1035,7 +1057,11 @@
       <div class="t-name"><div class="t-num">${n}</div><div>
         <div><input class="t-input" value="${esc(opts.nome || "Faixa " + n)}" spellcheck="false"><span class="t-edit">✎</span></div>
         <div class="t-state"><span class="led sm"></span><span class="t-label">${label}</span></div></div></div>
-      <div class="wave">${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}</div>
+      <div class="wave">${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}
+        <div class="w-fora w-fora-l"></div><div class="w-fora w-fora-r"></div>
+        <div class="w-alca w-ini" role="slider" tabindex="0" aria-label="Começo do corte" aria-valuemin="0" aria-valuemax="100"></div>
+        <div class="w-alca w-fim" role="slider" tabindex="0" aria-label="Fim do corte" aria-valuemin="0" aria-valuemax="100"></div>
+        <div class="w-tools"><button class="w-btn b-cut" title="Ajustar onde a faixa começa e termina">✂ Cortar</button><button class="w-btn b-auto" title="Volta pro corte que o programa fez sozinho">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
       <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 80 : 70 + (n * 7) % 20)}"></div></div>
       <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
       <div class="t-actions">
@@ -1059,8 +1085,60 @@
     knob._onValue = v => cmd("faixa.vol", { id, v });
     makeKnob(knob);
     if (demo) drawWave(t.querySelector(".wave"), opts.seed, opts.partial || 1, demo === "rec");
+    setupCorte(t, id);
     renumber();
     return t;
+  }
+  // ----- corte: alças amarelas no começo e no fim da faixa -----
+  function setupCorte(t, id) {
+    const w = t.querySelector(".wave");
+    t._corte = { ini: 0, fim: 1, total: 0, arrastando: null };
+    t.querySelector(".b-cut").addEventListener("click", () => { t.classList.add("cortando"); renderOnda(t); t.querySelector(".w-ini").focus(); });
+    t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); renderOnda(t); });
+    t.querySelector(".b-auto").addEventListener("click", () => cmd("faixa.corteAuto", { id }));
+    let ultimoEnvio = 0;
+    const enviar = final => {
+      const agora = performance.now();
+      if (final || agora - ultimoEnvio > 60) { ultimoEnvio = agora; cmd("faixa.corte", { id, ini: t._corte.ini, fim: t._corte.fim }); }
+    };
+    const minimo = () => t._corte.total > 0 ? Math.min(1, 0.15 / t._corte.total) : 0.02;
+    const mover = (qual, x) => {
+      const c = t._corte, m = minimo();
+      if (qual === "ini") c.ini = Math.max(0, Math.min(c.fim - m, x)); else c.fim = Math.min(1, Math.max(c.ini + m, x));
+      posCorte(t);
+    };
+    t.querySelectorAll(".w-alca").forEach(h => {
+      const qual = h.classList.contains("w-ini") ? "ini" : "fim";
+      h.addEventListener("pointerdown", e => { e.preventDefault(); h.focus(); h.setPointerCapture(e.pointerId); t._corte.arrastando = qual; });
+      h.addEventListener("pointermove", e => {
+        if (t._corte.arrastando !== qual) return;
+        const r = w.getBoundingClientRect();
+        mover(qual, (e.clientX - r.left) / r.width); enviar(false);
+      });
+      const soltar = () => { if (t._corte.arrastando !== qual) return; t._corte.arrastando = null; enviar(true); };
+      h.addEventListener("pointerup", soltar); h.addEventListener("pointercancel", soltar);
+      h.addEventListener("keydown", e => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault(); e.stopPropagation();
+        const passo = e.shiftKey ? 0.05 : 0.005;
+        mover(qual, t._corte[qual] + (e.key === "ArrowLeft" ? -passo : passo)); enviar(true);
+      });
+    });
+  }
+  function posCorte(t) {
+    const c = t._corte; if (!c) return;
+    t.querySelector(".w-fora-l").style.width = (c.ini * 100) + "%";
+    t.querySelector(".w-fora-r").style.width = ((1 - c.fim) * 100) + "%";
+    const seg = v => (v * c.total).toFixed(1).replace(".", ",") + " s";
+    [["w-ini", c.ini], ["w-fim", c.fim]].forEach(([cl, v]) => {
+      const h = t.querySelector("." + cl);
+      h.style.left = (v * 100) + "%"; h.setAttribute("aria-valuenow", Math.round(v * 100)); h.setAttribute("aria-valuetext", seg(v));
+    });
+  }
+  function renderOnda(t) {
+    const o = t._onda; if (!o) return;
+    drawPeaks(t, t.classList.contains("cortando") && o.inteiro ? o.inteiro : o.picos);
+    posCorte(t);
   }
   function rand(seed) { return () => (seed = (seed * 9301 + 49297) % 233280) / 233280; }
   function drawWave(w, seed, part, red) {
@@ -1544,13 +1622,17 @@
           const rec = f.estado === "gravando" || f.estado === "contagem";
           t.classList.toggle("rec", rec); t.classList.toggle("play", f.estado === "tocando");
           t.querySelectorAll(".wave rect").forEach(r => r.setAttribute("fill", rec ? "#ff5b5b" : "#c7a2ff"));
-          if (f.estado === "vazia" || f.estado === "contagem") drawPeaks(t, [0]);
+          if (f.estado !== "tocando" && f.estado !== "parada") t.classList.remove("cortando");
+          if (f.estado === "vazia" || f.estado === "contagem") { t._onda = null; drawPeaks(t, [0]); }
         }
         t.querySelector(".t-label").textContent = f.estado === "contagem" ? "Contando… " + f.contagem
           : f.estado === "gravando" ? "Gravando " + fmt(f.gravado)
           : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(f.dur) : labels[f.estado];
         const ph = t.querySelector(".playhead");
-        if (ph) { ph.style.display = f.estado === "tocando" || f.estado === "parada" ? "" : "none"; ph.style.left = (f.pos * 100) + "%"; }
+        if (ph) {
+          const c = t._corte, x = t.classList.contains("cortando") && c ? c.ini + f.pos * (c.fim - c.ini) : f.pos;
+          ph.style.display = f.estado === "tocando" || f.estado === "parada" ? "" : "none"; ph.style.left = (x * 100) + "%";
+        }
       });
       const lt = d.faixas.find(f => f.id === lastTouched && trackById(f.id)) || d.faixas.find(f => (f.estado === "gravando" || f.estado === "tocando") && trackById(f.id));
       if (lt) {
@@ -1558,7 +1640,13 @@
         clock.textContent = lt.estado === "gravando" ? fmt(lt.gravado) : lt.estado === "contagem" ? String(lt.contagem) : fmt(lt.seg);
       } else { lcdTrack.textContent = "—"; clock.textContent = "0:00"; }
     });
-    JB.addEventListener("ondas", list => list.forEach(f => { const t = trackById(f.id); if (t) drawPeaks(t, f.picos); }));
+    JB.addEventListener("ondas", list => list.forEach(f => {
+      const t = trackById(f.id); if (!t) return;
+      t._onda = f;
+      if (f.inteiro && t._corte && !t._corte.arrastando) Object.assign(t._corte, { ini: f.ini, fim: f.fim, total: f.total });
+      if (!f.inteiro) t.classList.remove("cortando");
+      renderOnda(t);
+    }));
     JB.addEventListener("aviso", msg => showToast(msg));
     JB.addEventListener("janela", d => {
       document.getElementById("menuFullTxt").textContent = d.telaCheia ? "Sair da tela cheia" : "Tela cheia";

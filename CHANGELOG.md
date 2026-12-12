@@ -12,6 +12,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.1.1] - 2026-12-12
+
+### Corrigido
+- O corte de cada faixa pelo tamanho do som não funcionava: agora o silêncio do começo e do fim sai sozinho e a faixa fica só com o que foi tocado.
+- Pra ajustar o corte: o botão ✂ Cortar mostra a gravação inteira com duas alças amarelas (dá pra ouvir enquanto ajusta). "Automático" volta pro corte que o programa fez.
+- Enquanto grava, a onda não fica mais andando nem esticando: cada pedaço fica parado no lugar.
+- Barra de cima quebrando o texto do Stream Deck e do volume geral. O Stream Deck aparece como "Em breve" (ainda não existe; antes dizia "Conectado").
+- Estalo no ponto em que a faixa recomeça.
+
+### Mudado
+- Nova ordem da tela: Loop station, Pedais, Amplificador e Voz, Bateria.
+- Loops salvos guardam a gravação inteira e o corte, então dá pra ajustar de novo depois de abrir.
+
 ## [0.1.0] - 2026-12-12
 
 Primeira versão.
@@ -27,5 +40,6 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.1.0...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ricardovargas10/powerloop/releases/tag/v0.1.0
