@@ -1,0 +1,103 @@
+cmake_minimum_required(VERSION 3.22)
+# Versão no padrão SemVer (semver.org): MAJOR.MINOR.PATCH
+#   PATCH (0.1.1): só correção  ·  MINOR (0.2.0): coisa nova  ·  MAJOR (1.0.0): versão pronta/estável pras lives
+#   Versão de teste: preencha POWERLOOP_TESTE (ex.: "beta.1" vira 0.2.0-beta.1)
+project(PowerLoop VERSION 0.1.0 LANGUAGES C CXX)
+set(POWERLOOP_TESTE "")
+if(POWERLOOP_TESTE)
+    set(POWERLOOP_VERSAO "${PROJECT_VERSION}-${POWERLOOP_TESTE}")
+else()
+    set(POWERLOOP_VERSAO "${PROJECT_VERSION}")
+endif()
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Pacote do WebView2 (a tela do app) fica em libs\Microsoft.Web.WebView2.*
+set(JUCE_WEBVIEW2_PACKAGE_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/libs" CACHE PATH "" FORCE)
+
+add_subdirectory(libs/JUCE)
+
+juce_add_gui_app(PowerLoop
+    PRODUCT_NAME "PowerLoop"
+    COMPANY_NAME "Ric"
+    VERSION ${PROJECT_VERSION}
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icone.png"
+    NEEDS_WEBVIEW2 TRUE)
+
+juce_generate_juce_header(PowerLoop)
+
+target_sources(PowerLoop PRIVATE
+    Source/Main.cpp
+    Source/AudioEngine.cpp
+    Source/Janela.cpp)
+
+# A tela vai embutida no programa (e, enquanto a pasta ui existir, é lida de lá)
+juce_add_binary_data(PowerLoopUI SOURCES ui/index.html assets/icone-256.png)
+
+target_compile_definitions(PowerLoop PRIVATE
+    JUCE_WEB_BROWSER=1
+    JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
+    JUCE_USE_CURL=0
+    JUCE_ASIO=1
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:PowerLoop,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:PowerLoop,JUCE_VERSION>"
+    PEDALEIRA_UI_DIR="${CMAKE_CURRENT_SOURCE_DIR}/ui"
+    POWERLOOP_REPO="ricardovargas10/powerloop"
+    POWERLOOP_VERSAO="${POWERLOOP_VERSAO}"
+    POWERLOOP_FONTE="${CMAKE_CURRENT_SOURCE_DIR}")
+
+if(MSVC)
+    target_compile_options(PowerLoop PRIVATE /utf-8)
+endif()
+
+target_link_libraries(PowerLoop
+    PRIVATE
+        PowerLoopUI
+        juce::juce_gui_extra
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
+
+# ---------- Launcher: confere as versões no GitHub, instala e abre o PowerLoop ----------
+juce_add_gui_app(PowerLoopLauncher
+    PRODUCT_NAME "PowerLoop Launcher"
+    COMPANY_NAME "Ric"
+    VERSION ${PROJECT_VERSION}
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icone.png"
+    NEEDS_WEBVIEW2 TRUE)
+
+juce_generate_juce_header(PowerLoopLauncher)
+
+target_sources(PowerLoopLauncher PRIVATE
+    launcher/Launcher.cpp
+    Source/Janela.cpp)
+
+juce_add_binary_data(PowerLoopLauncherUI HEADER_NAME LauncherData.h NAMESPACE LauncherData
+    SOURCES launcher/index.html assets/icone-256.png)
+
+target_compile_definitions(PowerLoopLauncher PRIVATE
+    JUCE_WEB_BROWSER=1
+    JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
+    JUCE_USE_CURL=0
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:PowerLoopLauncher,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:PowerLoopLauncher,JUCE_VERSION>"
+    POWERLOOP_REPO="ricardovargas10/powerloop"
+    POWERLOOP_VERSAO="${POWERLOOP_VERSAO}"
+    POWERLOOP_FONTE="${CMAKE_CURRENT_SOURCE_DIR}")
+
+if(MSVC)
+    target_compile_options(PowerLoopLauncher PRIVATE /utf-8)
+endif()
+
+target_link_libraries(PowerLoopLauncher
+    PRIVATE
+        PowerLoopLauncherUI
+        juce::juce_gui_extra
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)

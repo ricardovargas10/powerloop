@@ -1,0 +1,859 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include "Efeitos.h"
+
+// Bateria e loop station.
+// A bateria tem o próprio liga/desliga. As faixas do loop são independentes da bateria e entre si:
+// cada faixa começa a gravar no Rec e termina no Rec (ou Play); o tamanho é o tempo que você tocou.
+
+// ---------- sons da bateria (sintetizados, sem arquivos) ----------
+class DrumSynth
+{
+public:
+    void prepare (double sampleRate)
+    {
+        fs = sampleRate; dt = (float) (1.0 / fs);
+        hatHp.highPass (fs, 7000); crashHp.highPass (fs, 4500); snareHp.highPass (fs, 1200);
+        for (auto* v : { &kick, &snare, &hat, &crash, &clk }) v->t = 10.0f;
+    }
+
+    void hitKick (float vel)          { kick = { 0.0f, vel }; kickPhase = 0; }
+    void hitSnare (float vel)         { snare = { 0.0f, vel }; }
+    void hitHat (float vel)           { hat = { 0.0f, vel }; }
+    void hitCrash()                   { crash = { 0.0f, 1.0f }; }
+    void click (bool accent)          { clk = { 0.0f, 1.0f }; clickFreq = accent ? 1760.0f : 1320.0f; }
+
+    float renderDrums() noexcept
+    {
+        float out = 0;
+
+        if (kick.t < 0.7f)
+        {
+            const float f = 48.0f + 120.0f * std::exp (-kick.t / 0.03f);
+            kickPhase += f * dt;
+            out += std::sin (2 * efx::pi * kickPhase) * std::exp (-kick.t / 0.25f) * 0.9f * kick.vel;
+            kick.t += dt;
+        }
+
+        if (snare.t < 0.5f)
+        {
+            out += (snareHp.process (noise()) * std::exp (-snare.t / 0.11f) * 0.55f
+                    + std::sin (2 * efx::pi * 190.0f * snare.t) * std::exp (-snare.t / 0.04f) * 0.35f) * snare.vel;
+            snare.t += dt;
+        }
+
+        if (hat.t < 0.2f)
+        {
+            out += hatHp.process (noise()) * std::exp (-hat.t / 0.03f) * 0.32f * hat.vel;
+            hat.t += dt;
+        }
+
+        if (crash.t < 2.5f)
+        {
+            out += crashHp.process (noise()) * std::exp (-crash.t / 0.9f) * 0.22f;
+            crash.t += dt;
+        }
+
+        return out;
+    }
+
+    float renderClick() noexcept
+    {
+        if (clk.t >= 0.08f) return 0.0f;
+        const float y = std::sin (2 * efx::pi * clickFreq * clk.t) * std::exp (-clk.t / 0.015f) * 0.5f;
+        clk.t += dt;
+        return y;
+    }
+
+private:
+    struct Voice { float t = 10.0f, vel = 1.0f; };
+
+    float noise() noexcept
+    {
+        seed = seed * 1664525u + 1013904223u;
+        return (float) (int32_t) seed * (1.0f / 2147483648.0f);
+    }
+
+    double fs = 48000;
+    float dt = 1.0f / 48000, kickPhase = 0, clickFreq = 1320;
+    uint32_t seed = 12345;
+    Voice kick, snare, hat, crash, clk;
+    efx::Biquad hatHp, crashHp, snareHp;
+};
+
+// ---------- bateria + faixas ----------
+class Groove
+{
+public:
+    enum State { Empty = 0, Count, Rec, Play, Stopped };
+
+    static constexpr int chunkBits = 19, chunkLen = 1 << chunkBits, chunkMask = chunkLen - 1;   // pedaços de ~11 s
+    static constexpr int maxChunks = 600;                                                        // até ~109 min por faixa
+    static constexpr int peakBits = 10;                                                          // 1 pico a cada 1024 amostras
+    static constexpr int numBins = 140;
+
+    // Uma gravação. Cresce em pedaços: a tela aloca o próximo pedaço antes de precisar.
+    struct Audio
+    {
+        float* L[maxChunks] {};
+        float* R[maxChunks] {};
+        std::vector<std::unique_ptr<float[]>> own;
+        std::atomic<int> chunks { 0 };
+        std::vector<float> peaks;
+        int length = 0, offset = 0;
+
+        Audio() { peaks.assign ((size_t) maxChunks << (chunkBits - peakBits), 0.0f); }
+
+        bool addChunk()
+        {
+            const int c = chunks.load();
+            if (c >= maxChunks) return false;
+            auto l = std::make_unique<float[]> ((size_t) chunkLen);
+            auto r = std::make_unique<float[]> ((size_t) chunkLen);
+            L[c] = l.get(); R[c] = r.get();
+            own.push_back (std::move (l)); own.push_back (std::move (r));
+            chunks.store (c + 1, std::memory_order_release);
+            return true;
+        }
+
+        int capacity() const noexcept { return chunks.load (std::memory_order_acquire) << chunkBits; }
+
+        void write (int i, float l, float r) noexcept
+        {
+            L[i >> chunkBits][i & chunkMask] = l;
+            R[i >> chunkBits][i & chunkMask] = r;
+            float& p = peaks[(size_t) (i >> peakBits)];
+            p = juce::jmax (p, std::abs (l), std::abs (r));
+        }
+
+        float l (int i) const noexcept { return L[i >> chunkBits][i & chunkMask]; }
+        float r (int i) const noexcept { return R[i >> chunkBits][i & chunkMask]; }
+    };
+
+    struct Track
+    {
+        int id = 0;
+        std::atomic<int> state { Empty };
+        std::atomic<bool> muted { false }, hidden { false }, dirty { true }, fullRequest { false };
+        std::atomic<float> volume { 1.0f };
+        std::unique_ptr<Audio> cur, rec, undo;
+        bool undoValid = false, wasPlaying = false;
+        std::atomic<Audio*> writing { nullptr };
+        std::atomic<int> posShared { 0 }, writtenShared { 0 };
+
+        // usados na thread de áudio (ou com a trava)
+        int pos = 0, written = 0, tail = 0, countPos = 0, recOffset = 0;
+        float gainNow = 0.0f;
+    };
+
+    Groove()
+    {
+        tracks.reserve (64);
+        for (auto& p : pattern) p.store (0);
+    }
+
+    // ===== thread de áudio =====
+    void prepare (double sampleRate, int roundTripLatency)
+    {
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            fs = sampleRate;
+            latency = juce::jmax (0, roundTripLatency);
+            drums.prepare (fs);
+            recomputeTiming();
+        }
+    }
+
+    // L/R chegam com a guitarra ao vivo (já com pedais); saem com faixas + bateria somadas
+    void process (float* L, float* R, int n) noexcept
+    {
+        const juce::GenericScopedTryLock<juce::SpinLock> sl (lock);
+        if (! sl.isLocked())
+            return;
+
+        const float dv = drumVolume.load();
+        const bool drumsRunning = drumsOn.load (std::memory_order_relaxed);
+        const int beatLen = stepStart[4];
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float liveL = L[i], liveR = R[i];
+            float addL = 0, addR = 0;
+
+            // bateria
+            if (drumsRunning)
+            {
+                if (drumPos == 0)
+                {
+                    nextStep = 0;
+                    crashNow = fillThisBar;
+                    fillThisBar = fillRequest.exchange (false);
+                }
+
+                if (nextStep < 16 && drumPos == stepStart[nextStep])
+                    triggerStep (nextStep++);
+
+                if (++drumPos >= barLen) drumPos = 0;
+            }
+
+            // faixas
+            for (auto& tp : tracks)
+            {
+                Track& t = *tp;
+                if (t.hidden.load (std::memory_order_relaxed))
+                    continue;
+
+                const int st = t.state.load (std::memory_order_relaxed);
+                Audio* w = t.writing.load (std::memory_order_relaxed);
+
+                if (st == Count)
+                {
+                    for (int b = 0; b < 4; ++b)
+                        if (t.countPos == b * beatLen) drums.click (b == 0);
+
+                    if (++t.countPos >= 4 * beatLen)
+                    {
+                        t.written = 0;
+                        t.state.store (Rec);
+                    }
+                }
+                else if (st == Rec || t.tail > 0)
+                {
+                    if (w != nullptr)
+                    {
+                        if (t.written < w->capacity())
+                        {
+                            w->write (t.written++, liveL, liveR);
+                            if (st != Rec && --t.tail == 0) t.writing.store (nullptr);
+                        }
+                        else if (st == Rec)
+                            t.fullRequest.store (true);
+                    }
+                }
+
+                const Audio* a = t.cur.get();
+                if (a != nullptr && a->length > 0)
+                {
+                    const float target = st == Play && ! t.muted.load (std::memory_order_relaxed)
+                                             ? t.volume.load (std::memory_order_relaxed) : 0.0f;
+                    t.gainNow += (target - t.gainNow) * 0.002f;
+
+                    if (st == Play || t.gainNow > 1.0e-5f)
+                    {
+                        const int k = a->offset + t.pos;
+                        addL += a->l (k) * t.gainNow;
+                        addR += a->r (k) * t.gainNow;
+                        if (++t.pos >= a->length) t.pos = 0;   // acabou o som: recomeça
+                    }
+                }
+            }
+
+            const float d = drums.renderDrums() * dv + drums.renderClick() * 0.8f;
+            L[i] = liveL + addL + d;
+            R[i] = liveR + addR + d;
+        }
+
+        for (auto& t : tracks)
+        {
+            t->posShared.store (t->pos, std::memory_order_relaxed);
+            t->writtenShared.store (t->written, std::memory_order_relaxed);
+        }
+
+        drumPosShared.store (drumPos, std::memory_order_relaxed);
+    }
+
+    // ===== thread da tela =====
+
+    // chamado ~30x por segundo: separa memória pra quem está gravando e fecha gravação que encheu
+    void service()
+    {
+        for (auto& t : tracks)
+        {
+            if (auto* w = t->writing.load())
+            {
+                const int need = (t->writtenShared.load() + chunkLen / 2) / chunkLen + 2;
+                while (w->chunks.load() < need && w->addChunk()) {}
+            }
+
+            if (t->fullRequest.exchange (false))
+            {
+                {
+                    const juce::SpinLock::ScopedLockType sl (lock);
+                    if (t->state == Rec) finalize (*t);
+                }
+                emptyTrash();
+            }
+
+            if (t->state == Rec)
+                t->dirty = true;
+        }
+    }
+
+    void setBpm (float v)
+    {
+        v = juce::jlimit (40.0f, 240.0f, v);
+        if (std::abs (v - bpm) < 0.01f) return;
+        const juce::SpinLock::ScopedLockType sl (lock);
+        bpm = v;
+        recomputeTiming();
+    }
+
+    float getBpm() const                  { return bpm; }
+    void setMode (int m)                  { mode.store (juce::jlimit (0, 2, m)); }
+    void setDrumVolume (float v0to100)    { const float g = v0to100 / 100.0f; drumVolume.store (g * g * 1.2f); }
+    void setPattern (int lane, int mask)  { if (lane >= 0 && lane < 3) pattern[lane].store ((uint16_t) mask); }
+    void setCountIn (bool on)             { countIn.store (on); }
+    void requestFill()                    { if (drumsOn) fillRequest.store (true); }
+
+    void setDrums (bool on)
+    {
+        if (on == drumsOn.load()) return;
+        const juce::SpinLock::ScopedLockType sl (lock);
+        drumPos = 0;
+        nextStep = 0;
+        fillThisBar = crashNow = false;
+        fillRequest = false;
+        drumsOn = on;
+    }
+
+    bool drumsRunning() const { return drumsOn; }
+
+    void reset()
+    {
+        std::vector<std::unique_ptr<Track>> old;
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            old.swap (tracks);
+            tracks.reserve (64);
+        }
+        lastUndoId = -1;
+    }
+
+    void addTrack (int id)
+    {
+        auto t = std::make_unique<Track>();
+        t->id = id;
+        const juce::SpinLock::ScopedLockType sl (lock);
+        tracks.push_back (std::move (t));
+    }
+
+    void hideTrack (int id, bool hide)
+    {
+        if (auto* t = find (id))
+        {
+            {
+                const juce::SpinLock::ScopedLockType sl (lock);
+                if (hide)
+                {
+                    if (t->state == Rec)        finalize (*t);
+                    else if (t->state == Count) cancel (*t);
+                    if (t->state == Play)       t->state = Stopped;
+                }
+                t->hidden = hide;
+            }
+            emptyTrash();
+        }
+    }
+
+    void discardTrack (int id)
+    {
+        std::unique_ptr<Track> old;
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            for (auto it = tracks.begin(); it != tracks.end(); ++it)
+                if ((*it)->id == id) { old = std::move (*it); tracks.erase (it); break; }
+        }
+        if (lastUndoId == id) lastUndoId = -1;
+    }
+
+    // botão Rec: vazia/com som → grava (substitui); gravando → termina e já toca em loop
+    void pressRec (int id)
+    {
+        auto* t = find (id);
+        if (t == nullptr) return;
+
+        const int st = t->state;
+
+        if (st == Rec || st == Count)
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            if (st == Rec) finalize (*t); else cancel (*t);
+        }
+        else
+        {
+            auto a = std::make_unique<Audio>();
+            a->addChunk(); a->addChunk();
+            const juce::SpinLock::ScopedLockType sl (lock);
+            dispose (std::move (t->rec));
+            t->rec = std::move (a);
+            t->wasPlaying = st == Play;
+            t->writing = t->rec.get();
+            t->written = 0;
+            t->tail = 0;
+            t->countPos = 0;
+            t->recOffset = latency;
+            t->state = countIn ? Count : Rec;
+            t->dirty = true;
+        }
+
+        emptyTrash();
+    }
+
+    // botão Play: toca do começo / para; gravando → termina e toca
+    void pressPlay (int id)
+    {
+        auto* t = find (id);
+        if (t == nullptr) return;
+
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            switch (t->state.load())
+            {
+                case Rec:     finalize (*t); break;
+                case Count:   cancel (*t); break;
+                case Play:    t->state = Stopped; break;
+                case Stopped: startPlaying (*t); break;
+                default: break;
+            }
+        }
+        emptyTrash();
+    }
+
+    void stopAll()
+    {
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            for (auto& t : tracks)
+            {
+                if (t->state == Rec)        finalize (*t);
+                else if (t->state == Count) cancel (*t);
+                if (t->state == Play)       t->state = Stopped;
+            }
+            drumsOn = false;
+        }
+        emptyTrash();
+    }
+
+    void playAll()
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+        for (auto& t : tracks)
+            if (! t->hidden && t->state == Stopped)
+                startPlaying (*t);
+    }
+
+    bool anythingPlaying() const
+    {
+        if (drumsOn) return true;
+        for (auto& t : tracks)
+            if (! t->hidden && t->state != Empty && t->state != Stopped) return true;
+        return false;
+    }
+
+    void setMuted (int id, bool m)          { if (auto* t = find (id)) t->muted = m; }
+    void setTrackVolume (int id, float v)   { if (auto* t = find (id)) { const float g = v / 80.0f; t->volume = g * g; } }
+
+    // Apagar: fica vazia (dá pra desfazer com Z)
+    void clearTrack (int id)
+    {
+        if (auto* t = find (id))
+        {
+            {
+                const juce::SpinLock::ScopedLockType sl (lock);
+                if (t->state == Rec || t->state == Count) cancel (*t);
+                stopTail (*t);
+                if (t->cur != nullptr)
+                {
+                    t->wasPlaying = t->state == Play;
+                    dispose (std::move (t->undo));
+                    t->undo = std::move (t->cur);
+                    t->undoValid = true;
+                    lastUndoId = id;
+                }
+                t->state = Empty;
+                t->dirty = true;
+            }
+            emptyTrash();
+        }
+    }
+
+    // desfaz a última gravação ou o último Apagar
+    bool undo()
+    {
+        auto* t = find (lastUndoId);
+        if (t == nullptr || ! t->undoValid) return false;
+
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            if (t->state == Rec || t->state == Count) cancel (*t);
+            stopTail (*t);
+            dispose (std::move (t->cur));
+            t->cur = std::move (t->undo);
+            t->undoValid = false;
+
+            if (t->cur == nullptr)   t->state = Empty;
+            else if (t->wasPlaying)  startPlaying (*t);
+            else                     t->state = Stopped;
+
+            t->dirty = true;
+        }
+        emptyTrash();
+        lastUndoId = -1;
+        return true;
+    }
+
+    juce::var describe() const
+    {
+        auto* o = new juce::DynamicObject();
+        const int bl = juce::jmax (1, barLen);
+        o->setProperty ("bateria", drumsOn.load());
+        o->setProperty ("virada", fillRequest.load() || (drumsOn && fillThisBar));
+        o->setProperty ("passo", drumsOn ? drumPosShared.load() * 16 / bl : -1);
+        o->setProperty ("bpm", bpm);
+        o->setProperty ("tocando", anythingPlaying());
+        o->setProperty ("podeDesfazer", lastUndoId >= 0);
+
+        static const char* names[] = { "vazia", "contagem", "gravando", "tocando", "parada" };
+        juce::Array<juce::var> list;
+
+        for (auto& t : tracks)
+        {
+            auto* f = new juce::DynamicObject();
+            const int st = juce::jlimit (0, 4, t->state.load());
+            const int len = t->cur != nullptr ? t->cur->length : 0;
+            f->setProperty ("id", t->id);
+            f->setProperty ("estado", names[st]);
+            f->setProperty ("dur", len / fs);
+            f->setProperty ("pos", len > 0 ? (double) t->posShared.load() / len : 0.0);
+            f->setProperty ("seg", t->posShared.load() / fs);
+            f->setProperty ("gravado", st == Rec ? t->writtenShared.load() / fs : 0.0);
+            f->setProperty ("contagem", st == Count ? t->countPos * 4 / juce::jmax (1, 4 * stepStart[4]) + 1 : 0);
+            list.add (juce::var (f));
+        }
+
+        o->setProperty ("faixas", list);
+        return juce::var (o);
+    }
+
+    // desenho das ondas que mudaram
+    juce::var takePeaks()
+    {
+        juce::Array<juce::var> list;
+
+        for (auto& t : tracks)
+            if (t->dirty.exchange (false))
+            {
+                juce::Array<juce::var> pk;
+                const Audio* a = nullptr;
+                int start = 0, len = 0;
+
+                if (t->state == Rec && t->rec != nullptr) { a = t->rec.get(); len = t->writtenShared.load(); }
+                else if (t->state != Empty && t->state != Count && t->cur != nullptr) { a = t->cur.get(); start = t->cur->offset; len = t->cur->length; }
+
+                for (int b = 0; b < numBins; ++b)
+                {
+                    float m = 0;
+                    if (a != nullptr && len > 0)
+                    {
+                        const int s = (start + (int) ((int64_t) len * b / numBins)) >> peakBits;
+                        const int e = juce::jmax (s + 1, (start + (int) ((int64_t) len * (b + 1) / numBins)) >> peakBits);
+                        for (int k = s; k < e && k < (int) a->peaks.size(); ++k) m = juce::jmax (m, a->peaks[(size_t) k]);
+                    }
+                    pk.add (std::round (juce::jmin (1.0f, m) * 1000.0f) / 1000.0);
+                }
+
+                auto* f = new juce::DynamicObject();
+                f->setProperty ("id", t->id);
+                f->setProperty ("picos", pk);
+                list.add (juce::var (f));
+            }
+
+        return list;
+    }
+
+    // ===== salvar e abrir loops =====
+    // pasta do loop: faixa-N.wav + projeto.json
+    bool saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra)
+    {
+        auto tmp = folder.getSiblingFile (folder.getFileName() + ".salvando");
+        tmp.deleteRecursively();
+        if (! tmp.createDirectory()) return false;
+
+        juce::Array<juce::var> list;
+        juce::WavAudioFormat wav;
+
+        for (int i = 0; i < faixas.size(); ++i)
+        {
+            const auto& f = faixas[i];
+            auto* o = new juce::DynamicObject();
+            o->setProperty ("nome", f["nome"]);
+            o->setProperty ("vol", f["vol"]);
+            o->setProperty ("mudo", f["mudo"]);
+
+            if (auto* t = find ((int) f["id"]))
+                if (t->cur != nullptr && t->cur->length > 0 && t->state != Empty)
+                {
+                    const auto name = "faixa-" + juce::String (i + 1) + ".wav";
+                    if (! writeWav (*t->cur, tmp.getChildFile (name), wav)) return false;
+                    o->setProperty ("arquivo", name);
+                }
+
+            list.add (juce::var (o));
+        }
+
+        auto* root = new juce::DynamicObject();
+        root->setProperty ("versao", 1);
+        root->setProperty ("faixas", list);
+        root->setProperty ("extra", extra);
+        if (! tmp.getChildFile ("projeto.json").replaceWithText (juce::JSON::toString (juce::var (root))))
+            return false;
+
+        if (folder.exists() && ! folder.deleteRecursively()) return false;
+        return tmp.moveFileTo (folder);
+    }
+
+    // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela
+    juce::var loadProject (const juce::File& folder, int firstId)
+    {
+        auto json = juce::JSON::parse (folder.getChildFile ("projeto.json"));
+        if (! json.isObject()) return {};
+
+        juce::AudioFormatManager fm;
+        fm.registerBasicFormats();
+
+        std::vector<std::unique_ptr<Track>> fresh;
+        juce::Array<juce::var> out;
+        const auto& faixas = json["faixas"];
+
+        for (int i = 0; i < faixas.size(); ++i)
+        {
+            const auto& f = faixas[i];
+            auto t = std::make_unique<Track>();
+            t->id = firstId + i;
+            t->muted = (bool) f["mudo"];
+            const float v = f["vol"].isVoid() ? 80.0f : (float) (double) f["vol"];
+            t->volume = (v / 80.0f) * (v / 80.0f);
+
+            if (f["arquivo"].toString().isNotEmpty())
+                if (auto a = readWav (folder.getChildFile (f["arquivo"].toString()), fm))
+                {
+                    t->cur = std::move (a);
+                    t->state = Stopped;
+                }
+
+            auto* o = new juce::DynamicObject();
+            o->setProperty ("id", t->id);
+            o->setProperty ("nome", f["nome"]);
+            o->setProperty ("vol", v);
+            o->setProperty ("mudo", f["mudo"]);
+            out.add (juce::var (o));
+            fresh.push_back (std::move (t));
+        }
+
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            fresh.swap (tracks);
+            tracks.reserve (64);
+        }
+        lastUndoId = -1;
+
+        auto* res = new juce::DynamicObject();
+        res->setProperty ("faixas", out);
+        res->setProperty ("extra", json["extra"]);
+        return juce::var (res);
+    }
+
+    bool hasAudio() const
+    {
+        for (auto& t : tracks)
+            if (! t->hidden && t->cur != nullptr && t->state != Empty) return true;
+        return false;
+    }
+
+private:
+    Track* find (int id)
+    {
+        for (auto& t : tracks)
+            if (t->id == id) return t.get();
+        return nullptr;
+    }
+
+    // ---- com a trava ----
+    void finalize (Track& t)
+    {
+        if (t.rec == nullptr || t.written < (int) (0.15 * fs))   // curto demais: ignora
+        {
+            cancel (t);
+            return;
+        }
+
+        dispose (std::move (t.undo));
+        t.undo = std::move (t.cur);
+        t.undoValid = true;
+        t.cur = std::move (t.rec);
+        t.cur->length = t.written;
+        t.cur->offset = t.recOffset;   // compensa o atraso: o som que chega agora foi tocado um pouco antes
+        t.tail = t.recOffset;          // e continua gravando esse pedacinho que ainda vai chegar
+        if (t.tail == 0) t.writing = nullptr;
+        startPlaying (t);
+        lastUndoId = t.id;
+    }
+
+    void cancel (Track& t)
+    {
+        t.writing = nullptr;
+        t.tail = 0;
+        dispose (std::move (t.rec));
+        if (t.cur != nullptr) { if (t.wasPlaying) startPlaying (t); else t.state = Stopped; }
+        else t.state = Empty;
+        t.dirty = true;
+    }
+
+    void stopTail (Track& t)
+    {
+        if (t.tail > 0) { t.tail = 0; t.writing = nullptr; }
+    }
+
+    void startPlaying (Track& t)
+    {
+        t.pos = 0;
+        t.gainNow = t.muted ? 0.0f : t.volume.load();
+        t.state = Play;
+        t.dirty = true;
+    }
+
+    void dispose (std::unique_ptr<Audio> a) { if (a != nullptr) trash.push_back (std::move (a)); }
+    void emptyTrash() { trash.clear(); }   // libera memória fora da trava
+
+    // ---- arquivos ----
+    bool writeWav (const Audio& a, const juce::File& file, juce::WavAudioFormat& wav)
+    {
+        auto stream = std::unique_ptr<juce::OutputStream> (file.createOutputStream());
+        if (stream == nullptr) return false;
+
+        auto writer = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}
+                                                       .withSampleRate (fs)
+                                                       .withNumChannels (2)
+                                                       .withBitsPerSample (24));
+        if (writer == nullptr) return false;
+
+        juce::AudioBuffer<float> buf (2, 8192);
+        for (int done = 0; done < a.length; )
+        {
+            const int n = juce::jmin (8192, a.length - done);
+            for (int i = 0; i < n; ++i)
+            {
+                buf.setSample (0, i, a.l (a.offset + done + i));
+                buf.setSample (1, i, a.r (a.offset + done + i));
+            }
+            if (! writer->writeFromAudioSampleBuffer (buf, 0, n)) return false;
+            done += n;
+        }
+        return true;
+    }
+
+    std::unique_ptr<Audio> readWav (const juce::File& file, juce::AudioFormatManager& fm)
+    {
+        std::unique_ptr<juce::AudioFormatReader> reader (fm.createReaderFor (file));
+        if (reader == nullptr || reader->lengthInSamples <= 0) return nullptr;
+
+        const double ratio = reader->sampleRate / fs;
+        const int64_t srcLen = reader->lengthInSamples;
+        const int len = (int) juce::jmin<int64_t> ((int64_t) maxChunks * chunkLen - 1, (int64_t) std::floor (srcLen / ratio));
+
+        auto a = std::make_unique<Audio>();
+        while (a->capacity() < len && a->addChunk()) {}
+
+        juce::AudioBuffer<float> in (2, 8192);
+        juce::LagrangeInterpolator li[2];
+        int outPos = 0;
+        std::vector<float> tmp ((size_t) 8192 + 8);
+
+        for (int64_t pos = 0; pos < srcLen && outPos < len; )
+        {
+            const int n = (int) juce::jmin<int64_t> (8192, srcLen - pos);
+            in.clear();
+            reader->read (&in, 0, n, pos, true, true);
+            if (reader->numChannels == 1) in.copyFrom (1, 0, in, 0, 0, n);
+
+            if (std::abs (ratio - 1.0) < 1.0e-6)
+            {
+                for (int i = 0; i < n && outPos < len; ++i, ++outPos)
+                    a->write (outPos, in.getSample (0, i), in.getSample (1, i));
+            }
+            else
+            {
+                const int outN = juce::jmin (len - outPos, (int) (n / ratio));
+                std::vector<float> l ((size_t) outN), r ((size_t) outN);
+                li[0].process (ratio, in.getReadPointer (0), l.data(), outN, n, 0);
+                li[1].process (ratio, in.getReadPointer (1), r.data(), outN, n, 0);
+                for (int i = 0; i < outN; ++i, ++outPos) a->write (outPos, l[(size_t) i], r[(size_t) i]);
+            }
+            pos += n;
+        }
+
+        a->length = outPos;
+        a->offset = 0;
+        if (a->length <= 0) return nullptr;
+        return a;
+    }
+
+    void recomputeTiming()
+    {
+        const double stepLen = fs * 60.0 / bpm / 4.0;
+        barLen = juce::jmax (16, (int) std::round (stepLen * 16));
+        for (int k = 0; k <= 16; ++k) stepStart[k] = (int) std::round (k * barLen / 16.0);
+        if (drumPos >= barLen) drumPos = 0;
+        nextStep = 16;
+        for (int k = 0; k < 16; ++k) if (stepStart[k] >= drumPos) { nextStep = k; break; }
+    }
+
+    void triggerStep (int s) noexcept
+    {
+        const int m = mode.load (std::memory_order_relaxed);
+
+        if (m == 1)
+        {
+            if (s % 4 == 0) drums.click (s == 0);
+            return;
+        }
+
+        if (m != 2) return;
+
+        if (s == 0 && crashNow) drums.hitCrash();
+
+        if (fillThisBar)
+        {
+            // virada: bumbo no 1, caixa subindo na segunda metade
+            if (s == 0 || s == 6) drums.hitKick (1.0f);
+            if (s < 8 && s % 2 == 0) drums.hitHat (0.8f);
+            if (s >= 8) drums.hitSnare (0.55f + 0.06f * (float) (s - 8));
+            return;
+        }
+
+        const int bit = 1 << s;
+        if (pattern[0].load (std::memory_order_relaxed) & bit) drums.hitKick (1.0f);
+        if (pattern[1].load (std::memory_order_relaxed) & bit) drums.hitSnare (1.0f);
+        if (pattern[2].load (std::memory_order_relaxed) & bit) drums.hitHat (s % 4 == 0 ? 1.0f : 0.7f);
+    }
+
+    juce::SpinLock lock;
+    std::vector<std::unique_ptr<Track>> tracks;
+    std::vector<std::unique_ptr<Audio>> trash;
+    int lastUndoId = -1;
+
+    double fs = 48000;
+    float bpm = 92;
+    int latency = 0;
+    int barLen = 1, stepStart[17] {};
+    int drumPos = 0, nextStep = 0;
+    bool fillThisBar = false, crashNow = false;
+
+    std::atomic<int> mode { 2 }, drumPosShared { 0 };
+    std::atomic<float> drumVolume { 0.43f };
+    std::atomic<uint16_t> pattern[3];
+    std::atomic<bool> countIn { false }, fillRequest { false }, drumsOn { false };
+
+    DrumSynth drums;
+};

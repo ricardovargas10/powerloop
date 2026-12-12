@@ -1,0 +1,593 @@
+#include <JuceHeader.h>
+#include "BinaryData.h"
+#include "AudioEngine.h"
+
+void barraEscura (void* nativeHandle);   // Janela.cpp
+
+namespace
+{
+    using Resource = juce::WebBrowserComponent::Resource;
+
+    juce::String mimeFor (const juce::String& path)
+    {
+        if (path.endsWith (".html")) return "text/html";
+        if (path.endsWith (".js"))   return "text/javascript";
+        if (path.endsWith (".css"))  return "text/css";
+        if (path.endsWith (".png"))  return "image/png";
+        if (path.endsWith (".svg"))  return "image/svg+xml";
+        return "application/octet-stream";
+    }
+
+    std::optional<Resource> fileResource (const juce::File& f, const juce::String& mime)
+    {
+        juce::MemoryBlock mb;
+
+        if (! f.loadFileAsData (mb))
+            return std::nullopt;
+
+        Resource r;
+        r.data.resize (mb.getSize());
+        std::memcpy (r.data.data(), mb.getData(), mb.getSize());
+        r.mimeType = mime;
+        return r;
+    }
+
+    // Entrega a tela e a fonte para o WebView.
+    std::optional<Resource> getResource (const juce::String& url)
+    {
+        auto path = url.upToFirstOccurrenceOf ("?", false, false).trimCharactersAtStart ("/");
+
+        if (path.isEmpty())
+            path = "index.html";
+
+        // Neue Haas Grotesk do Adobe Fonts do Ric (mesma usada na tela de início das lives)
+        if (path.startsWith ("fonts/"))
+        {
+            auto livetype = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                                .getChildFile ("Adobe/CoreSync/plugins/livetype/r");
+            auto id = path == "fonts/nh-bold" ? "39500" : path == "fonts/nh-reg" ? "39496" : "";
+
+            if (*id != 0)
+                return fileResource (livetype.getChildFile (id), "font/otf");
+
+            return std::nullopt;
+        }
+
+        // Rodando da pasta do projeto (build), a tela é lida da pasta ui (dá para mexer sem recompilar).
+        // A versão instalada pelo launcher usa sempre a tela embutida.
+        static const bool modoDev = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                                        .isAChildOf (juce::File (PEDALEIRA_UI_DIR).getParentDirectory());
+        auto devFile = juce::File (PEDALEIRA_UI_DIR).getChildFile (path);
+
+        if (modoDev && devFile.existsAsFile())
+            return fileResource (devFile, mimeFor (path));
+
+        // Senão, usa a tela embutida no programa
+        auto resName = path.removeCharacters ("-").replaceCharacter ('.', '_').replaceCharacter ('/', '_');
+        int size = 0;
+
+        if (auto* data = BinaryData::getNamedResource (resName.toRawUTF8(), size))
+        {
+            Resource r;
+            r.data.resize ((size_t) size);
+            std::memcpy (r.data.data(), data, (size_t) size);
+            r.mimeType = mimeFor (path);
+            return r;
+        }
+
+        return std::nullopt;
+    }
+}
+
+//==============================================================================
+class MainComponent : public juce::Component,
+                      private juce::Timer
+{
+public:
+    MainComponent()
+    {
+        engine.onDevicesChanged = [this] { sendDevices(); sendStatus(); };
+        migrarPastasAntigas();
+        engine.start (appFolder());
+
+        addAndMakeVisible (browser);
+        browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
+
+        setSize (1600, 960);
+        startTimerHz (30);
+    }
+
+    ~MainComponent() override
+    {
+        stopTimer();
+        engine.stop();
+    }
+
+    void resized() override
+    {
+        browser.setBounds (getLocalBounds());
+    }
+
+private:
+    juce::WebBrowserComponent::Options makeOptions()
+    {
+        using Opt = juce::WebBrowserComponent::Options;
+
+        return Opt{}
+            .withBackend (Opt::Backend::webview2)
+            .withWinWebView2Options (Opt::WinWebView2{}
+                                         .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                                                  .getChildFile ("PowerLoop"))
+                                         .withBackgroundColour (juce::Colour (0xff0d0e10))
+                                         .withStatusBarDisabled())
+            .withNativeIntegrationEnabled()
+            .withKeepPageLoadedWhenBrowserIsHidden()
+            .withResourceProvider ([] (const juce::String& url) { return getResource (url); })
+            .withEventListener ("comando", [this] (juce::var v) { handleCommand (v); });
+    }
+
+    void handleCommand (const juce::var& v)
+    {
+        const auto action = v["acao"].toString();
+
+        const auto value = v["valor"];
+
+        if (action == "volume")             engine.setMasterVolume ((float) (double) value / 100.0f);
+        else if (action == "guitarra")      engine.chooseGuitarInput (value.toString());
+        else if (action == "voz")           engine.chooseVoiceInput (value.toString());
+        else if (action == "saida")         engine.chooseOutput (value.toString());
+        else if (action == "modo")          engine.chooseDeviceType (value.toString());
+        else if (action == "buffer")        engine.chooseBufferSize ((int) value);
+        else if (handleGroove (action, value)) {}
+        else if (action == "param")         engine.setParam (v["valor"]["id"].toString(), (float) (double) v["valor"]["v"]);
+        else if (action == "configAudio")   openAudioSettings();
+        else if (action == "pronto")        { sendDevices(); sendStatus(); sendStoredData(); sendLoopList(); sendWindowState(); }
+        else if (action == "telaCheia")     setTelaCheia (value.isBool() ? (bool) value : ! telaCheiaAgora());
+    }
+
+    // bateria, loop station, loops salvos e dados guardados
+    bool handleGroove (const juce::String& action, const juce::var& value)
+    {
+        auto& g = engine.groove;
+        const int id = (int) value["id"];
+
+        if (action == "bateria.bpm")            { g.setBpm ((float) (double) value); engine.setParam ("bpm", g.getBpm()); }
+        else if (action == "bateria.modo")      g.setMode ((int) value);
+        else if (action == "bateria.volume")    g.setDrumVolume ((float) (double) value);
+        else if (action == "bateria.padrao")    { for (int i = 0; i < 3; ++i) g.setPattern (i, (int) value[i]); }
+        else if (action == "bateria.virada")    g.requestFill();
+        else if (action == "bateria.tocar")     g.setDrums (! g.drumsRunning());
+        else if (action == "loop.contagem")     g.setCountIn ((bool) value);
+        else if (action == "loop.pararTudo")    g.stopAll();
+        else if (action == "loop.tocarTudo")    g.playAll();
+        else if (action == "loop.desfazer")
+        {
+            if (! g.undo()) aviso ("Nada pra desfazer");
+        }
+        else if (action == "loop.reiniciar")    g.reset();
+        else if (action == "faixa.nova")        g.addTrack (id);
+        else if (action == "faixa.remover")     g.hideTrack (id, true);
+        else if (action == "faixa.restaurar")   g.hideTrack (id, false);
+        else if (action == "faixa.descartar")   g.discardTrack (id);
+        else if (action == "faixa.rec")         g.pressRec (id);
+        else if (action == "faixa.play")        g.pressPlay (id);
+        else if (action == "faixa.mudo")        g.setMuted (id, (bool) value["v"]);
+        else if (action == "faixa.vol")         g.setTrackVolume (id, (float) (double) value["v"]);
+        else if (action == "faixa.apagar")      g.clearTrack (id);
+        else if (action == "loop.lista")        sendLoopList();
+        else if (action == "loop.salvar")
+        {
+            const auto name = cleanName (value["nome"].toString());
+            if (name.isEmpty()) { aviso ("Dê um nome pro loop"); return true; }
+            auto folder = loopsFolder().getChildFile (name);
+            if (folder.exists() && ! (bool) value["sobrescrever"]) { aviso ("Já existe um loop com esse nome"); return true; }
+
+            if (g.saveProject (folder, value["faixas"], value["extra"]))
+            {
+                auto* o = new juce::DynamicObject();
+                o->setProperty ("nome", name);
+                browser.emitEventIfBrowserIsVisible ("loopSalvo", juce::var (o));
+            }
+            else aviso ("Não consegui salvar o loop");
+            sendLoopList();
+        }
+        else if (action == "loop.abrir")
+        {
+            auto res = g.loadProject (loopsFolder().getChildFile (value["nome"].toString()), (int) value["primeiroId"]);
+            if (res.isObject())
+            {
+                res.getDynamicObject()->setProperty ("nome", value["nome"]);
+                browser.emitEventIfBrowserIsVisible ("loopAberto", res);
+            }
+            else aviso ("Não consegui abrir esse loop");
+        }
+        else if (action == "loop.renomear")
+        {
+            auto from = loopsFolder().getChildFile (value["de"].toString());
+            const auto name = cleanName (value["para"].toString());
+            auto to = loopsFolder().getChildFile (name);
+            if (name.isEmpty())        aviso ("Dê um nome pro loop");
+            else if (to.exists())      aviso ("Já existe um loop com esse nome");
+            else if (! from.moveFileTo (to)) aviso ("Não consegui renomear");
+            sendLoopList();
+        }
+        else if (action == "loop.excluir")
+        {
+            auto folder = loopsFolder().getChildFile (value["nome"].toString());
+            if (folder.isDirectory() && folder.isAChildOf (loopsFolder()))
+                if (! folder.moveToTrash()) aviso ("Não consegui excluir");
+            sendLoopList();
+        }
+        else if (action == "dados.salvar")
+        {
+            auto key = cleanName (value["chave"].toString());
+            if (key.isNotEmpty())
+                dataFolder().getChildFile (key + ".json").replaceWithText (value["valor"].toString());
+            return true;
+        }
+        else return false;
+
+        sendTransport();
+        return true;
+    }
+
+    void aviso (const char* utf8)
+    {
+        browser.emitEventIfBrowserIsVisible ("aviso", juce::String::fromUTF8 (utf8));
+    }
+
+    static juce::String cleanName (const juce::String& s)
+    {
+        return juce::File::createLegalFileName (s.trim()).trim().substring (0, 80);
+    }
+
+public:
+    static juce::File appFolder()   { return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("PowerLoop"); }
+    static juce::File dataFolder()  { auto f = appFolder().getChildFile ("dados"); f.createDirectory(); return f; }
+    static juce::File loopsFolder()
+    {
+        auto f = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("PowerLoop").getChildFile ("Loops");
+        f.createDirectory();
+        return f;
+    }
+
+    // O app se chamava "Pedaleira do Ric": copia o que já estava salvo (as pastas antigas ficam como estão)
+    static void migrarPastasAntigas()
+    {
+        auto velhaApp = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("PedaleiraDoRic");
+        if (! appFolder().exists() && velhaApp.isDirectory())
+            velhaApp.copyDirectoryTo (appFolder());
+
+        auto novaLoops = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("PowerLoop").getChildFile ("Loops");
+        auto velhaLoops = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Pedaleira do Ric").getChildFile ("Loops");
+        if (! novaLoops.exists() && velhaLoops.isDirectory())
+            velhaLoops.copyDirectoryTo (novaLoops);
+    }
+
+    // ----- tela cheia -----
+    static juce::File windowFile()  { return appFolder().getChildFile ("tela-cheia.txt"); }
+    static bool telaCheiaSalva()     { return windowFile().loadFileAsString().trim() == "1"; }
+
+    bool telaCheiaAgora()
+    {
+        auto* w = findParentComponentOfClass<juce::DocumentWindow>();
+        return w != nullptr && juce::Desktop::getInstance().getKioskModeComponent() == w;
+    }
+
+    void setTelaCheia (bool on)
+    {
+        auto* w = findParentComponentOfClass<juce::DocumentWindow>();
+        if (w == nullptr)
+            return;
+
+        auto& desk = juce::Desktop::getInstance();
+        if (on && desk.getKioskModeComponent() != w)        desk.setKioskModeComponent (w, false);
+        else if (! on && desk.getKioskModeComponent() == w) desk.setKioskModeComponent (nullptr);
+
+        barraEscura (w->getWindowHandle());
+        windowFile().replaceWithText (on ? "1" : "0");
+        sendWindowState();
+    }
+
+    void sendWindowState()
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("telaCheia", telaCheiaAgora());
+        o->setProperty ("versao", POWERLOOP_VERSAO);
+        browser.emitEventIfBrowserIsVisible ("janela", juce::var (o));
+    }
+
+private:
+
+    void sendLoopList()
+    {
+        juce::Array<juce::var> list;
+        for (auto& dir : loopsFolder().findChildFiles (juce::File::findDirectories, false))
+        {
+            auto json = dir.getChildFile ("projeto.json");
+            if (! json.existsAsFile()) continue;
+            auto p = juce::JSON::parse (json);
+            int withAudio = 0;
+            for (int i = 0; i < p["faixas"].size(); ++i)
+                if (p["faixas"][i]["arquivo"].toString().isNotEmpty()) ++withAudio;
+
+            auto* o = new juce::DynamicObject();
+            o->setProperty ("nome", dir.getFileName());
+            o->setProperty ("data", json.getLastModificationTime().toMilliseconds());
+            o->setProperty ("faixas", withAudio);
+            list.add (juce::var (o));
+        }
+
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("lista", list);
+        o->setProperty ("pasta", loopsFolder().getFullPathName());
+        browser.emitEventIfBrowserIsVisible ("loops", juce::var (o));
+    }
+
+    void sendStoredData()
+    {
+        auto* o = new juce::DynamicObject();
+        for (auto& f : dataFolder().findChildFiles (juce::File::findFiles, false, "*.json"))
+            o->setProperty (f.getFileNameWithoutExtension(), f.loadFileAsString());
+        browser.emitEventIfBrowserIsVisible ("dados", juce::var (o));
+    }
+
+    void sendTransport()
+    {
+        browser.emitEventIfBrowserIsVisible ("transporte", engine.groove.describe());
+    }
+
+    void openAudioSettings()
+    {
+        auto* selector = new juce::AudioDeviceSelectorComponent (engine.deviceManager,
+                                                                 1, 2,    // entradas
+                                                                 2, 2,    // saídas
+                                                                 false, false, false, false);
+        selector->setSize (560, 440);
+
+        juce::DialogWindow::LaunchOptions o;
+        o.content.setOwned (selector);
+        o.dialogTitle = juce::String::fromUTF8 ("Configurar áudio");
+        o.dialogBackgroundColour = juce::Colour (0xff1b1d21);
+        o.escapeKeyTriggersCloseButton = true;
+        o.useNativeTitleBar = true;
+        o.resizable = false;
+        o.componentToCentreAround = this;
+        o.launchAsync();
+    }
+
+    void sendDevices()
+    {
+        browser.emitEventIfBrowserIsVisible ("dispositivos", engine.describeDevices());
+    }
+
+    void sendStatus()
+    {
+        auto s = engine.getStatus();
+
+        auto* obj = new juce::DynamicObject();
+        obj->setProperty ("ligado", s.running);
+        obj->setProperty ("atrasoMs", s.latencyMs);
+        obj->setProperty ("taxa", s.sampleRate);
+        obj->setProperty ("buffer", s.bufferSize);
+        obj->setProperty ("tipo", s.deviceType);
+        obj->setProperty ("entrada", s.inputName);
+        obj->setProperty ("saida", s.outputName);
+        obj->setProperty ("placa", s.guitarDetected);
+
+        browser.emitEventIfBrowserIsVisible ("status", juce::var (obj));
+    }
+
+    void timerCallback() override
+    {
+        auto* obj = new juce::DynamicObject();
+        obj->setProperty ("guitarra", engine.takeGuitarPeak());
+        obj->setProperty ("saida", engine.takeOutputPeak());
+        browser.emitEventIfBrowserIsVisible ("nivel", juce::var (obj));
+        engine.groove.service();
+        sendTransport();
+
+        if (ticks % 4 == 0)
+        {
+            auto peaks = engine.groove.takePeaks();
+            if (peaks.size() > 0)
+                browser.emitEventIfBrowserIsVisible ("ondas", peaks);
+        }
+
+        if (++ticks % 15 == 0)
+            sendStatus();
+    }
+
+    AudioEngine engine;
+    juce::WebBrowserComponent browser { makeOptions() };
+    int ticks = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
+};
+
+//==============================================================================
+class PowerLoopApplication : public juce::JUCEApplication
+{
+public:
+    const juce::String getApplicationName() override       { return JUCE_APPLICATION_NAME_STRING; }
+    const juce::String getApplicationVersion() override    { return POWERLOOP_VERSAO; }
+    bool moreThanOneInstanceAllowed() override             { return false; }
+
+    void initialise (const juce::String& args) override
+    {
+        if (args.contains ("--teste-som"))   // teste interno: grava em WAV o som dos pedais com uma guitarra simulada
+        {
+            runSoundTest (juce::File (args.fromFirstOccurrenceOf ("--teste-som", false, false).trim().unquoted()));
+            quit();
+            return;
+        }
+
+        // O PowerLoop sempre abre pelo launcher (que confere as versões antes).
+        // Rodando da pasta do projeto (build) abre direto, pra testar.
+        auto eu = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
+        auto launcher = juce::File::getSpecialLocation (juce::File::windowsLocalAppData)
+                            .getChildFile ("PowerLoop").getChildFile ("Launcher").getChildFile ("PowerLoop Launcher.exe");
+
+        if (! args.contains ("--launcher") && ! eu.isAChildOf (juce::File (PEDALEIRA_UI_DIR).getParentDirectory())
+            && launcher.existsAsFile() && launcher.startAsProcess())
+        {
+            quit();
+            return;
+        }
+
+        mainWindow.reset (new MainWindow (getApplicationName()));
+    }
+
+    void anotherInstanceStarted (const juce::String&) override
+    {
+        if (mainWindow != nullptr)
+            mainWindow->toFront (true);
+    }
+
+    static void runSoundTest (const juce::File& folder)
+    {
+        folder.createDirectory();
+        const double fs = 48000;
+        const int n = (int) (fs * 4), block = 480;
+
+        // corda pluck (Karplus-Strong) tocando um acorde Mi e uma nota grave, nível de guitarra sem interface
+        std::vector<float> dry ((size_t) n, 0.0f);
+        juce::Random rnd (7);
+        auto pluck = [&] (double freq, int at, float amp)
+        {
+            const int len = (int) (fs / freq);
+            std::vector<float> line ((size_t) len);
+            for (auto& x : line) x = rnd.nextFloat() * 2 - 1;
+            int k = 0;
+            for (int i = at; i < n; ++i)
+            {
+                const float y = 0.5f * (line[(size_t) k] + line[(size_t) ((k + 1) % len)]) * 0.996f;
+                line[(size_t) k] = y; k = (k + 1) % len;
+                dry[(size_t) i] += y * amp;
+            }
+        };
+        for (double f : { 82.4, 123.5, 164.8, 207.7, 246.9, 329.6 }) pluck (f, 0, 0.04f);
+        pluck (110.0, (int) (fs * 2), 0.12f);
+        for (int i = 0; i < n; ++i) dry[(size_t) i] += (rnd.nextFloat() * 2 - 1) * 0.0004f;   // chiado da entrada
+
+        struct Case { const char* name; std::vector<std::pair<const char*, float>> set; };
+        std::vector<Case> cases = {
+            { "1-padrao", {} },
+            { "2-limpo-sem-pedais", { { "amp.canal", 0 }, { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 } } },
+            { "3-distorcido-max", { { "amp.canal", 2 }, { "amp.ganho", 100 }, { "dist.drive", 100 }, { "delay.rep", 100 }, { "rev.tamanho", 100 }, { "rev.mix", 100 } } },
+            { "4-baixo", { { "modo.baixo", 1 }, { "dist.on", 0 } } },
+            { "6-crunch-sem-pedais", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 } } },
+            { "7-distorcido-sem-pedais", { { "amp.canal", 2 }, { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 } } },
+            { "5-tudo-desligado", { { "amp.on", 0 }, { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "gate.on", 0 } } },
+        };
+
+        for (auto& c : cases)
+        {
+            auto chain = std::make_unique<GuitarChain>();
+            for (auto& [id, v] : c.set) chain->setParam (GuitarChain::paramIndex (id), v);
+            chain->prepare (fs, 1024);
+
+            juce::AudioBuffer<float> out (2, n);
+            for (int s = 0; s < n; s += block)
+                chain->process (dry.data() + s, out.getWritePointer (0, s), out.getWritePointer (1, s), juce::jmin (block, n - s));
+
+            auto file = folder.getChildFile (juce::String (c.name) + ".wav");
+            file.deleteFile();
+            juce::WavAudioFormat wav;
+            if (auto stream = std::unique_ptr<juce::OutputStream> (file.createOutputStream()))
+                if (auto w = std::unique_ptr<juce::AudioFormatWriter> (wav.createWriterFor (stream.get(), fs, 2, 32, {}, 0)))
+                {
+                    stream.release();
+                    w->writeFromAudioSampleBuffer (out, 0, n);
+                }
+        }
+
+        // loop station: grava 2 s (Rec → Rec) e confere se volta igual, recomeçando sozinho
+        {
+            auto g = std::make_unique<Groove>();
+            g->prepare (fs, 960);
+            g->addTrack (1);
+            g->pressRec (1);
+
+            const int total = (int) (fs * 6), recLen = (int) (fs * 2);
+            juce::AudioBuffer<float> out (2, total);
+            out.clear();
+            for (int i = 0; i < recLen + 960 && i < n; ++i)
+                out.setSample (0, i, dry[(size_t) i]), out.setSample (1, i, dry[(size_t) i]);
+
+            for (int s = 0; s < total; s += block)
+            {
+                if (s == recLen) g->pressRec (1);    // termina a gravação: vira loop de 2 s
+                g->service();
+                g->process (out.getWritePointer (0, s), out.getWritePointer (1, s), juce::jmin (block, total - s));
+            }
+
+            auto file = folder.getChildFile ("8-loop-livre.wav");
+            file.deleteFile();
+            juce::WavAudioFormat wav;
+            if (auto stream = std::unique_ptr<juce::OutputStream> (file.createOutputStream()))
+                if (auto w = std::unique_ptr<juce::AudioFormatWriter> (wav.createWriterFor (stream.get(), fs, 2, 32, {}, 0)))
+                {
+                    stream.release();
+                    w->writeFromAudioSampleBuffer (out, 0, total);
+                }
+
+            // salva e abre de novo
+            auto proj = folder.getChildFile ("loop-teste");
+            juce::Array<juce::var> fx;
+            auto* f1 = new juce::DynamicObject(); f1->setProperty ("id", 1); f1->setProperty ("nome", "Base"); f1->setProperty ("vol", 80); f1->setProperty ("mudo", false);
+            fx.add (juce::var (f1));
+            const bool saved = g->saveProject (proj, fx, {});
+            auto g2 = std::make_unique<Groove>();
+            g2->prepare (fs, 960);
+            auto res = g2->loadProject (proj, 10);
+            folder.getChildFile ("8-loop-salvo.txt").replaceWithText (juce::String (saved ? "salvou " : "nao salvou ") + juce::JSON::toString (res, true));
+        }
+
+        juce::AudioBuffer<float> in (1, n);
+        in.copyFrom (0, 0, dry.data(), n);
+        auto file = folder.getChildFile ("0-guitarra-seca.wav");
+        file.deleteFile();
+        juce::WavAudioFormat wav;
+        if (auto stream = std::unique_ptr<juce::OutputStream> (file.createOutputStream()))
+            if (auto w = std::unique_ptr<juce::AudioFormatWriter> (wav.createWriterFor (stream.get(), fs, 1, 32, {}, 0)))
+            {
+                stream.release();
+                w->writeFromAudioSampleBuffer (in, 0, n);
+            }
+    }
+    void shutdown() override                                { mainWindow = nullptr; }
+    void systemRequestedQuit() override                     { quit(); }
+
+    class MainWindow : public juce::DocumentWindow
+    {
+    public:
+        explicit MainWindow (const juce::String& name)
+            : DocumentWindow (name, juce::Colour (0xff0d0e10), DocumentWindow::allButtons)
+        {
+            setUsingNativeTitleBar (true);
+            auto* content = new MainComponent();
+            setContentOwned (content, true);
+            setResizable (true, true);
+            centreWithSize (getWidth(), getHeight());
+            setVisible (true);
+            barraEscura (getWindowHandle());
+
+            if (MainComponent::telaCheiaSalva())
+                juce::Desktop::getInstance().setKioskModeComponent (this, false);
+        }
+
+        void closeButtonPressed() override
+        {
+            JUCEApplication::getInstance()->systemRequestedQuit();
+        }
+
+    private:
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
+    };
+
+private:
+    std::unique_ptr<MainWindow> mainWindow;
+};
+
+START_JUCE_APPLICATION (PowerLoopApplication)

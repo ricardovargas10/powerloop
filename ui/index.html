@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>PowerLoop</title>
+<style>
+  /* Neue Haas Grotesk Display Pro (Adobe Fonts do Ric), mesma fonte da tela de início das lives */
+  @font-face { font-family: "NHBold"; src: url("/fonts/nh-bold"), local("Neue Haas Grotesk Display Pro 75 Bold"); }
+  @font-face { font-family: "NHReg";  src: url("/fonts/nh-reg"), local("Neue Haas Grotesk Display Pro 55 Roman"); }
+
+  :root {
+    --fb: "NHBold", "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
+    --fr: "NHReg", "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
+    --bg: #0d0e10;
+    --rail: #17191c;
+    --text: #e9e6df;
+    --muted: #8b8f96;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--fr); min-width: 1440px; }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 22px 28px 40px; }
+  .b { font-family: var(--fb); font-weight: 700; }
+
+  /* ---------- barra de cima ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 22px;
+    background: linear-gradient(180deg, #1b1d21, #131518);
+    border: 1px solid #262a30; border-radius: 12px;
+    padding: 14px 20px; margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  }
+  .logo { font-family: var(--fb); font-weight: 700; font-size: 22px; text-transform: uppercase; white-space: nowrap; }
+  .logo span { color: #f2c14e; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo img { width: 30px; height: 30px; display: block; }
+  .tb-item { display: flex; flex-direction: column; gap: 5px; }
+  .tb-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .tb-value { font-family: var(--fb); font-weight: 700; font-size: 13px; }
+  .select {
+    background: #0e0f12; border: 1px solid #2c3037; border-radius: 7px;
+    padding: 7px 10px; font-size: 12px; min-width: 180px;
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .meter { height: 5px; background: #0e0f12; border-radius: 3px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, #3ddc84 0 65%, #f2c14e 65% 85%, #ff4d4d 85%); }
+  .seg { display: flex; background: #0e0f12; border: 1px solid #2c3037; border-radius: 8px; padding: 3px; }
+  .seg button {
+    white-space: nowrap;
+    font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase;
+    background: none; border: 0; color: var(--muted); padding: 7px 13px; border-radius: 6px; cursor: pointer;
+  }
+  .seg button.on { background: #f2c14e; color: #1a1306; }
+  #modeSeg.bass button.on { background: #7fb2ff; color: #07152e; }
+  .badge { font-family: var(--fb); font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 6px; background: #10261a; color: #3ddc84; border: 1px solid #1f4a31; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; margin-right: 6px; }
+  .spacer { flex: 1; }
+  /* menus que abrem abaixo (listbox) */
+  .dd { position: relative; }
+  .dd-btn { font: inherit; color: var(--text); cursor: pointer; text-align: left; width: 210px; }
+  .dd-btn .dd-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dd-btn .chev { color: var(--muted); transition: transform .15s; }
+  .dd.open .dd-btn .chev { transform: rotate(180deg); }
+  .dd-btn.select:hover, .dd.open .dd-btn.select { border-color: #f2c14e; }
+  .dd-btn:focus-visible { outline: 2px solid #f2c14e; outline-offset: 2px; }
+  button.badge.dd-btn { width: auto; display: inline-flex; align-items: center; gap: 8px; font-family: var(--fb); font-weight: 700; font-size: 13px; }
+  button.badge.dd-btn .chev { color: inherit; opacity: .7; }
+  .dd-panel {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: 340px; max-height: 440px; overflow: auto;
+    background: #15171a; border: 1px solid #2c3037; border-radius: 10px; padding: 6px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.65);
+  }
+  .dd-right .dd-panel { left: auto; right: 0; }
+  .dd-panel[hidden] { display: none; }
+  .dd-group { font-size: 10px; text-transform: uppercase; color: var(--muted); padding: 10px 10px 4px; }
+  .dd-opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; cursor: pointer; }
+  .dd-opt.act { background: #23262c; }
+  .dd-opt.sel .dd-txt b { color: #f2c14e; }
+  .dd-opt.dis { opacity: .45; cursor: default; }
+  .dd-check { width: 14px; flex: none; color: #f2c14e; font-family: var(--fb); font-weight: 700; }
+  .dd-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .dd-txt b { font-family: var(--fb); font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dd-txt small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .dd-tag { flex: none; font-family: var(--fb); font-weight: 700; font-size: 10px; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; background: #1f2227; color: var(--muted); }
+  .dd-tag.ok { background: #10261a; color: #3ddc84; }
+  .dd-tag.warn { background: #2a2410; color: #f2c14e; }
+  .dd-foot { border-top: 1px solid #23262b; margin-top: 6px; padding: 9px 10px 4px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+
+  /* aviso com desfazer */
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 200;
+    background: #1b1d21; border: 1px solid #2c3037; border-radius: 10px; padding: 12px 16px;
+    display: flex; gap: 16px; align-items: center; font-size: 13px; box-shadow: 0 14px 30px rgba(0,0,0,.6);
+  }
+  .toast[hidden] { display: none; }
+  .toast button { font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase; background: none; border: 0; color: #f2c14e; cursor: pointer; }
+
+  /* remover faixa */
+  .track { position: relative; }
+  .t-remove {
+    position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; font-size: 14px; line-height: 1;
+    background: rgba(0,0,0,.35); color: var(--muted); border: 1px solid rgba(255,255,255,.1);
+  }
+  .t-remove:hover { color: #ff5b5b; border-color: #ff5b5b; }
+  .lcd-btn.dd-btn { width: auto; background: none; border: 0; padding: 0; color: inherit; display: block; }
+  .lcd-btn small { cursor: pointer; }
+  #ddBars .dd-panel { width: 230px; font-family: var(--fr); text-transform: none; color: var(--text); text-shadow: none; }
+  #ddBars .dd-panel .dd-txt b { font-family: var(--fb); font-size: 13px; line-height: 1.3; color: var(--text); display: block; }
+  #ddBars .dd-panel .dd-opt.sel .dd-txt b { color: #f2c14e; }
+  #ddBars .dd-panel .dd-txt small { font-size: 11px; color: var(--muted); }
+  .track.muted .wave { opacity: .4; }
+  .toast.sem-botao button { display: none; }
+  /* menu */
+  .menu-wrap { position: relative; }
+  .menu-btn { font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--text); background: #0e0f12; border: 1px solid #2c3037; border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+  .menu-btn:hover, .menu-btn[aria-expanded="true"] { border-color: #f2c14e; }
+  .menu-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: 300px; background: #15171a; border: 1px solid #2c3037; border-radius: 10px; padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.65); display: flex; flex-direction: column; }
+  .menu-panel[hidden] { display: none; }
+  .menu-panel button { text-align: left; font-family: var(--fb); font-weight: 700; font-size: 13px; color: var(--text); background: none; border: 0; border-radius: 7px; padding: 10px 12px; cursor: pointer; }
+  .menu-panel button:hover, .menu-panel button:focus-visible { background: #23262c; outline: none; }
+  .menu-panel #menuFull { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #23262b; border-radius: 0 0 7px 7px; margin-top: 4px; }
+  .menu-ver { font-size: 11px; color: var(--muted); padding: 8px 12px 4px; }
+  .menu-ver:empty { display: none; }
+  .modal { position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,.6); display: grid; place-items: start center; padding-top: 9vh; }
+  .modal[hidden] { display: none; }
+  .modal-box { width: 760px; max-width: calc(100vw - 40px); max-height: calc(100vh - 60px); display: flex; flex-direction: column; background: #15171a; border: 1px solid #2c3037; border-radius: 14px; box-shadow: 0 30px 70px rgba(0,0,0,.7); }
+  .modal-head { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-bottom: 1px solid #23262b; }
+  .modal-tabs { display: flex; gap: 6px; flex: 1; }
+  .modal-tabs button { font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+  .modal-tabs button.on { color: #f2c14e; border-color: #4a3f1a; background: #1f1a0c; }
+  .modal-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #2c3037; background: #0e0f12; color: var(--text); font-size: 18px; cursor: pointer; }
+  .modal-close:hover { border-color: #f2c14e; }
+  .modal-body { padding: 16px 20px 20px; overflow: auto; }
+  .tab-page[hidden] { display: none; }
+  .modal-hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
+  .m-list { display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
+  .m-empty { font-size: 13px; color: var(--muted); padding: 18px; text-align: center; border: 1px dashed #2c3037; border-radius: 10px; }
+  .m-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #0e0f12; border: 1px solid #23262b; border-radius: 10px; }
+  .m-row.on { border-color: #4a3f1a; }
+  .m-row .m-name { flex: 1; min-width: 0; font-family: var(--fb); font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-row .m-name small { display: block; font-family: var(--fr); font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .m-row input { flex: 1; font-family: var(--fb); font-weight: 700; font-size: 14px; color: #fff; background: #08090b; border: 1px solid #f2c14e; border-radius: 6px; padding: 6px 8px; outline: none; }
+  .m-row .btn { padding: 6px 10px; }
+  .m-row .btn.perigo { color: #ff8a8a; }
+  .m-row .btn.perigo:hover { border-color: #ff5b5b; }
+  .m-row .ask { font-size: 12px; color: #ff8a8a; }
+  .m-new { display: flex; gap: 10px; margin-top: 14px; justify-content: space-between; }
+  .m-new input { flex: 1; font-family: var(--fb); font-weight: 700; font-size: 13px; color: #fff; background: #08090b; border: 1px solid #2c3037; border-radius: 7px; padding: 8px 10px; outline: none; }
+  .m-new input:focus { border-color: #f2c14e; }
+  .m-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+  .m-keys h4 { grid-column: 1 / -1; margin: 12px 0 2px; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+  .m-key { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
+  .m-key button { min-width: 92px; font-family: var(--fb); font-weight: 700; font-size: 12px; color: var(--text); background: #0e0f12; border: 1px solid #2c3037; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .m-key button:hover { border-color: #f2c14e; }
+  .m-key button.esperando { border-color: #f2c14e; color: #f2c14e; animation: blink 1s infinite; }
+  .m-key button.vazio { color: var(--muted); }
+  .preset-chips { display: contents; }
+  .key[hidden] { display: none; }
+  .preset-chips .vazio { font-size: 12px; color: var(--muted); }
+  /* bateria ligada / virada */
+  .dr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .dr-led .led-txt { font-size: 10px; }
+  .dr-led.on .led { background: radial-gradient(circle at 35% 35%, #fff, var(--accent) 55%); box-shadow: 0 0 10px var(--accent), 0 0 22px var(--accent); }
+  .drums.parada .steps .cell.hit { opacity: .55; }
+  #btnFill.on { background: var(--accent); color: #241a00; animation: blink .5s infinite; }
+  /* faixa: Rec e Play separados */
+  .t-actions .fs-pair { display: flex; gap: 12px; }
+  .fs.fs-rec i { background: radial-gradient(circle at 38% 32%, #ffd0d0, #e05050 45%, #7a1d1d); }
+  .track.rec .fs.fs-rec { box-shadow: none; filter: drop-shadow(0 0 8px #ff3b3b); }
+  .track.play .fs.fs-play { filter: drop-shadow(0 0 8px #3ddc84); }
+  /* alto-falantes mexendo com o som */
+  .speaker { --k: 0; transform: scale(calc(1 + var(--k) * 0.045)); transition: transform 45ms linear; }
+  .speaker .cap { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+    background: radial-gradient(circle at 42% 38%, rgba(255,255,255,.10), rgba(0,0,0,.35) 70%); box-shadow: inset 0 0 10px rgba(0,0,0,.6);
+    transform: scale(calc(1 + var(--k) * 0.24)); transition: transform 45ms linear; }
+  .clicavel { cursor: pointer; }
+  .clicavel:hover { border-color: #f2c14e; }
+  .badge.medio { background: #2a2410; color: #f2c14e; border-color: #4a3f1a; }
+  .badge.alto { background: #2a1212; color: #ff5b5b; border-color: #4a1f1f; }
+  .slider { width: 120px; accent-color: #f2c14e; }
+
+  /* ---------- cenas ---------- */
+  .scenes {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 22px;
+    background: #121417; border: 1px solid #23262b; border-radius: 10px; padding: 10px 16px;
+  }
+  .scenes .tb-label { margin-right: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase; cursor: pointer;
+    background: #0e0f12; color: #cfd2d6; border: 1px solid #2c3037; border-radius: 7px; padding: 7px 11px;
+  }
+  .chip.on { border-color: #f2c14e; color: #f2c14e; background: #1f1a0c; }
+  .chip.ghost { border-style: dashed; color: var(--muted); }
+  .key { font-family: var(--fb); font-weight: 700; font-size: 10px; background: #e9e6df; color: #111; border-radius: 4px; padding: 2px 6px; box-shadow: 0 2px 0 #7d7a73; text-transform: none; }
+
+  /* ---------- títulos de seção ---------- */
+  .section-title {
+    display: flex; align-items: baseline; gap: 12px; margin: 6px 4px 12px;
+    font-family: var(--fb); font-weight: 700; font-size: 15px; text-transform: uppercase;
+  }
+  .section-title small { font-family: var(--fr); font-weight: 400; font-size: 12px; color: var(--muted); text-transform: none; }
+
+  /* ---------- tábua (trilhos) ---------- */
+  .board {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 58px, #08090a 58px 66px),
+      linear-gradient(180deg, var(--rail), #121417);
+    border: 1px solid #23262b; border-radius: 14px;
+    padding: 24px; margin-bottom: 26px;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,.6);
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  .row2 { display: grid; grid-template-columns: minmax(0,1fr) 600px; gap: 26px; align-items: stretch; }
+  .row2 > div { display: flex; flex-direction: column; }
+  .row2 .board { flex: 1; }
+
+  /* ---------- pedal (base de tudo) ---------- */
+  .pedal {
+    --c1: #333; --c2: #111; --accent: #fff;
+    position: relative;
+    background: linear-gradient(165deg, var(--c1), var(--c2));
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 12px;
+    padding: 18px 22px 20px;
+    box-shadow: 0 14px 30px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -3px 0 rgba(0,0,0,.35);
+  }
+  .pedal.off { filter: saturate(.7) brightness(.88); }
+  .screw { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d9dce0, #6c7178 70%); box-shadow: 0 1px 1px rgba(0,0,0,.7); }
+  .screw::after { content: ""; position: absolute; left: 1px; right: 1px; top: 4px; height: 1px; background: #3b3f45; transform: rotate(35deg); }
+  .screw.tl { top: 8px; left: 8px; } .screw.tr { top: 8px; right: 8px; }
+  .screw.bl { bottom: 8px; left: 8px; } .screw.br { bottom: 8px; right: 8px; }
+
+  .p-top { display: flex; justify-content: space-between; font-size: 9px; color: rgba(255,255,255,.55); text-transform: uppercase; margin-bottom: 8px; }
+  .p-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 14px; }
+  .p-title { font-family: var(--fb); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; color: var(--accent); }
+  .p-sub { font-size: 10px; color: rgba(255,255,255,.6); text-transform: uppercase; margin-top: 5px; }
+  .led-box { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 8px; color: rgba(255,255,255,.55); }
+  .led { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #555, #1a1a1a); border: 2px solid #8d9299; flex: none; }
+  .pedal.on > .p-head .led, .led.lit { background: radial-gradient(circle at 35% 35%, #fff, var(--accent) 55%); box-shadow: 0 0 10px var(--accent), 0 0 22px var(--accent); }
+  .led.sm { width: 9px; height: 9px; border-width: 1px; }
+
+  .knobs { display: grid; gap: 14px 8px; justify-items: center; }
+  .knobs.c2 { grid-template-columns: repeat(2, 1fr); }
+  .knobs.c3 { grid-template-columns: repeat(3, 1fr); }
+  .knobs.c4 { grid-template-columns: repeat(4, 1fr); }
+
+  /* ---------- botão giratório ---------- */
+  .knob { display: flex; flex-direction: column; align-items: center; gap: 4px; user-select: none; }
+  .k-dial { position: relative; width: 76px; height: 76px; cursor: ns-resize; }
+  .k-dial svg { position: absolute; inset: 0; }
+  .k-body {
+    position: absolute; inset: 13px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, rgba(255,255,255,.22), transparent 45%), repeating-conic-gradient(#1b1c1f 0 6deg, #26282c 6deg 12deg);
+    box-shadow: 0 6px 10px rgba(0,0,0,.7), inset 0 0 0 3px #101113, inset 0 1px 1px rgba(255,255,255,.25);
+  }
+  .k-cap { position: absolute; inset: 8px; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #3a3c41, #141518 70%); }
+  .k-ptr { position: absolute; left: 50%; top: 4px; width: 3px; height: 16px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .k-rot { position: absolute; inset: 0; }
+  .k-label { font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .k-val { font-family: var(--fb); font-weight: 700; font-size: 14px; color: #fff; }
+  .knob.sm .k-dial { width: 60px; height: 60px; }
+  .knob.sm .k-body { inset: 10px; }
+  .knob.sm .k-ptr { height: 12px; }
+
+  /* ---------- pedal de pisar ---------- */
+  .fs-box { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 16px; }
+  .fs { width: 52px; height: 52px; cursor: pointer; display: grid; place-items: center; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); background: linear-gradient(160deg, #e3e6ea, #7a8088 60%, #4c5158); }
+  .fs i { width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #ffffff, #b7bcc3 45%, #6d737b); box-shadow: 0 2px 4px rgba(0,0,0,.6); }
+  .fs:active i { transform: scale(.94); }
+  .fs-label { font-family: var(--fb); font-weight: 700; font-size: 10px; text-transform: uppercase; color: rgba(255,255,255,.75); display: flex; align-items: center; gap: 6px; }
+
+  .btn {
+    font-family: var(--fb); font-weight: 700; font-size: 11px; text-transform: uppercase; cursor: pointer;
+    background: rgba(0,0,0,.4); color: #fff; border: 1px solid rgba(255,255,255,.18);
+    border-radius: 7px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn.on { border-color: var(--accent); color: var(--accent); }
+  .lcd {
+    background: #0a0d0a; border: 2px solid #2a2f2a; border-radius: 8px; padding: 8px 14px;
+    color: #9cff9c; font-family: var(--fb); font-weight: 700; font-size: 13px; text-transform: uppercase;
+    box-shadow: inset 0 0 12px rgba(0,0,0,.9); display: flex; gap: 18px;
+  }
+  .lcd b { font-size: 22px; display: block; line-height: 1.1; }
+  .lcd small { font-family: var(--fr); font-weight: 400; font-size: 9px; color: #5fae5f; display: block; }
+
+  /* ---------- bateria ---------- */
+  .drums { --c1: #6b5410; --c2: #261c03; --accent: #ffd23f; }
+  .dr-grid { display: grid; grid-template-columns: 280px minmax(0,1fr) 150px; gap: 26px; align-items: start; }
+  .dr-left { display: flex; flex-direction: column; gap: 14px; }
+  .dr-bpm { display: flex; align-items: center; gap: 8px; }
+  .dr-bpm .btn { padding: 8px 10px; }
+  .dr-styles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .dr-styles .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(0,0,0,.35); }
+  .steps { display: grid; grid-template-columns: 70px repeat(16, 1fr); gap: 5px; align-items: center; }
+  .steps .lane { font-family: var(--fb); font-weight: 700; font-size: 11px; text-transform: uppercase; color: var(--accent); }
+  .cell { height: 26px; border-radius: 4px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); cursor: pointer; }
+  .cell.q { background: rgba(0,0,0,.6); }
+  .cell.hit { background: linear-gradient(#ffe27a, #d9a800); border-color: #ffe27a; box-shadow: 0 0 8px rgba(255,210,63,.45); }
+  .cell.now { outline: 2px solid #fff; outline-offset: -1px; }
+  .beats { display: grid; grid-template-columns: 70px repeat(16, 1fr); gap: 5px; margin-top: 6px; font-size: 10px; color: rgba(255,255,255,.5); }
+  .dr-right { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .drums .seg button { padding: 7px 10px; }
+  .drums .seg button.on { background: var(--accent); color: #241a00; }
+
+  /* ---------- loop station ---------- */
+  .looper { --c1: #3d1f6b; --c2: #170b2c; --accent: #c7a2ff; padding: 20px 26px 22px; }
+  .lp-master { display: flex; gap: 12px; align-items: center; }
+  .tracks { display: flex; flex-direction: column; gap: 12px; }
+  .track {
+    display: grid; grid-template-columns: 210px minmax(0,1fr) 80px 250px; gap: 18px; align-items: center;
+    background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 10px 16px;
+  }
+  .t-name { display: flex; align-items: center; gap: 12px; }
+  .t-num { font-family: var(--fb); font-weight: 700; font-size: 26px; color: var(--accent); width: 30px; }
+  .t-input {
+    font-family: var(--fb); font-weight: 700; font-size: 15px; text-transform: uppercase; color: #fff;
+    background: transparent; border: 0; border-bottom: 1px dashed rgba(255,255,255,.25); width: 120px; padding: 2px 0; outline: none;
+  }
+  .t-input:focus { border-bottom-color: var(--accent); }
+  .t-edit { font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .t-state { font-size: 10px; text-transform: uppercase; color: var(--muted); margin-top: 5px; display: flex; align-items: center; gap: 6px; }
+  .rec .t-state { color: #ff5b5b; } .play .t-state { color: #3ddc84; }
+  .rec .t-state .led { --accent: #ff3b3b; } .play .t-state .led { --accent: #3ddc84; }
+  .rec .t-state .led, .play .t-state .led { background: radial-gradient(circle at 35% 35%, #fff, var(--accent) 55%); box-shadow: 0 0 8px var(--accent); }
+  .rec .t-state .led { animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .wave { position: relative; height: 62px; background: #08060d; border: 1px solid rgba(255,255,255,.08); border-radius: 7px; overflow: hidden; }
+  .wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wave .empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; left: 0; }
+  .t-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
+  .t-actions .fs-box { margin: 0; }
+  .t-actions .fs { width: 44px; height: 44px; }
+  .t-actions .fs i { width: 27px; height: 27px; }
+  .t-btns { display: flex; flex-direction: column; gap: 6px; }
+  .t-btns .btn { padding: 6px 10px; font-size: 10px; }
+  .add-track {
+    display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+    border: 1px dashed rgba(199,162,255,.45); border-radius: 10px; padding: 14px; color: var(--accent);
+    font-family: var(--fb); font-weight: 700; font-size: 13px; text-transform: uppercase; background: rgba(0,0,0,.18);
+  }
+  .add-track:hover { background: rgba(199,162,255,.08); }
+
+  /* ---------- pedais ---------- */
+  .pedals { display: flex; gap: 22px; }
+  .pedals .pedal { flex: 1; display: flex; flex-direction: column; }
+  .pedals .pedal .fs-box { margin-top: auto; padding-top: 16px; }
+  .p-gate  { --c1: #3c4046; --c2: #15171a; --accent: #b8f25c; }
+  .p-dist  { --c1: #7a3410; --c2: #3a1505; --accent: #ff9442; }
+  .p-delay { --c1: #1d5a2e; --c2: #0a2612; --accent: #6ee38a; }
+  .p-rev   { --c1: #0f5560; --c2: #062a31; --accent: #5be0ea; }
+  .sync { display: inline-flex; align-items: center; gap: 6px; font-family: var(--fb); font-weight: 700; font-size: 10px; text-transform: uppercase; color: var(--accent); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); border-radius: 5px; padding: 4px 8px; margin: -4px 0 12px; }
+
+  /* ---------- amplificador ---------- */
+  .amp-head { --c1: #6a1424; --c2: #2c0710; --accent: #f2c14e; border-radius: 14px 14px 6px 6px; padding: 18px 26px 22px; }
+  .amp.bass .amp-head { --c1: #17306a; --c2: #08142f; --accent: #7fb2ff; }
+  .amp-row { display: flex; align-items: center; gap: 22px; }
+  .amp-row + .amp-row { margin-top: 18px; }
+  .amp-brand { min-width: 170px; }
+  .amp-brand .p-title { font-size: 28px; }
+  .chan { display: flex; gap: 8px; flex: 1; justify-content: center; }
+  .chan button {
+    display: flex; align-items: center; gap: 8px; font-family: var(--fb); font-weight: 700; font-size: 11px; text-transform: uppercase;
+    background: rgba(0,0,0,.35); color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.15); border-radius: 6px; padding: 6px 10px; cursor: pointer;
+  }
+  .chan button.on { color: #fff; border-color: var(--accent); }
+  .amp-knobs { display: flex; gap: 4px; flex: 1; justify-content: space-between; }
+  .power { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .jewel { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #b9bec5; background: radial-gradient(circle at 38% 35%, #fff, #ff3b3b 45%, #7a0000); box-shadow: 0 0 14px #ff3b3b; }
+  .amp.bass .jewel { background: radial-gradient(circle at 38% 35%, #fff, #4f9bff 45%, #002b6e); box-shadow: 0 0 14px #4f9bff; }
+  .toggle { width: 18px; height: 34px; border-radius: 9px; background: #0b0b0c; border: 2px solid #9aa0a8; position: relative; }
+  .toggle::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 14px; border-radius: 5px; background: linear-gradient(#f1f2f4, #8d939a); }
+  .amp-head.off .toggle::after { top: auto; bottom: 2px; }
+  .amp-head.off .jewel { filter: grayscale(1) brightness(.45); box-shadow: none; }
+  .amp { flex: 1; display: flex; flex-direction: column; }
+  .amp-cab {
+    flex: 1; min-height: 220px;
+    position: relative; margin-top: 6px; border-radius: 6px 6px 14px 14px;
+    background: #141516; border: 10px solid #121314;
+    box-shadow: 0 14px 30px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.06);
+    display: flex; align-items: center; justify-content: center; gap: 70px; overflow: hidden;
+  }
+  .grille {
+    position: absolute; inset: 12px; border-radius: 6px;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), radial-gradient(ellipse at center, #2a2620, #141210);
+    box-shadow: inset 0 0 30px rgba(0,0,0,.8);
+  }
+  .amp.bass .grille { background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), radial-gradient(ellipse at center, #1c2230, #0e1118); }
+  .speaker { position: relative; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, transparent 0 20%, rgba(0,0,0,.4) 21% 23%, rgba(0,0,0,.15) 24% 68%, rgba(0,0,0,.45) 69% 72%, rgba(0,0,0,.1) 73%); }
+  .cab-badge { position: absolute; top: 20px; left: 26px; z-index: 2; font-family: var(--fb); font-weight: 700; font-size: 13px; text-transform: uppercase; color: #f2c14e; background: rgba(0,0,0,.55); padding: 5px 10px; border-radius: 4px; border: 1px solid rgba(255,255,255,.12); }
+  .amp.bass .cab-badge { color: #7fb2ff; }
+
+  /* ---------- voz ---------- */
+  .voice { --c1: #6a1458; --c2: #2a0724; --accent: #ff7ad9; flex: 1; }
+  .v-block { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 12px 14px; margin-top: 16px; }
+  .v-block-title { font-family: var(--fb); font-weight: 700; font-size: 11px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .v-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .v-row .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(0,0,0,.35); }
+  .v-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .v-foot { display: flex; justify-content: center; gap: 40px; align-items: flex-end; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- barra de cima -->
+  <header class="topbar">
+    <div class="menu-wrap">
+      <button class="menu-btn" id="menuBtn" aria-haspopup="menu" aria-expanded="false">☰ Menu</button>
+      <div class="menu-panel" id="menuPanel" role="menu" hidden>
+        <button role="menuitem" data-tab="sons">Pré-definições de som</button>
+        <button role="menuitem" data-tab="loops">Loops salvos</button>
+        <button role="menuitem" data-tab="atalhos">Configurações · atalhos do teclado</button>
+        <button role="menuitem" id="menuFull"><span id="menuFullTxt">Tela cheia</span> <span class="key" data-atalho="telaCheia">F11</span></button>
+        <div class="menu-ver" id="menuVer"></div>
+      </div>
+    </div>
+    <div class="logo"><img src="icone-256.png" alt="">Power<span>Loop</span></div>
+    <div class="tb-item">
+      <div class="tb-label" id="lblGuitarra">Guitarra</div>
+      <div class="dd" id="ddGuitarra">
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblGuitarra"><span class="dd-value">Automático</span><span class="chev">▾</span></button>
+        <div class="dd-panel" role="listbox" hidden></div>
+      </div>
+      <div class="meter"><i class="mtr" id="mtrGuitarra"></i></div>
+    </div>
+    <div class="tb-item">
+      <div class="tb-label" id="lblVoz">Voz</div>
+      <div class="dd" id="ddVoz">
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblVoz"><span class="dd-value">Automático</span><span class="chev">▾</span></button>
+        <div class="dd-panel" role="listbox" hidden></div>
+      </div>
+      <div class="meter"><i class="mtr" id="mtrVoz"></i></div>
+    </div>
+    <div class="tb-item">
+      <div class="tb-label">Instrumento</div>
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="guitar">Guitarra</button>
+        <button data-mode="bass">Baixo</button>
+      </div>
+    </div>
+    <div class="tb-item">
+      <div class="tb-label" id="lblAtraso">Atraso</div>
+      <div class="dd" id="ddAtraso">
+        <button class="badge dd-btn" id="atraso" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblAtraso" title="Atraso entre tocar e ouvir · clique pra ajustar"><span class="dd-value">— ms</span><span class="chev">▾</span></button>
+        <div class="dd-panel" role="listbox" hidden></div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="tb-item">
+      <div class="tb-label" id="lblSaida">Saída</div>
+      <div class="dd dd-right" id="ddSaida">
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblSaida"><span class="dd-value">Fone de ouvido</span><span class="chev">▾</span></button>
+        <div class="dd-panel" role="listbox" hidden></div>
+      </div>
+    </div>
+    <div class="tb-item">
+      <div class="tb-label">Stream Deck</div>
+      <div class="tb-value"><span class="dot"></span>Conectado</div>
+    </div>
+    <div class="tb-item">
+      <div class="tb-label">Volume geral</div>
+      <input class="slider" id="volGeral" type="range" value="60">
+    </div>
+  </header>
+
+  <!-- cenas -->
+  <div class="scenes" id="presetBar">
+    <span class="tb-label">Pré-definições</span>
+    <span id="presetChips" class="preset-chips"></span>
+    <span class="chip ghost" id="presetSave">+ Salvar som atual</span>
+    <span class="chip ghost" id="presetManage">Editar</span>
+  </div>
+
+  <!-- 1. loop station + bateria -->
+  <div class="section-title">Loop station <small>Rec começa e termina a gravação · Play toca e para · cada faixa tem o tamanho do que você tocou</small></div>
+  <section class="board">
+
+    <div class="pedal drums on">
+      <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+      <div class="p-top"><span>Marcador de tempo</span><span>Sincroniza o delay</span></div>
+      <div class="dr-grid">
+        <div class="dr-left">
+          <div class="dr-head"><div><div class="p-title">Bateria</div><div class="p-sub">Clique ou bateria completa</div></div>
+            <div class="led-box dr-led" id="drLed"><span class="led"></span><span class="led-txt">Parada</span></div></div>
+          <div class="seg" id="drMode">
+            <button>Desligada</button>
+            <button>Só clique</button>
+            <button class="on">Bateria</button>
+          </div>
+          <div class="dr-bpm">
+            <button class="btn" id="bpmDown" title="Mais devagar">−</button>
+            <div class="lcd"><div><small>Andamento</small><b id="bpm">92</b></div><div><small>Compasso</small><b>4/4</b></div></div>
+            <button class="btn" id="bpmUp" title="Mais rápido">+</button>
+          </div>
+          <button class="btn" id="btnTap" style="align-self:flex-start" title="Bata no ritmo pra marcar o andamento">Tap tempo <span class="key" data-atalho="tap">T</span></button>
+        </div>
+        <div>
+          <div class="dr-styles" id="drStyles">
+            <span class="chip on" data-st="rock">Rock</span>
+            <span class="chip" data-st="pop">Pop</span>
+            <span class="chip" data-st="funk">Funk</span>
+            <span class="chip" data-st="balada">Balada</span>
+            <span class="chip" data-st="reggae">Reggae</span>
+            <span class="chip" data-st="bossa">Bossa</span>
+          </div>
+          <div class="steps" id="steps"></div>
+          <div class="beats"><span></span><span>1</span><span></span><span></span><span></span><span>2</span><span></span><span></span><span></span><span>3</span><span></span><span></span><span></span><span>4</span><span></span><span></span><span></span></div>
+        </div>
+        <div class="dr-right">
+          <div class="knob sm" id="drVol" data-s="bateria.volume" data-label="Volume" data-value="60"></div>
+          <button class="btn" id="btnFill" title="Faz uma virada no próximo compasso">Virada <span class="key" data-atalho="virada">V</span></button>
+          <div class="fs-box" style="margin-top:4px"><div class="fs" id="drPlay"><i></i></div><div class="fs-label">Play / Stop <span class="key" data-atalho="bateria">B</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pedal looper on">
+      <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+      <div class="p-top"><span>Faixas ilimitadas</span><span>Faixas independentes</span></div>
+      <div class="p-head">
+        <div><div class="p-title">Loop Station</div><div class="p-sub">Gravação em camadas</div></div>
+        <div class="lp-master">
+          <div class="lcd">
+            <div><small>Faixa</small><b id="lcdTrack">—</b></div>
+            <div><small>Tempo</small><b id="clock">0:00</b></div>
+          </div>
+          <button class="btn" id="btnCount" title="Conta 1, 2, 3, 4 antes de começar a gravar">Contagem 1·2·3·4</button>
+          <button class="btn" id="btnUndo" title="Desfaz a última gravação ou o último Apagar">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
+          <button class="btn" id="btnStopAll"><span id="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
+          <button class="btn" id="btnSaveLoop" title="Guarda as faixas pra continuar depois">Salvar loop</button>
+        </div>
+      </div>
+      <div class="tracks" id="tracks"></div>
+      <div class="add-track" id="addTrack" style="margin-top:12px">+ Adicionar faixa</div>
+    </div>
+
+  </section>
+
+  <!-- 2. pedais -->
+  <div class="section-title">Pedais <small>clique no pedal de pisar pra ligar e desligar · arraste os botões pra cima e pra baixo</small></div>
+  <section class="board">
+    <div class="pedals">
+      <div class="pedal p-gate on" data-p="gate.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Noise Gate</div><div class="p-sub">Tira o chiado</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
+        </div>
+        <div class="knobs c2">
+          <div class="knob" data-label="Limite" data-value="45" data-p="gate.limite" data-min="-80" data-max="0" data-suffix=" dB"></div>
+          <div class="knob" data-label="Soltura" data-value="30" data-p="gate.soltura" data-min="20" data-max="300" data-suffix=" ms"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-dist on" data-p="dist.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Distortion</div><div class="p-sub">Distorção de pedal</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
+        </div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Drive" data-value="65" data-p="dist.drive"></div>
+          <div class="knob" data-label="Tom" data-value="50" data-p="dist.tom"></div>
+          <div class="knob" data-label="Nível" data-value="70" data-p="dist.nivel"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-delay on" data-p="delay.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Delay</div><div class="p-sub">Eco no ritmo da bateria</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
+        </div>
+        <div class="sync"><span class="led sm lit"></span>Seguindo a bateria · 92</div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Tempo" data-value="62" data-p="delay.tempo" data-steps="1/16,1/8,1/8 pont.,1/4,1/2"></div>
+          <div class="knob" data-label="Repetições" data-value="40" data-p="delay.rep"></div>
+          <div class="knob" data-label="Mix" data-value="25" data-p="delay.mix"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-rev on" data-p="rev.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Reverb</div><div class="p-sub">Ambiente e sala</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
+        </div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Tamanho" data-value="55" data-p="rev.tamanho"></div>
+          <div class="knob" data-label="Tom" data-value="45" data-p="rev.tom"></div>
+          <div class="knob" data-label="Mix" data-value="30" data-p="rev.mix"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. amp + 4. voz -->
+  <div class="row2">
+    <div>
+      <div class="section-title">Amplificador <small>no modo Baixo, a guitarra desce uma oitava</small></div>
+      <section class="board">
+        <div class="amp" id="amp">
+          <div class="pedal amp-head on">
+            <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+            <div class="p-top"><span>Simulador valvulado</span><span>Caixa simulada</span></div>
+            <div class="amp-row">
+              <div class="amp-brand">
+                <div class="p-title" id="ampTitle">Amp Guitarra</div>
+                <div class="p-sub" id="ampSub">Valvulado · limpo</div>
+              </div>
+              <div class="power" id="ampPower" title="Liga e desliga o amplificador" style="cursor:pointer"><div class="jewel"></div><div class="toggle"></div></div>
+            </div>
+            <div class="amp-row">
+              <div class="amp-knobs">
+                <div class="knob" data-label="Ganho" data-value="62" data-p="amp.ganho"></div>
+                <div class="knob" data-label="Grave" data-value="55" data-p="amp.grave"></div>
+                <div class="knob" data-label="Médio" data-value="48" data-p="amp.medio"></div>
+                <div class="knob" data-label="Agudo" data-value="60" data-p="amp.agudo"></div>
+                <div class="knob" data-label="Presença" data-value="40" data-p="amp.presenca"></div>
+                <div class="knob" data-label="Volume" data-value="70" data-p="amp.volume"></div>
+              </div>
+            </div>
+          </div>
+          <div class="amp-cab">
+            <div class="grille"></div>
+            <div class="cab-badge" id="cabBadge">Caixa 2x12</div>
+            <div class="speaker"><i class="cap"></i></div>
+            <div class="speaker"><i class="cap"></i></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <div class="section-title">Voz <small>seu microfone USB passa pelo app</small></div>
+      <section class="board">
+        <div class="pedal voice on" id="voice">
+          <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+          <div class="p-top"><span>Microfone USB</span><span>Canal de voz</span></div>
+          <div class="p-head">
+            <div><div class="p-title">Voz</div><div class="p-sub">Limpeza · compressor · efeitos</div></div>
+            <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
+          </div>
+          <div class="knobs c4">
+            <div class="knob sm" data-s="voz.limpeza" data-label="Limpeza" data-value="50"></div>
+            <div class="knob sm" data-s="voz.compressor" data-label="Compressor" data-value="45"></div>
+            <div class="knob sm" data-s="voz.grave" data-label="Grave" data-value="50"></div>
+            <div class="knob sm" data-s="voz.médio" data-label="Médio" data-value="50"></div>
+            <div class="knob sm" data-s="voz.agudo" data-label="Agudo" data-value="55"></div>
+            <div class="knob sm" data-s="voz.reverb" data-label="Reverb" data-value="20"></div>
+            <div class="knob sm" data-s="voz.eco" data-label="Eco" data-value="10"></div>
+            <div class="knob sm" data-s="voz.volume" data-label="Volume" data-value="75"></div>
+          </div>
+          <div class="v-split">
+            <div class="v-block">
+              <div class="v-block-title"><span>Dobra</span><span class="led sm lit"></span></div>
+              <div class="v-row" style="justify-content:center"><div class="knob sm" data-s="voz.dobra" data-label="Quantidade" data-value="35"></div></div>
+            </div>
+            <div class="v-block">
+              <div class="v-block-title"><span>Harmonia</span><span class="led sm"></span></div>
+              <div class="v-row" data-group data-s="voz.harmonia">
+                <span class="chip">3ª</span><span class="chip on">5ª</span><span class="chip">Oitava</span>
+              </div>
+              <div class="p-sub" style="margin-top:10px">Segunda voz cantando junto</div>
+            </div>
+          </div>
+          <div class="v-block">
+            <div class="v-block-title"><span>Zoeira</span></div>
+            <div class="v-row" data-group data-s="voz.zoeira">
+              <span class="chip on">Desligado</span><span class="chip">Rádio</span><span class="chip">Megafone</span>
+              <span class="chip">Robô</span><span class="chip">Voz grossa</span><span class="chip">Voz fina</span>
+            </div>
+          </div>
+          <div class="v-foot">
+            <div class="fs-box"><div class="fs" id="voiceFs"><i></i></div><div class="fs-label">Efeitos</div></div>
+            <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Mudo <span class="key">M</span></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div class="p-title" id="modalTitle">Menu</div>
+      <div class="modal-tabs" role="tablist">
+        <button role="tab" data-tab="sons">Pré-definições</button>
+        <button role="tab" data-tab="loops">Loops salvos</button>
+        <button role="tab" data-tab="atalhos">Atalhos do teclado</button>
+      </div>
+      <button class="modal-close" id="modalClose" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-page" data-page="sons">
+        <p class="modal-hint">Guarde o som que você montou (pedais, amp, bateria e voz). O som atual também fica guardado sozinho e volta quando você abre o programa. As 4 primeiras da lista ganham atalho.</p>
+        <div class="m-list" id="presetList"></div>
+        <div class="m-new"><input id="presetName" placeholder="Nome (ex.: Base da live)" maxlength="60" spellcheck="false"><button class="btn on" id="presetAdd">Salvar som atual</button></div>
+      </div>
+      <div class="tab-page" data-page="loops">
+        <p class="modal-hint">Guarde as faixas do loop pra continuar depois. Os sons do loop não são salvos sozinhos: só quando você salvar aqui. <span id="loopsPath"></span></p>
+        <div class="m-list" id="loopList"></div>
+        <div class="m-new"><input id="loopName" placeholder="Nome do loop (ex.: Ideia do refrão)" maxlength="60" spellcheck="false"><button class="btn on" id="loopAdd">Salvar loop atual</button></div>
+      </div>
+      <div class="tab-page" data-page="atalhos">
+        <p class="modal-hint">Clique na tecla de uma ação e aperte a tecla nova. Esc cancela, Delete deixa sem tecla. Se a tecla já estava em outra ação, ela sai de lá.</p>
+        <div class="m-keys" id="keyList"></div>
+        <div class="m-new"><span></span><button class="btn" id="keysReset">Voltar ao padrão</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn">Desfazer</button></div>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+
+  // ----- ponte com o programa (motor de áudio) -----
+  const JB = window.__JUCE__ && window.__JUCE__.backend;
+  const cmd = (acao, valor) => JB && JB.emitEvent("comando", { acao, valor });
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // aparelhos (quando abre fora do programa, mostra um exemplo)
+  let dev = {
+    tipo: "Windows Audio (Low Latency Mode)",
+    tipos: ["Windows Audio", "Windows Audio (Low Latency Mode)", "Windows Audio (Exclusive Mode)", "DirectSound"],
+    entradas: ["Entrada (Realtek(R) Audio)", "Microfone (fifine Microphone)", "Voicemeeter Out B1 (VB-Audio Voicemeeter VAIO)"],
+    saidas: ["Fones de ouvido (Realtek(R) Audio)", "Alto-falantes (Realtek(R) Audio)", "FHD (NVIDIA High Definition Audio)"],
+    entrada: "Entrada (Realtek(R) Audio)", saida: "Fones de ouvido (Realtek(R) Audio)",
+    guitarraEscolha: "auto", guitarraDetectada: "Entrada (Realtek(R) Audio)",
+    vozEscolha: "auto", vozDetectada: "Microfone (fifine Microphone)",
+    buffers: [480], buffer: 480, taxa: 48000
+  };
+
+  const splitName = n => { const m = String(n).match(/^(.*?)\s*\((.*)\)$/); return m ? [m[1], m[2]] : [String(n), ""]; };
+  const kindOf = n => {
+    const l = String(n).toLowerCase();
+    if (/voicemeeter|vb-audio|cable/.test(l)) return "virtual";
+    if (/fifine|emeet|cam|usb/.test(l)) return "usb";
+    if (/realtek|high definition|line in/.test(l)) return "placa";
+    return "outro";
+  };
+  const groupNames = { placa: "Placa de som do PC", usb: "Microfones e USB", virtual: "Virtuais (Voicemeeter)", outro: "Outros" };
+
+  function deviceOptions(list, selectedName, tagFor) {
+    const out = [];
+    ["placa", "usb", "virtual", "outro"].forEach(k => {
+      const items = list.filter(n => kindOf(n) === k);
+      if (!items.length) return;
+      out.push({ group: groupNames[k] });
+      items.forEach(n => {
+        const [title, sub] = splitName(n), tag = tagFor ? tagFor(n) : null;
+        out.push({ value: n, title, sub, selected: n === selectedName, tag: tag && tag[0], tagClass: tag && tag[1] });
+      });
+    });
+    return out;
+  }
+
+  // ----- componente: menu que abre abaixo do campo (padrão "select-only combobox" do W3C) -----
+  const openMenus = [];
+  function makeDropdown(root, cfg) {
+    const btn = root.querySelector(".dd-btn"), panel = root.querySelector(".dd-panel"), valueEl = btn.querySelector(".dd-value");
+    let items = [], active = -1;
+    const api = {
+      isOpen: () => !panel.hidden,
+      refresh() { if (valueEl && cfg.label) valueEl.textContent = cfg.label(); if (!panel.hidden) render(); },
+      close
+    };
+    function render() {
+      panel.innerHTML = ""; items = [];
+      cfg.options().forEach(o => {
+        if (o.group) { const g = document.createElement("div"); g.className = "dd-group"; g.textContent = o.group; panel.appendChild(g); return; }
+        const el = document.createElement("div"), i = items.length;
+        el.className = "dd-opt" + (o.selected ? " sel" : "") + (o.disabled ? " dis" : "");
+        el.setAttribute("role", "option"); el.setAttribute("aria-selected", o.selected ? "true" : "false");
+        el.innerHTML = `<span class="dd-check">${o.selected ? "✓" : ""}</span><span class="dd-txt"><b>${esc(o.title)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</span>${o.tag ? `<span class="dd-tag ${o.tagClass || ""}">${esc(o.tag)}</span>` : ""}`;
+        el.addEventListener("mousemove", () => setActive(i));
+        el.addEventListener("click", () => pick(i));
+        panel.appendChild(el); items.push({ o, el });
+      });
+      const foot = cfg.footer && cfg.footer();
+      if (foot) { const f = document.createElement("div"); f.className = "dd-foot"; f.textContent = foot; panel.appendChild(f); }
+    }
+    function setActive(i) {
+      if (active >= 0 && items[active]) items[active].el.classList.remove("act");
+      active = i;
+      if (items[active]) { items[active].el.classList.add("act"); items[active].el.scrollIntoView({ block: "nearest" }); }
+    }
+    function open() {
+      openMenus.forEach(m => m !== api && m.close());
+      render(); panel.hidden = false; root.classList.add("open"); btn.setAttribute("aria-expanded", "true");
+      const sel = items.findIndex(x => x.o.selected);
+      setActive(sel >= 0 ? sel : 0);
+    }
+    function close(focus) {
+      if (panel.hidden) return;
+      panel.hidden = true; root.classList.remove("open"); btn.setAttribute("aria-expanded", "false");
+      if (focus) btn.focus();
+    }
+    function pick(i) {
+      const it = items[i]; if (!it || it.o.disabled) return;
+      cfg.onPick(it.o); close(true); api.refresh();
+    }
+    function move(d) {
+      if (!items.length) return;
+      let i = active;
+      for (let n = 0; n < items.length; n++) { i = (i + d + items.length) % items.length; if (!items[i].o.disabled) break; }
+      setActive(i);
+    }
+    btn.addEventListener("click", () => panel.hidden ? open() : close(true));
+    btn.addEventListener("keydown", e => {
+      if (panel.hidden) {
+        if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); open(); }
+        return;
+      }
+      if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+      else if (e.key === "Home") { e.preventDefault(); setActive(0); }
+      else if (e.key === "End") { e.preventDefault(); setActive(items.length - 1); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(active); }
+      else if (e.key === "Escape") { e.preventDefault(); close(true); }
+      else if (e.key === "Tab") close(false);
+      else if (e.key.length === 1) {
+        const k = e.key.toLowerCase();
+        for (let n = 1; n <= items.length; n++) {
+          const i = (active + n) % items.length;
+          if (items[i].o.title.toLowerCase().startsWith(k)) { setActive(i); break; }
+        }
+      }
+    });
+    document.addEventListener("mousedown", e => { if (!root.contains(e.target)) close(false); });
+    openMenus.push(api);
+    api.refresh();
+    return api;
+  }
+
+  // Guitarra
+  const ddGuitarra = makeDropdown(document.getElementById("ddGuitarra"), {
+    label: () => dev.guitarraEscolha === "auto"
+      ? (dev.guitarraDetectada ? "Auto · " + splitName(dev.guitarraDetectada)[0] : "Auto · não detectada")
+      : dev.guitarraEscolha === "" ? "Nenhuma" : splitName(dev.guitarraEscolha)[0],
+    options: () => [
+      { value: "auto", title: "Automático", selected: dev.guitarraEscolha === "auto",
+        sub: dev.guitarraDetectada ? "Usando agora: " + splitName(dev.guitarraDetectada)[0] + " (placa do PC)" : "Guitarra não detectada. Confira o cabo na entrada do PC.",
+        tag: dev.guitarraDetectada ? "Recomendado" : "Sem sinal", tagClass: dev.guitarraDetectada ? "ok" : "warn" },
+      { value: "", title: "Nenhuma", sub: "Guitarra desligada", selected: dev.guitarraEscolha === "" },
+      ...deviceOptions(dev.entradas, dev.guitarraEscolha, n => kindOf(n) === "usb" ? ["Microfone", "warn"] : kindOf(n) === "virtual" ? ["Virtual", ""] : null)
+    ],
+    onPick: o => { dev.guitarraEscolha = o.value; cmd("guitarra", o.value); },
+    footer: () => "Automático usa a entrada da placa do PC assim que a guitarra é plugada e nunca usa o microfone."
+  });
+
+  // Voz
+  const ddVoz = makeDropdown(document.getElementById("ddVoz"), {
+    label: () => dev.vozEscolha === "auto"
+      ? (dev.vozDetectada ? "Auto · " + splitName(dev.vozDetectada)[1].replace(/\s*Microphone$/i, "") : "Auto · sem microfone")
+      : dev.vozEscolha === "" ? "Nenhuma" : splitName(dev.vozEscolha)[0],
+    options: () => [
+      { value: "auto", title: "Automático", selected: dev.vozEscolha === "auto",
+        sub: dev.vozDetectada ? "Usando: " + dev.vozDetectada : "Nenhum microfone USB encontrado" },
+      { value: "", title: "Nenhuma", sub: "Voz desligada no app", selected: dev.vozEscolha === "" },
+      ...deviceOptions(dev.entradas, dev.vozEscolha, n => kindOf(n) === "placa" ? ["Guitarra", "warn"] : null)
+    ],
+    onPick: o => { dev.vozEscolha = o.value; cmd("voz", o.value); },
+    footer: () => "A voz passa pelo app a partir da fase 4. Por enquanto a escolha só fica guardada."
+  });
+
+  // Saída
+  const ddSaida = makeDropdown(document.getElementById("ddSaida"), {
+    label: () => dev.saida ? splitName(dev.saida)[0] : "Escolher saída",
+    options: () => deviceOptions(dev.saidas, dev.saida, n => /fone/i.test(n) ? ["Fone", "ok"] : null),
+    onPick: o => { dev.saida = o.value; cmd("saida", o.value); },
+    footer: () => "No OBS, o som do app entra pela fonte “Captura de áudio de aplicativo” → PowerLoop."
+  });
+
+  // Atraso: modo do áudio e tamanho do buffer
+  const modeInfo = {
+    "Windows Audio": ["Normal", "Mais compatível, com mais atraso"],
+    "Windows Audio (Low Latency Mode)": ["Baixa latência", "Os outros sons do PC continuam normais"],
+    "Windows Audio (Exclusive Mode)": ["Exclusivo", "Menor atraso. Os outros sons param nessa saída enquanto o app estiver aberto"],
+    "ASIO": ["ASIO", "Para interface de áudio ou driver ASIO"]
+  };
+  const ddAtraso = makeDropdown(document.getElementById("ddAtraso"), {
+    label: null,
+    options: () => {
+      const out = [{ group: "Modo do áudio" }];
+      Object.keys(modeInfo).filter(t => dev.tipos.includes(t)).forEach(t => out.push({ value: { modo: t }, title: modeInfo[t][0], sub: modeInfo[t][1], selected: t === dev.tipo, tag: t === "Windows Audio (Low Latency Mode)" ? "Padrão" : null }));
+      out.push({ group: "Tamanho do buffer" });
+      const only = dev.buffers.length <= 1;
+      dev.buffers.forEach((b, i) => out.push({
+        value: { buffer: b }, title: (b / dev.taxa * 1000).toFixed(1).replace(".", ",") + " ms",
+        sub: b + " amostras" + (only ? " · único tamanho neste modo" : ""), selected: b === dev.buffer,
+        tag: i === 0 && !only ? "Menor atraso" : null, tagClass: "ok"
+      }));
+      return out;
+    },
+    onPick: o => {
+      if (o.value.modo) { dev.tipo = o.value.modo; cmd("modo", o.value.modo); }
+      else { dev.buffer = o.value.buffer; cmd("buffer", o.value.buffer); }
+    },
+    footer: () => "Menos buffer, menos atraso. Se o som começar a picotar, escolha um maior."
+  });
+
+  const refreshMenus = () => [ddGuitarra, ddVoz, ddSaida, ddAtraso].forEach(m => m.refresh());
+
+  if (JB) {
+    const mtrG = document.getElementById("mtrGuitarra"), atraso = document.getElementById("atraso"), atrasoTxt = atraso.querySelector(".dd-value");
+    document.getElementById("mtrVoz").style.width = "0%";
+    let shown = 0, cone = 0, flip = 1;
+    const speakers = [...document.querySelectorAll(".speaker")];
+    JB.addEventListener("nivel", d => {
+      const db = d.guitarra > 0 ? 20 * Math.log10(d.guitarra) : -100;
+      const w = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
+      shown = Math.max(w, shown - 4);
+      mtrG.style.width = shown + "%";
+      // alto-falantes: o cone mexe com o som que sai
+      const dbS = d.saida > 0 ? 20 * Math.log10(d.saida) : -100;
+      const o = Math.max(0, Math.min(1, (dbS + 42) / 40));   // -42 dB parado, 0 dB no máximo
+      cone = Math.max(o, cone * 0.6); flip = -flip;
+      const k = cone < 0.01 ? 0 : cone * (flip > 0 ? 1 : 0.35);
+      speakers.forEach(sp => sp.style.setProperty("--k", k.toFixed(3)));
+    });
+    JB.addEventListener("dispositivos", d => { dev = d; refreshMenus(); });
+    JB.addEventListener("status", d => {
+      const set = (t, c) => { atrasoTxt.textContent = t; atraso.className = "badge dd-btn" + (c ? " " + c : ""); };
+      if (!d.ligado) return set("Sem som", "alto");
+      if (!d.entrada) return set(dev.guitarraEscolha === "" ? "Guitarra desligada" : "Plugue a guitarra", dev.guitarraEscolha === "" ? "medio" : "alto");
+      const ms = Math.round(d.atrasoMs);
+      set(ms + " ms", ms <= 15 ? "" : ms <= 25 ? "medio" : "alto");
+    });
+    const vol = document.getElementById("volGeral");
+    vol.addEventListener("input", () => cmd("volume", +vol.value));
+    cmd("volume", +vol.value);
+    cmd("pronto");
+  } else {
+    document.querySelector("#atraso .dd-value").textContent = "20 ms";
+  }
+
+  // ----- botões giratórios -----
+  function makeKnob(k) {
+    let v = +k.dataset.value;
+    const dial = document.createElement("div"); dial.className = "k-dial";
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 76 76");
+    for (let i = 0; i <= 10; i++) {
+      const a = (-135 + i * 27) * Math.PI / 180, l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", 38 + Math.sin(a) * 31); l.setAttribute("y1", 38 - Math.cos(a) * 31);
+      l.setAttribute("x2", 38 + Math.sin(a) * 36); l.setAttribute("y2", 38 - Math.cos(a) * 36);
+      l.setAttribute("stroke", "var(--accent)"); l.setAttribute("stroke-width", i % 5 === 0 ? 2.4 : 1.4);
+      l.setAttribute("stroke-linecap", "round"); l.setAttribute("opacity", i % 5 === 0 ? .95 : .55);
+      svg.appendChild(l);
+    }
+    dial.appendChild(svg);
+    dial.insertAdjacentHTML("beforeend", '<div class="k-body"><div class="k-cap"></div><div class="k-rot"><div class="k-ptr"></div></div></div>');
+    const lab = document.createElement("div"); lab.className = "k-label"; lab.textContent = k.dataset.label;
+    const val = document.createElement("div"); val.className = "k-val";
+    k.append(dial, lab, val);
+    const rot = dial.querySelector(".k-rot");
+    const steps = k.dataset.steps ? k.dataset.steps.split(",") : null;
+    const lo = k.dataset.min !== undefined ? +k.dataset.min : 0, hi = k.dataset.max !== undefined ? +k.dataset.max : 100;
+    let sendTimer = null;
+    const send = () => { if (k._onValue) k._onValue(v); else if (k.dataset.p) cmd("param", { id: k.dataset.p, v }); };
+    const draw = () => {
+      rot.style.transform = `rotate(${-135 + v * 2.7}deg)`;
+      if (!sendTimer) sendTimer = setTimeout(() => { sendTimer = null; send(); }, 15);
+      val.textContent = steps ? steps[Math.round(v / 100 * (steps.length - 1))] : Math.round(lo + (hi - lo) * v / 100) + (k.dataset.suffix || "");
+    };
+    draw();
+    k._get = () => v;
+    k._set = nv => { v = Math.max(0, Math.min(100, +nv)); draw(); };
+    dial.addEventListener("pointerdown", e => {
+      const y0 = e.clientY, v0 = v; dial.setPointerCapture(e.pointerId);
+      const move = ev => { v = Math.max(0, Math.min(100, v0 + (y0 - ev.clientY) * .6)); draw(); };
+      dial.addEventListener("pointermove", move);
+      dial.addEventListener("pointerup", () => dial.removeEventListener("pointermove", move), { once: true });
+    });
+  }
+
+  // ----- atalhos do teclado (definição) -----
+  const ACOES = [{ grupo: "Loop station" }];
+  for (let n = 1; n <= 9; n++) ACOES.push({ id: "rec" + n, nome: "Rec da faixa " + n }, { id: "play" + n, nome: "Play da faixa " + n });
+  ACOES.push({ id: "desfazer", nome: "Desfazer" }, { id: "pararTudo", nome: "Parar tudo / tocar faixas" },
+    { grupo: "Bateria" }, { id: "bateria", nome: "Liga e desliga a bateria" }, { id: "virada", nome: "Virada" }, { id: "tap", nome: "Tap tempo" },
+    { grupo: "Pré-definições" });
+  for (let n = 1; n <= 4; n++) ACOES.push({ id: "som" + n, nome: "Usar a pré-definição " + n });
+  ACOES.push({ grupo: "Janela" }, { id: "telaCheia", nome: "Tela cheia" });
+  const PADRAO = { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT" };
+  for (let n = 1; n <= 9; n++) { PADRAO["rec" + n] = "Digit" + n; PADRAO["play" + n] = "Shift+Digit" + n; }
+  for (let n = 1; n <= 4; n++) PADRAO["som" + n] = "F" + n;
+  PADRAO.telaCheia = "F11";
+  let atalhos = { ...PADRAO };
+  const comboDe = e => (e.shiftKey ? "Shift+" : "") + e.code;
+  function keyText(combo) {
+    if (!combo) return "";
+    const shift = combo.startsWith("Shift+"), c = shift ? combo.slice(6) : combo;
+    const nomes = { Space: "Espaço", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Enter: "Enter", Tab: "Tab",
+      Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: ";", Semicolon: "Ç", BracketLeft: "´", BracketRight: "[", Backslash: "]",
+      Quote: "~", Backquote: "'", IntlRo: "/", Home: "Home", End: "End", PageUp: "PgUp", PageDown: "PgDn", Insert: "Insert" };
+    const t = nomes[c] || c.replace(/^Key/, "").replace(/^Digit/, "").replace(/^Numpad/, "Num ");
+    return (shift ? "⇧" : "") + t;
+  }
+  const keyLabel = acao => keyText(atalhos[acao]);
+  const acaoDaTecla = e => { const c = comboDe(e); return Object.keys(atalhos).find(a => atalhos[a] === c); };
+  function refreshKeyLabels() {
+    document.querySelectorAll("[data-atalho]").forEach(el => { const t = keyLabel(el.dataset.atalho); el.textContent = t; el.hidden = !t; });
+  }
+
+  // ----- loop station: faixas -----
+  const tracksEl = document.getElementById("tracks");
+  let nextTrackId = 1, lastTouched = null, estados = {};
+  const trackById = id => tracksEl.querySelector(`.track[data-id="${id}"]`);
+  const fmt = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  const keySpan = acao => `<span class="key" data-atalho="${acao}">${keyLabel(acao)}</span>`;
+  const emptyText = n => n <= 9 && keyLabel("rec" + n) ? `Aperte Rec (${esc(keyLabel("rec" + n))}) pra gravar` : "Aperte Rec pra gravar";
+  function addTrack(n, opts = {}) {
+    const t = document.createElement("div"), id = opts.id || nextTrackId++;
+    if (opts.id && opts.id >= nextTrackId) nextTrackId = opts.id + 1;
+    const demo = opts.demo;
+    t.dataset.id = id;
+    t.className = "track" + (demo === "play" ? " play" : demo === "rec" ? " rec" : "");
+    const label = demo === "play" ? "Tocando" : demo === "rec" ? "Gravando" : "Vazia";
+    t.innerHTML = `
+      <div class="t-name"><div class="t-num">${n}</div><div>
+        <div><input class="t-input" value="${esc(opts.nome || "Faixa " + n)}" spellcheck="false"><span class="t-edit">✎</span></div>
+        <div class="t-state"><span class="led sm"></span><span class="t-label">${label}</span></div></div></div>
+      <div class="wave">${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}</div>
+      <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 80 : 70 + (n * 7) % 20)}"></div></div>
+      <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
+      <div class="t-actions">
+        <div class="t-btns"><button class="btn b-mute">Mudo</button><button class="btn b-clear" title="Apaga a gravação e deixa a faixa vazia (Desfazer traz de volta)">Apagar</button></div>
+        <div class="fs-pair">
+          <div class="fs-box"><div class="fs fs-rec" title="Rec: começa e termina a gravação"><i></i></div><div class="fs-label lb-rec"></div></div>
+          <div class="fs-box"><div class="fs fs-play" title="Play: toca do começo e para"><i></i></div><div class="fs-label lb-play"></div></div>
+        </div>
+      </div>`;
+    tracksEl.appendChild(t);
+    if (JB && !opts.id) cmd("faixa.nova", { id });
+    t.querySelector(".t-remove").addEventListener("click", () => removeTrack(t));
+    t.querySelector(".fs-rec").addEventListener("click", () => { lastTouched = id; cmd("faixa.rec", { id }); });
+    t.querySelector(".fs-play").addEventListener("click", () => { lastTouched = id; cmd("faixa.play", { id }); });
+    const mute = t.querySelector(".b-mute");
+    const setMute = (on, send) => { mute.classList.toggle("on", on); t.classList.toggle("muted", on); if (send) cmd("faixa.mudo", { id, v: on }); };
+    mute.addEventListener("click", () => setMute(!mute.classList.contains("on"), true));
+    if (opts.mudo) setMute(true, false);
+    t.querySelector(".b-clear").addEventListener("click", () => { lastTouched = id; cmd("faixa.apagar", { id }); });
+    const knob = t.querySelector(".knob");
+    knob._onValue = v => cmd("faixa.vol", { id, v });
+    makeKnob(knob);
+    if (demo) drawWave(t.querySelector(".wave"), opts.seed, opts.partial || 1, demo === "rec");
+    renumber();
+    return t;
+  }
+  function rand(seed) { return () => (seed = (seed * 9301 + 49297) % 233280) / 233280; }
+  function drawWave(w, seed, part, red) {
+    const r = rand(seed), n = 140;
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${n * 4} 62`); svg.setAttribute("preserveAspectRatio", "none");
+    for (let i = 0; i < n * part; i++) {
+      const env = .35 + .65 * Math.abs(Math.sin(i / 9 + seed)), h = 4 + r() * 24 * env;
+      const rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", i * 4); rect.setAttribute("width", 2.6); rect.setAttribute("y", 31 - h); rect.setAttribute("height", h * 2); rect.setAttribute("rx", 1);
+      rect.setAttribute("fill", red ? "#ff5b5b" : "#c7a2ff");
+      svg.appendChild(rect);
+    }
+    w.appendChild(svg);
+    const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph);
+  }
+  // onda de verdade, com os picos que o programa manda
+  function drawPeaks(t, peaks) {
+    const w = t.querySelector(".wave"), red = t.classList.contains("rec");
+    const top = Math.max(0.05, ...peaks), has = peaks.some(p => p > 0.002);
+    w.querySelectorAll("svg, .empty").forEach(e => e.remove());
+    if (!has) {
+      if (!t.dataset.estado || t.dataset.estado === "vazia") {
+        w.querySelectorAll(".playhead").forEach(e => e.remove());
+        w.insertAdjacentHTML("afterbegin", `<div class="empty">${emptyText([...tracksEl.children].indexOf(t) + 1)}</div>`);
+      } else if (!w.querySelector(".playhead")) {
+        const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph);
+      }
+      return;
+    }
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${peaks.length * 4} 62`); svg.setAttribute("preserveAspectRatio", "none");
+    peaks.forEach((p, i) => {
+      if (p <= 0.002) return;
+      const h = Math.max(1, Math.min(1, p / top) * 28);
+      const rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("x", i * 4); rect.setAttribute("width", 2.6); rect.setAttribute("y", 31 - h); rect.setAttribute("height", h * 2); rect.setAttribute("rx", 1);
+      rect.setAttribute("fill", red ? "#ff5b5b" : "#c7a2ff");
+      svg.appendChild(rect);
+    });
+    w.insertBefore(svg, w.firstChild);
+    if (!w.querySelector(".playhead")) { const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph); }
+  }
+  function renumber() {
+    [...tracksEl.children].forEach((t, i) => {
+      const n = i + 1, inp = t.querySelector(".t-input");
+      t.querySelector(".t-num").textContent = n;
+      if (/^Faixa \d+$/.test(inp.value)) inp.value = "Faixa " + n;
+      t.querySelector(".lb-rec").innerHTML = "Rec " + (n <= 9 ? keySpan("rec" + n) : "");
+      t.querySelector(".lb-play").innerHTML = "Play " + (n <= 9 ? keySpan("play" + n) : "");
+      const em = t.querySelector(".empty"); if (em) em.textContent = emptyText(n);
+    });
+    refreshKeyLabels();
+  }
+  const toast = document.getElementById("toast"); let toastTimer = null, undoAction = null, expireAction = null;
+  function showToast(msg, onUndo, onExpire) {
+    if (expireAction) { const f = expireAction; expireAction = null; f(); }
+    document.getElementById("toastMsg").textContent = msg; undoAction = onUndo || null; expireAction = onExpire || null;
+    toast.classList.toggle("sem-botao", !onUndo); toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.hidden = true; undoAction = null;
+      if (expireAction) { const f = expireAction; expireAction = null; f(); }
+    }, onUndo ? 7000 : 3500);
+  }
+  document.getElementById("toastBtn").addEventListener("click", () => {
+    if (undoAction) undoAction();
+    toast.hidden = true; undoAction = null; expireAction = null; clearTimeout(toastTimer);
+  });
+  function removeTrack(t) {
+    const idx = [...tracksEl.children].indexOf(t), name = t.querySelector(".t-input").value, id = +t.dataset.id;
+    t.remove(); renumber(); cmd("faixa.remover", { id });
+    showToast(`${name} removida`,
+      () => { tracksEl.insertBefore(t, tracksEl.children[idx] || null); renumber(); cmd("faixa.restaurar", { id }); },
+      () => cmd("faixa.descartar", { id }));
+  }
+  if (JB) {
+    cmd("loop.reiniciar");
+    for (let i = 1; i <= 4; i++) addTrack(i);
+  } else {
+    addTrack(1, { demo: "play", seed: 3 }); addTrack(2, { demo: "play", seed: 7 }); addTrack(3, { demo: "rec", seed: 11, partial: .55 }); addTrack(4);
+  }
+  document.getElementById("addTrack").addEventListener("click", () => addTrack(tracksEl.children.length + 1));
+
+  // ----- bateria -----
+  const P = {
+    rock:   ["1000000010100000", "0000100000001000", "1010101010101010"],
+    pop:    ["1000001010000000", "0000100000001000", "1010101010101010"],
+    funk:   ["1001001000100100", "0000100101001000", "1111111111111111"],
+    balada: ["1000000010000000", "0000000000001000", "1010101010101010"],
+    reggae: ["0000000010000000", "0000000010000000", "1010101010101010"],
+    bossa:  ["1001100110011001", "1001001001001000", "1010101010101010"],
+  };
+  const stepsEl = document.getElementById("steps"), lanes = ["Bumbo", "Caixa", "Chimbal"], cells = [];
+  lanes.forEach((name, li) => {
+    const l = document.createElement("div"); l.className = "lane"; l.textContent = name; stepsEl.appendChild(l);
+    cells[li] = [];
+    for (let s = 0; s < 16; s++) {
+      const c = document.createElement("div"); c.className = "cell" + (Math.floor(s / 4) % 2 ? " q" : "");
+      c.addEventListener("click", () => { c.classList.toggle("hit"); sendPattern(); });
+      stepsEl.appendChild(c); cells[li].push(c);
+    }
+  });
+  function setStyle(st) { P[st].forEach((row, li) => [...row].forEach((b, s) => cells[li][s].classList.toggle("hit", b === "1"))); sendPattern(); }
+  function sendPattern() { if (cells.length === 3) cmd("bateria.padrao", cells.map(row => row.reduce((m, c, s) => m | (c.classList.contains("hit") ? 1 << s : 0), 0))); }
+  setStyle("rock");
+  document.querySelectorAll("#drStyles .chip").forEach(ch => ch.addEventListener("click", () => {
+    document.querySelectorAll("#drStyles .chip").forEach(x => x.classList.remove("on")); ch.classList.add("on"); setStyle(ch.dataset.st);
+  }));
+
+  // ----- grupos de escolha (segmentos e chips) -----
+  document.querySelectorAll(".seg, [data-group]").forEach(g => {
+    g.querySelectorAll("button, .chip:not(.ghost)").forEach(b => b.addEventListener("click", () => {
+      g.querySelectorAll("button, .chip").forEach(x => { x.classList.remove("on"); const l = x.querySelector(".led"); if (l) l.classList.remove("lit"); });
+      b.classList.add("on"); const l = b.querySelector(".led"); if (l) l.classList.add("lit");
+    }));
+  });
+
+  // ----- guitarra / baixo -----
+  const amp = document.getElementById("amp"), seg = document.getElementById("modeSeg");
+  seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const bass = b.dataset.mode === "bass";
+    amp.classList.toggle("bass", bass); seg.classList.toggle("bass", bass);
+    document.getElementById("ampTitle").textContent = bass ? "Amp Baixo" : "Amp Guitarra";
+    document.getElementById("ampSub").textContent = bass ? "Guitarra uma oitava abaixo" : "Valvulado · limpo";
+    document.getElementById("cabBadge").textContent = bass ? "Caixa 2x10 de baixo" : "Caixa 2x12";
+    cmd("param", { id: "modo.baixo", v: bass ? 1 : 0 });
+  }));
+  cmd("param", { id: "amp.canal", v: 0 });   // amp é só amp: sempre limpo
+  const ampHead = document.querySelector(".amp-head");
+  document.getElementById("ampPower").addEventListener("click", () => {
+    const on = !ampHead.classList.contains("on");
+    ampHead.classList.toggle("on", on); ampHead.classList.toggle("off", !on);
+    cmd("param", { id: "amp.on", v: on ? 1 : 0 });
+  });
+  cmd("param", { id: "bpm", v: +document.getElementById("bpm").textContent || 92 });
+
+  // ----- botões giratórios fixos + pedais liga/desliga -----
+  document.querySelectorAll(".knob:not(.track .knob)").forEach(makeKnob);
+  document.querySelectorAll(".pedals .pedal, #voice").forEach(p => {
+    const txt = p.querySelector(".led-txt");
+    p.querySelector(".fs").addEventListener("click", () => {
+      p.classList.toggle("on"); p.classList.toggle("off");
+      txt.textContent = p.classList.contains("on") ? "ON" : "OFF";
+      if (p.dataset.p) cmd("param", { id: p.dataset.p, v: p.classList.contains("on") ? 1 : 0 });
+    });
+    if (p.dataset.p) cmd("param", { id: p.dataset.p, v: p.classList.contains("on") ? 1 : 0 });
+  });
+
+  // ----- bateria: controles (independente do loop) -----
+  const drumsPedal = document.querySelector(".pedal.drums"), drLed = document.getElementById("drLed"), btnFill = document.getElementById("btnFill");
+  const ampHead2 = document.querySelector(".amp-head"), voiceEl = document.getElementById("voice");
+  drumsPedal.classList.add("parada");
+  const drModeBtns = [...document.querySelectorAll("#drMode button")];
+  drModeBtns.forEach((b, i) => b.addEventListener("click", () => cmd("bateria.modo", i)));
+  cmd("bateria.modo", Math.max(0, drModeBtns.findIndex(b => b.classList.contains("on"))));
+  document.getElementById("drVol")._onValue = v => cmd("bateria.volume", v);
+  const bpmEl = document.getElementById("bpm"), syncTxt = document.querySelector(".p-delay .sync");
+  let curBpm = +bpmEl.textContent || 92, tocandoAlgo = false, bateriaLigada = false;
+  const showBpm = v => { curBpm = v; bpmEl.textContent = v; if (syncTxt) syncTxt.lastChild.textContent = "Seguindo a bateria · " + v; };
+  const setBpm = v => {
+    v = Math.max(40, Math.min(240, Math.round(v)));
+    showBpm(v);
+    if (JB) cmd("bateria.bpm", v); else cmd("param", { id: "bpm", v });
+  };
+  document.getElementById("bpmDown").addEventListener("click", () => setBpm(curBpm - 1));
+  document.getElementById("bpmUp").addEventListener("click", () => setBpm(curBpm + 1));
+  let taps = [];
+  function tap() {
+    const now = performance.now();
+    taps = taps.filter(t => now - t < 2500); taps.push(now);
+    if (taps.length >= 2) {
+      const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+      setBpm(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length));
+    }
+  }
+  const fill = () => { if (bateriaLigada) btnFill.classList.add("on"); else showToast("Ligue a bateria pra fazer a virada"); cmd("bateria.virada"); };
+  const toggleDrums = () => cmd("bateria.tocar");
+  document.getElementById("btnTap").addEventListener("click", tap);
+  btnFill.addEventListener("click", fill);
+  document.getElementById("drPlay").addEventListener("click", toggleDrums);
+  cmd("bateria.bpm", curBpm);
+
+  // ----- loop: controles -----
+  const toggleAll = () => cmd(tocandoAlgo ? "loop.pararTudo" : "loop.tocarTudo");
+  document.getElementById("btnStopAll").addEventListener("click", toggleAll);
+  const btnCount = document.getElementById("btnCount");
+  btnCount.addEventListener("click", () => { btnCount.classList.toggle("on"); cmd("loop.contagem", btnCount.classList.contains("on")); });
+  cmd("loop.contagem", btnCount.classList.contains("on"));
+  document.getElementById("btnUndo").addEventListener("click", () => cmd("loop.desfazer"));
+  document.getElementById("btnSaveLoop").addEventListener("click", () => openModal("loops", true));
+
+  function runAction(acao) {
+    let m;
+    if ((m = acao.match(/^(rec|play)(\d)$/))) {
+      const t = tracksEl.children[+m[2] - 1];
+      if (t) { lastTouched = +t.dataset.id; cmd("faixa." + m[1], { id: +t.dataset.id }); }
+    }
+    else if ((m = acao.match(/^som(\d)$/))) loadPreset(+m[1] - 1);
+    else if (acao === "desfazer") cmd("loop.desfazer");
+    else if (acao === "pararTudo") toggleAll();
+    else if (acao === "bateria") toggleDrums();
+    else if (acao === "virada") fill();
+    else if (acao === "tap") tap();
+    else if (acao === "telaCheia") cmd("telaCheia");
+  }
+
+  // ----- janela do menu -----
+  const modal = document.getElementById("modal"), menuBtn = document.getElementById("menuBtn"), menuPanel = document.getElementById("menuPanel");
+  let capturing = null;
+  function openModal(tab, focusNew) {
+    closeMenu();
+    modal.hidden = false;
+    showTab(tab);
+    if (focusNew) setTimeout(() => { const i = modal.querySelector(`.tab-page[data-page="${tab}"] .m-new input`); if (i) i.focus(); }, 30);
+  }
+  function closeModal() { modal.hidden = true; capturing = null; }
+  function showTab(tab) {
+    modal.querySelectorAll(".modal-tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+    modal.querySelectorAll(".tab-page").forEach(pg => pg.hidden = pg.dataset.page !== tab);
+    if (tab === "sons") renderPresetList();
+    if (tab === "loops") { renderLoopList(); cmd("loop.lista"); }
+    if (tab === "atalhos") renderKeys();
+  }
+  modal.querySelectorAll(".modal-tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  modal.addEventListener("mousedown", e => { if (e.target === modal) closeModal(); });
+  function closeMenu() { menuPanel.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); }
+  menuBtn.addEventListener("click", () => {
+    const open = menuPanel.hidden;
+    menuPanel.hidden = !open; menuBtn.setAttribute("aria-expanded", String(open));
+    if (open) menuPanel.querySelector("button").focus();
+  });
+  menuPanel.querySelectorAll("button[data-tab]").forEach(b => b.addEventListener("click", () => openModal(b.dataset.tab)));
+  document.getElementById("menuFull").addEventListener("click", () => { closeMenu(); cmd("telaCheia"); });
+  menuPanel.addEventListener("keydown", e => {
+    const items = [...menuPanel.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === "Escape") { closeMenu(); menuBtn.focus(); }
+  });
+  document.addEventListener("mousedown", e => { if (!e.target.closest(".menu-wrap")) closeMenu(); });
+
+  // linhas das listas: confirmar e renomear sem janela separada
+  function rowConfirm(row, msg, yes) {
+    const keep = [...row.childNodes];
+    row.innerHTML = `<span class="m-name ask">${esc(msg)}</span><button class="btn perigo">Sim</button><button class="btn">Não</button>`;
+    const [bYes, bNo] = row.querySelectorAll("button");
+    bYes.addEventListener("click", yes);
+    bNo.addEventListener("click", () => { row.innerHTML = ""; keep.forEach(n => row.appendChild(n)); });
+    bNo.focus();
+  }
+  function rowRename(row, current, save) {
+    const keep = [...row.childNodes];
+    row.innerHTML = `<input maxlength="60" spellcheck="false"><button class="btn on">Salvar</button><button class="btn">Cancelar</button>`;
+    const inp = row.querySelector("input"), [bOk, bNo] = row.querySelectorAll("button");
+    inp.value = current; inp.focus(); inp.select();
+    const back = () => { row.innerHTML = ""; keep.forEach(n => row.appendChild(n)); };
+    const ok = () => { const v = inp.value.trim(); if (v && v !== current) save(v); else back(); };
+    bOk.addEventListener("click", ok); bNo.addEventListener("click", back);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); if (e.key === "Escape") { e.stopPropagation(); back(); } });
+  }
+
+  // ----- atalhos: tela de edição -----
+  function renderKeys() {
+    const box = document.getElementById("keyList");
+    box.innerHTML = "";
+    ACOES.forEach(a => {
+      if (a.grupo) { const h = document.createElement("h4"); h.textContent = a.grupo; box.appendChild(h); return; }
+      const row = document.createElement("div"); row.className = "m-key";
+      row.innerHTML = `<span>${esc(a.nome)}</span><button></button>`;
+      const b = row.querySelector("button");
+      const t = keyLabel(a.id);
+      b.textContent = capturing === a.id ? "Aperte a tecla…" : (t || "sem tecla");
+      b.classList.toggle("esperando", capturing === a.id); b.classList.toggle("vazio", !t);
+      b.addEventListener("click", () => { capturing = capturing === a.id ? null : a.id; renderKeys(); });
+      box.appendChild(row);
+    });
+  }
+  function saveAtalhos() { cmd("dados.salvar", { chave: "atalhos", valor: JSON.stringify(atalhos) }); refreshKeyLabels(); renumber(); renderPresetBar(); }
+  window.addEventListener("keydown", e => {
+    if (!capturing) return;
+    e.preventDefault(); e.stopPropagation();
+    if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+    const acao = capturing; capturing = null;
+    if (e.key === "Escape") { renderKeys(); return; }
+    if (e.key === "Delete" || e.key === "Backspace") atalhos[acao] = "";
+    else {
+      const c = comboDe(e), outra = Object.keys(atalhos).find(a => a !== acao && atalhos[a] === c);
+      if (outra) { atalhos[outra] = ""; showToast(`A tecla ${keyText(c)} saiu de "${(ACOES.find(x => x.id === outra) || {}).nome}"`); }
+      atalhos[acao] = c;
+    }
+    saveAtalhos(); renderKeys();
+  }, true);
+  document.getElementById("keysReset").addEventListener("click", () => { atalhos = { ...PADRAO }; saveAtalhos(); renderKeys(); showToast("Atalhos voltaram ao padrão"); });
+
+  // teclado: atalhos do app (e bloqueia o F5 e outros do navegador que atrapalhariam)
+  document.addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    if (e.key === "F5" || e.key === "F3" || e.key === "F7" || ((e.ctrlKey || e.metaKey) && ["r", "f", "p", "g", "u"].includes(k))) e.preventDefault();
+    if (!modal.hidden) { if (e.key === "Escape") closeModal(); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (e.target.closest && (e.target.closest("input, textarea") || e.target.closest(".dd") || e.target.closest(".menu-wrap"))) return;
+    const acao = acaoDaTecla(e);
+    if (!acao) return;
+    e.preventDefault();
+    runAction(acao);
+  });
+  // botão clicado não fica "preso" na barra de espaço
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest(".dd") && !b.closest(".modal") && !b.closest(".menu-wrap")) b.blur(); });
+
+  // ----- pré-definições de som -----
+  const idxOn = sel => Math.max(0, [...document.querySelectorAll(sel)].findIndex(b => b.classList.contains("on")));
+  function drumsState() {
+    return {
+      knobs: { "bateria.volume": +document.getElementById("drVol")._get().toFixed(1) },
+      grupos: { bateriaModo: idxOn("#drMode button"), bateriaEstilo: idxOn("#drStyles .chip") },
+      padrao: cells.map(row => row.map(c => c.classList.contains("hit") ? 1 : 0).join("")),
+      bpm: curBpm
+    };
+  }
+  function getState() {
+    const st = drumsState();
+    document.querySelectorAll(".knob").forEach(k => { const key = k.dataset.p || k.dataset.s; if (key && k._get) st.knobs[key] = +k._get().toFixed(1); });
+    st.pedais = {};
+    document.querySelectorAll(".pedals .pedal[data-p]").forEach(p => st.pedais[p.dataset.p] = p.classList.contains("on"));
+    st.pedais["amp.on"] = ampHead2.classList.contains("on");
+    st.pedais["voz.on"] = voiceEl.classList.contains("on");
+    st.grupos.instrumento = idxOn("#modeSeg button");
+    document.querySelectorAll("[data-group][data-s]").forEach(g => st.grupos[g.dataset.s] = idxOn(`[data-s="${g.dataset.s}"] .chip`));
+    return st;
+  }
+  function clickIndex(sel, i) { const b = document.querySelectorAll(sel)[i]; if (b && !b.classList.contains("on")) b.click(); }
+  function applyState(st) {
+    if (!st) return;
+    Object.entries(st.knobs || {}).forEach(([key, v]) => {
+      const k = document.querySelector(`.knob[data-p="${key}"], .knob[data-s="${key}"]`);
+      if (k && k._set) k._set(v);
+    });
+    Object.entries(st.pedais || {}).forEach(([key, on]) => {
+      let p = null, fsEl = null;
+      if (key === "amp.on") { p = ampHead2; fsEl = document.getElementById("ampPower"); }
+      else if (key === "voz.on") { p = voiceEl; fsEl = voiceEl.querySelector(".fs"); }
+      else { p = document.querySelector(`.pedals .pedal[data-p="${key}"]`); fsEl = p && p.querySelector(".fs"); }
+      if (p && fsEl && p.classList.contains("on") !== !!on) fsEl.click();
+    });
+    const g = st.grupos || {};
+    if (g.instrumento !== undefined) clickIndex("#modeSeg button", g.instrumento);
+    if (g.bateriaModo !== undefined) clickIndex("#drMode button", g.bateriaModo);
+    if (g.bateriaEstilo !== undefined) clickIndex("#drStyles .chip", g.bateriaEstilo);
+    Object.entries(g).forEach(([key, i]) => { if (key.startsWith("voz.")) clickIndex(`[data-s="${key}"] .chip`, i); });
+    if (Array.isArray(st.padrao)) { st.padrao.forEach((row, li) => [...row].forEach((b, si) => cells[li] && cells[li][si] && cells[li][si].classList.toggle("hit", b === "1"))); sendPattern(); }
+    if (st.bpm) setBpm(st.bpm);
+  }
+
+  let presets = [], presetAtivo = -1, restored = false, lastSaved = "";
+  const savePresets = () => cmd("dados.salvar", { chave: "predefinicoes", valor: JSON.stringify(presets) });
+  function loadPreset(i) {
+    if (!presets[i]) return;
+    applyState(presets[i].estado); presetAtivo = i; renderPresetBar(); renderPresetList();
+  }
+  function addPreset(nome) {
+    nome = (nome || "").trim() || "Som " + (presets.length + 1);
+    presets.push({ nome, estado: getState() }); presetAtivo = presets.length - 1;
+    savePresets(); renderPresetBar(); renderPresetList();
+    showToast(`"${nome}" salva`);
+  }
+  function renderPresetBar() {
+    const box = document.getElementById("presetChips");
+    box.innerHTML = "";
+    if (!presets.length) { box.innerHTML = '<span class="vazio">Nenhuma ainda</span>'; return; }
+    presets.forEach((p, i) => {
+      const c = document.createElement("span");
+      c.className = "chip" + (i === presetAtivo ? " on" : "");
+      c.innerHTML = esc(p.nome) + (i < 4 ? " " + keySpan("som" + (i + 1)) : "");
+      c.addEventListener("click", () => loadPreset(i));
+      box.appendChild(c);
+    });
+    refreshKeyLabels();
+  }
+  function renderPresetList() {
+    const box = document.getElementById("presetList");
+    box.innerHTML = "";
+    if (!presets.length) { box.innerHTML = '<div class="m-empty">Nenhuma pré-definição ainda. Monte o som e salve aqui embaixo.</div>'; return; }
+    presets.forEach((p, i) => {
+      const row = document.createElement("div");
+      row.className = "m-row" + (i === presetAtivo ? " on" : "");
+      const tecla = i < 4 && keyLabel("som" + (i + 1)) ? `atalho ${esc(keyLabel("som" + (i + 1)))}` : "sem atalho";
+      row.innerHTML = `<div class="m-name">${esc(p.nome)}<small>${i === presetAtivo ? "em uso · " : ""}${tecla}</small></div>
+        <button class="btn on" data-a="usar">Usar</button><button class="btn" data-a="atualizar" title="Guarda o som atual nesta pré-definição">Atualizar</button>
+        <button class="btn" data-a="subir" title="Subir na lista" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn" data-a="descer" title="Descer na lista" ${i === presets.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="btn" data-a="renomear">Renomear</button><button class="btn perigo" data-a="excluir">Excluir</button>`;
+      row.querySelector('[data-a="usar"]').addEventListener("click", () => loadPreset(i));
+      row.querySelector('[data-a="atualizar"]').addEventListener("click", () => rowConfirm(row, `Trocar "${p.nome}" pelo som atual?`, () => {
+        p.estado = getState(); presetAtivo = i; savePresets(); renderPresetBar(); renderPresetList(); showToast(`"${p.nome}" atualizada`);
+      }));
+      const move = d => { const [x] = presets.splice(i, 1); presets.splice(i + d, 0, x); if (presetAtivo === i) presetAtivo = i + d; else if (presetAtivo === i + d) presetAtivo = i; savePresets(); renderPresetBar(); renderPresetList(); };
+      row.querySelector('[data-a="subir"]').addEventListener("click", () => move(-1));
+      row.querySelector('[data-a="descer"]').addEventListener("click", () => move(1));
+      row.querySelector('[data-a="renomear"]').addEventListener("click", () => rowRename(row, p.nome, v => { p.nome = v; savePresets(); renderPresetBar(); renderPresetList(); }));
+      row.querySelector('[data-a="excluir"]').addEventListener("click", () => rowConfirm(row, `Excluir "${p.nome}"?`, () => {
+        presets.splice(i, 1); if (presetAtivo === i) presetAtivo = -1; else if (presetAtivo > i) presetAtivo--;
+        savePresets(); renderPresetBar(); renderPresetList(); showToast(`"${p.nome}" excluída`);
+      }));
+      box.appendChild(row);
+    });
+  }
+  const presetName = document.getElementById("presetName");
+  document.getElementById("presetAdd").addEventListener("click", () => { addPreset(presetName.value); presetName.value = ""; });
+  presetName.addEventListener("keydown", e => { if (e.key === "Enter") { addPreset(presetName.value); presetName.value = ""; } });
+  document.getElementById("presetSave").addEventListener("click", () => openModal("sons", true));
+  document.getElementById("presetManage").addEventListener("click", () => openModal("sons"));
+  renderPresetBar();
+
+  // o som atual fica guardado sozinho (volta quando abre o programa)
+  setInterval(() => {
+    if (!restored) return;
+    const j = JSON.stringify(getState());
+    if (j !== lastSaved) { lastSaved = j; cmd("dados.salvar", { chave: "atual", valor: j }); }
+  }, 1500);
+
+  // ----- loops salvos -----
+  let loops = [], loopsPasta = "", loopAtual = "";
+  const temSom = () => Object.values(estados).some(e => e !== "vazia");
+  function saveLoop(nome, sobrescrever) {
+    nome = (nome || "").trim();
+    if (!nome) { showToast("Dê um nome pro loop"); return; }
+    const faixas = [...tracksEl.children].map(t => ({
+      id: +t.dataset.id, nome: t.querySelector(".t-input").value,
+      vol: +t.querySelector(".knob")._get().toFixed(1), mudo: t.querySelector(".b-mute").classList.contains("on")
+    }));
+    cmd("loop.salvar", { nome, faixas, extra: { bateria: drumsState() }, sobrescrever: !!sobrescrever });
+  }
+  function renderLoopList() {
+    const box = document.getElementById("loopList");
+    document.getElementById("loopsPath").textContent = loopsPasta ? "Ficam em " + loopsPasta : "";
+    box.innerHTML = "";
+    if (!loops.length) { box.innerHTML = '<div class="m-empty">Nenhum loop salvo ainda.</div>'; return; }
+    loops.forEach(l => {
+      const row = document.createElement("div");
+      row.className = "m-row" + (l.nome === loopAtual ? " on" : "");
+      const dt = new Date(l.data);
+      const quando = dt.toLocaleDateString("pt-BR") + " " + dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      row.innerHTML = `<div class="m-name">${esc(l.nome)}<small>${l.faixas} ${l.faixas === 1 ? "faixa gravada" : "faixas gravadas"} · ${quando}${l.nome === loopAtual ? " · aberto agora" : ""}</small></div>
+        <button class="btn on" data-a="abrir">Abrir</button><button class="btn" data-a="sobre" title="Guarda as faixas atuais neste loop">Salvar por cima</button>
+        <button class="btn" data-a="renomear">Renomear</button><button class="btn perigo" data-a="excluir">Excluir</button>`;
+      const abrir = () => cmd("loop.abrir", { nome: l.nome, primeiroId: nextTrackId + 100 });
+      row.querySelector('[data-a="abrir"]').addEventListener("click", () => temSom()
+        ? rowConfirm(row, "As faixas de agora vão ser fechadas. Abrir mesmo?", abrir) : abrir());
+      row.querySelector('[data-a="sobre"]').addEventListener("click", () => rowConfirm(row, `Trocar "${l.nome}" pelas faixas de agora?`, () => saveLoop(l.nome, true)));
+      row.querySelector('[data-a="renomear"]').addEventListener("click", () => rowRename(row, l.nome, v => { cmd("loop.renomear", { de: l.nome, para: v }); if (loopAtual === l.nome) loopAtual = v; }));
+      row.querySelector('[data-a="excluir"]').addEventListener("click", () => rowConfirm(row, `Excluir "${l.nome}"? Vai pra Lixeira.`, () => cmd("loop.excluir", { nome: l.nome })));
+      box.appendChild(row);
+    });
+  }
+  const loopName = document.getElementById("loopName");
+  document.getElementById("loopAdd").addEventListener("click", () => saveLoop(loopName.value, false));
+  loopName.addEventListener("keydown", e => { if (e.key === "Enter") saveLoop(loopName.value, false); });
+
+  // ----- o que o programa manda -----
+  if (JB) {
+    const clock = document.getElementById("clock"), stopTxt = document.getElementById("stopAllTxt"), lcdTrack = document.getElementById("lcdTrack");
+    const labels = { vazia: "Vazia", contagem: "Contando", gravando: "Gravando", tocando: "Tocando", parada: "Parada" };
+    let lastStepShown = -1;
+    JB.addEventListener("transporte", d => {
+      tocandoAlgo = d.tocando; bateriaLigada = d.bateria;
+      if (Math.round(d.bpm) !== curBpm) showBpm(Math.round(d.bpm));
+      stopTxt.textContent = d.tocando ? "Parar tudo" : "Tocar faixas";
+      drLed.classList.toggle("on", d.bateria);
+      drLed.querySelector(".led-txt").textContent = d.bateria ? "Tocando" : "Parada";
+      drumsPedal.classList.toggle("parada", !d.bateria);
+      btnFill.classList.toggle("on", !!d.virada);
+      if (d.passo !== lastStepShown) {
+        cells.forEach(row => row.forEach((c, s) => c.classList.toggle("now", s === d.passo)));
+        lastStepShown = d.passo;
+      }
+      estados = {};
+      d.faixas.forEach(f => {
+        estados[f.id] = f.estado;
+        const t = trackById(f.id); if (!t) return;
+        if (t.dataset.estado !== f.estado) {
+          t.dataset.estado = f.estado;
+          const rec = f.estado === "gravando" || f.estado === "contagem";
+          t.classList.toggle("rec", rec); t.classList.toggle("play", f.estado === "tocando");
+          t.querySelectorAll(".wave rect").forEach(r => r.setAttribute("fill", rec ? "#ff5b5b" : "#c7a2ff"));
+          if (f.estado === "vazia" || f.estado === "contagem") drawPeaks(t, [0]);
+        }
+        t.querySelector(".t-label").textContent = f.estado === "contagem" ? "Contando… " + f.contagem
+          : f.estado === "gravando" ? "Gravando " + fmt(f.gravado)
+          : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(f.dur) : labels[f.estado];
+        const ph = t.querySelector(".playhead");
+        if (ph) { ph.style.display = f.estado === "tocando" || f.estado === "parada" ? "" : "none"; ph.style.left = (f.pos * 100) + "%"; }
+      });
+      const lt = d.faixas.find(f => f.id === lastTouched && trackById(f.id)) || d.faixas.find(f => (f.estado === "gravando" || f.estado === "tocando") && trackById(f.id));
+      if (lt) {
+        lcdTrack.textContent = [...tracksEl.children].indexOf(trackById(lt.id)) + 1;
+        clock.textContent = lt.estado === "gravando" ? fmt(lt.gravado) : lt.estado === "contagem" ? String(lt.contagem) : fmt(lt.seg);
+      } else { lcdTrack.textContent = "—"; clock.textContent = "0:00"; }
+    });
+    JB.addEventListener("ondas", list => list.forEach(f => { const t = trackById(f.id); if (t) drawPeaks(t, f.picos); }));
+    JB.addEventListener("aviso", msg => showToast(msg));
+    JB.addEventListener("janela", d => {
+      document.getElementById("menuFullTxt").textContent = d.telaCheia ? "Sair da tela cheia" : "Tela cheia";
+      document.getElementById("menuVer").textContent = "PowerLoop · versão " + d.versao;
+    });
+    JB.addEventListener("dados", d => {
+      try { if (d.atalhos) atalhos = { ...PADRAO, ...JSON.parse(d.atalhos) }; } catch (e) {}
+      try { if (d.predefinicoes) presets = JSON.parse(d.predefinicoes) || []; } catch (e) {}
+      try { if (d.atual) applyState(JSON.parse(d.atual)); } catch (e) {}
+      refreshKeyLabels(); renumber(); renderPresetBar();
+      setTimeout(() => { lastSaved = JSON.stringify(getState()); restored = true; }, 300);
+    });
+    JB.addEventListener("loops", d => { loops = (d.lista || []).sort((a, b) => b.data - a.data); loopsPasta = d.pasta || ""; if (!modal.hidden) renderLoopList(); });
+    JB.addEventListener("loopSalvo", d => { loopAtual = d.nome; loopName.value = ""; showToast(`Loop "${d.nome}" salvo`); });
+    JB.addEventListener("loopAberto", d => {
+      tracksEl.innerHTML = ""; estados = {}; lastTouched = null;
+      (d.faixas || []).forEach((f, i) => addTrack(i + 1, { id: f.id, nome: f.nome, vol: f.vol, mudo: f.mudo }));
+      if (d.extra && d.extra.bateria) applyState(d.extra.bateria);
+      loopAtual = d.nome; closeModal();
+      showToast(`Loop "${d.nome}" aberto. Aperte Play nas faixas ou "Tocar faixas".`);
+    });
+  } else {
+    restored = false;
+  }
+  refreshKeyLabels();
+
+  // ----- animação (só visual, fora do programa): cursor das faixas, passo da bateria, relógio, medidores -----
+  const bpm = 92, loopLen = 8 * 4 * 60 / bpm, t0 = performance.now();
+  let lastStep = -1;
+  function tick(now) {
+    const sec = (now - t0) / 1000, s = sec % loopLen;
+    document.querySelectorAll(".playhead").forEach(p => p.style.left = (s / loopLen * 100) + "%");
+    document.getElementById("clock").textContent = `0:${String(Math.floor(s)).padStart(2, "0")}`;
+    const step = Math.floor(sec / (60 / bpm / 4)) % 16;
+    if (step !== lastStep) {
+      cells.forEach(row => { row[lastStep < 0 ? 0 : lastStep].classList.remove("now"); row[step].classList.add("now"); });
+      lastStep = step;
+      if (!JB) document.querySelectorAll(".mtr").forEach(m => m.style.width = (25 + Math.random() * 50) + "%");
+    }
+    requestAnimationFrame(tick);
+  }
+  if (!JB) requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# compilação
+build/
+dist/
+.vs/
+*.user
+
+# baixados pelo preparar.ps1 (não vão pro GitHub)
+libs/Microsoft.Web.WebView2.*/
