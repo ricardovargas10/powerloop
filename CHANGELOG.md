@@ -12,6 +12,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.1.2] - 2026-12-14
+
+### Corrigido
+- A voz não fazia nada: agora o microfone passa pelo PowerLoop de verdade, com limpeza, compressor, grave/médio/agudo, reverb, eco, volume, dobra, harmonia (agora com "Desligada") e os efeitos zoeira (rádio, megafone, robô, voz grossa, voz fina). Pedais "Efeitos" e "Mudo" (tecla M) funcionando.
+- Botão Play fica verde enquanto a faixa toca.
+
+### Mudado
+- Cada faixa tem um botão de instrumento: Guitarra, Baixo, Violão ou Voz. Ele já ajusta o som (Baixo liga o modo baixo; Violão e Voz gravam o microfone). Saiu o Guitarra/Baixo da barra de cima.
+- A saída abre igual à do Windows (fone ou caixa de som) e troca junto quando você troca no Windows. Dá pra fixar uma saída se quiser.
+- Nova saída "Chamada": manda tudo, com a sua voz junto, pro Discord ou pra live (ex.: cabo do Voicemeeter).
+- Listas de guitarra, microfone, saída e chamada mais simples: só o nome de cada aparelho.
+- ✂ Cortar com zoom: a onda fica grande, ocupa a linha toda e tem régua de segundos. Roda do mouse aproxima, arrastar o fundo anda, e tem os botões −, + e Tudo.
+- Pedal "Ouvir no fone" na voz (começa desligado, pra não microfonar com caixa de som).
+- Violão pelo microfone com som natural (sem emular nada).
+
 ## [0.1.1] - 2026-12-12
 
 ### Corrigido
@@ -40,6 +55,7 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.1.1...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/ricardovargas10/powerloop/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ricardovargas10/powerloop/releases/tag/v0.1.0

@@ -136,6 +136,7 @@ private:
         else if (action == "guitarra")      engine.chooseGuitarInput (value.toString());
         else if (action == "voz")           engine.chooseVoiceInput (value.toString());
         else if (action == "saida")         engine.chooseOutput (value.toString());
+        else if (action == "chamada")       engine.chooseCallOutput (value.toString());
         else if (action == "modo")          engine.chooseDeviceType (value.toString());
         else if (action == "buffer")        engine.chooseBufferSize ((int) value);
         else if (handleGroove (action, value)) {}
@@ -176,6 +177,8 @@ private:
         else if (action == "faixa.apagar")      g.clearTrack (id);
         else if (action == "faixa.corte")       g.setTrim (id, (double) value["ini"], (double) value["fim"]);
         else if (action == "faixa.corteAuto")   g.autoTrim (id);
+        else if (action == "faixa.instrumento") g.setInstrument (id, (int) value["v"]);
+        else if (action == "faixa.detalhe")     g.pedirDetalhe (id, (double) value["de"], (double) value["ate"]);
         else if (action == "loop.lista")        sendLoopList();
         else if (action == "loop.salvar")
         {
@@ -384,6 +387,7 @@ private:
     {
         auto* obj = new juce::DynamicObject();
         obj->setProperty ("guitarra", engine.takeGuitarPeak());
+        obj->setProperty ("voz", engine.takeMicPeak());
         obj->setProperty ("saida", engine.takeOutputPeak());
         browser.emitEventIfBrowserIsVisible ("nivel", juce::var (obj));
         engine.groove.service();
@@ -522,7 +526,7 @@ public:
             {
                 if (s == recLen) g->pressRec (1);    // termina a gravação: vira loop de 2 s
                 g->service();
-                g->process (out.getWritePointer (0, s), out.getWritePointer (1, s), juce::jmin (block, total - s));
+                g->process (out.getWritePointer (0, s), out.getWritePointer (1, s), nullptr, nullptr, juce::jmin (block, total - s));
             }
 
             auto file = folder.getChildFile ("8-loop-livre.wav");
@@ -567,7 +571,7 @@ public:
                     io.setSample (0, i, x); io.setSample (1, i, x);
                 }
                 g->service();
-                g->process (io.getWritePointer (0), io.getWritePointer (1), block);
+                g->process (io.getWritePointer (0), io.getWritePointer (1), nullptr, nullptr, block);
             }
             auto dur = [&g] { return (double) g->describe()["faixas"][0]["dur"]; };
             auto ondas = g->takePeaks();
@@ -576,6 +580,147 @@ public:
             g->setTrim (1, 0.5, 0.52);  log << "minimo: dur=" << dur() << "\n";
             g->autoTrim (1);            log << "volta auto: dur=" << dur() << "\n";
             folder.getChildFile ("9-corte.txt").replaceWithText (log);
+        }
+
+        auto salvarWav = [&folder, fs] (const juce::String& nome, const juce::AudioBuffer<float>& buf)
+        {
+            auto f = folder.getChildFile (nome);
+            f.deleteFile();
+            juce::WavAudioFormat wav;
+            if (auto stream = std::unique_ptr<juce::OutputStream> (f.createOutputStream()))
+                if (auto w = std::unique_ptr<juce::AudioFormatWriter> (wav.createWriterFor (stream.get(), fs, (unsigned int) buf.getNumChannels(), 32, {}, 0)))
+                {
+                    stream.release();
+                    w->writeFromAudioSampleBuffer (buf, 0, buf.getNumSamples());
+                }
+        };
+
+        // voz: uma "fala" sintética (vogais com sílabas) passando pelo canal de voz em vários jeitos
+        {
+            const int nv = (int) (fs * 3);
+            std::vector<float> fala ((size_t) nv, 0.0f);
+            double ph = 0;
+            efx::Biquad f1, f2;
+            f1.peak (fs, 700, 4, 12); f2.peak (fs, 1200, 4, 9);
+            for (int i = 0; i < nv; ++i)
+            {
+                const double tsec = i / fs;
+                const double f0 = 140 + 15 * std::sin (2 * juce::MathConstants<double>::pi * 0.7 * tsec);
+                ph += f0 / fs; if (ph >= 1) ph -= 1;
+                const float silaba = (float) juce::jmax (0.0, std::sin (juce::MathConstants<double>::pi * 3.0 * tsec));   // 3 sílabas por segundo
+                const float x = (float) (ph * 2 - 1) * 0.08f * silaba;
+                fala[(size_t) i] = f2.process (f1.process (x)) * 0.5f + (rnd.nextFloat() * 2 - 1) * 0.001f;
+            }
+
+            struct CasoVoz { const char* nome; std::vector<std::pair<const char*, float>> set; };
+            std::vector<CasoVoz> casos = {
+                { "v1-padrao", {} },
+                { "v2-radio", { { "voz.zoeira", 1 } } },
+                { "v3-megafone", { { "voz.zoeira", 2 } } },
+                { "v4-robo", { { "voz.zoeira", 3 } } },
+                { "v5-grossa", { { "voz.zoeira", 4 } } },
+                { "v6-fina", { { "voz.zoeira", 5 } } },
+                { "v7-harmonia-5a", { { "voz.harmonia", 2 } } },
+                { "v8-tudo-no-max", { { "voz.harmonia", 3 }, { "voz.reverb", 100 }, { "voz.eco", 100 }, { "voz.dobra", 100 }, { "voz.compressor", 100 }, { "voz.limpeza", 100 } } },
+                { "v9-efeitos-desligados", { { "voz.on", 0 } } },
+                { "v10-mudo", { { "voz.mudo", 1 } } },
+            };
+            juce::String log;
+            for (auto& c : casos)
+            {
+                auto vz = std::make_unique<VozChain>();
+                for (auto& [id, v] : c.set) vz->setParam (VozChain::paramIndex (id), v);
+                vz->prepare (fs, 1024);
+                juce::AudioBuffer<float> out (2, nv);
+                for (int s0 = 0; s0 < nv; s0 += block)
+                    vz->process (fala.data() + s0, out.getWritePointer (0, s0), out.getWritePointer (1, s0), juce::jmin (block, nv - s0));
+                bool ok = true;
+                for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < nv; ++i) if (! std::isfinite (out.getSample (ch, i))) ok = false;
+                log << c.nome << ": pico=" << out.getMagnitude (0, nv) << " rms=" << out.getRMSLevel (0, 0, nv) << (ok ? "" : " NAN!") << "\n";
+                salvarWav (juce::String (c.nome) + ".wav", out);
+            }
+            juce::AudioBuffer<float> seca (1, nv);
+            seca.copyFrom (0, 0, fala.data(), nv);
+            log << "fala seca: pico=" << seca.getMagnitude (0, nv) << " rms=" << seca.getRMSLevel (0, 0, nv) << "\n";
+            salvarWav ("v0-fala-seca.wav", seca);
+
+            auto vio = std::make_unique<ViolaoChain>();
+            vio->prepare (fs);
+            juce::AudioBuffer<float> outV (2, n);
+            for (int s0 = 0; s0 < n; s0 += block)
+                vio->process (dry.data() + s0, outV.getWritePointer (0, s0), outV.getWritePointer (1, s0), juce::jmin (block, n - s0));
+            log << "violao: pico=" << outV.getMagnitude (0, n) << "\n";
+            salvarWav ("v11-violao.wav", outV);
+            folder.getChildFile ("10-voz.txt").replaceWithText (log);
+        }
+
+        // ponte entre aparelhos: quem escreve está 0,3% mais rápido (e depois mais lento); não pode estourar nem picotar
+        {
+            juce::String log;
+            // relógio simulado: quem escreve manda blocos (de 480 ou 512) no ritmo dele; quem lê pede 480 a cada 10 ms
+            struct Caso { double drift; int bloco; };
+            for (auto [drift, bloco] : { Caso { 1.003, 480 }, Caso { 0.997, 480 }, Caso { 1.0005, 512 }, Caso { 0.9995, 441 }, Caso { 1.0, 480 } })
+            {
+                Ponte pt;
+                pt.reiniciar (bloco + 480, fs);
+                double faseW = 0, tW = 0;
+                std::vector<float> wbuf (2048), rl (480), rr (480), saida;
+                saida.reserve ((size_t) (fs * 60));
+                for (int tick = 1; tick <= (int) (fs * 60 / 480); ++tick)
+                {
+                    const double agora = tick * 480 / fs * 1000.0;   // ms
+                    while (tW + bloco / drift / fs * 1000.0 <= agora)
+                    {
+                        tW += bloco / drift / fs * 1000.0;
+                        for (int i = 0; i < bloco; ++i) { wbuf[(size_t) i] = (float) std::sin (faseW); faseW += 2 * juce::MathConstants<double>::pi * 440.0 / (fs * drift); }
+                        pt.escrever (wbuf.data(), wbuf.data(), bloco, tW);
+                    }
+                    pt.ler (rl.data(), rr.data(), 480, agora);
+                    saida.insert (saida.end(), rl.begin(), rl.end());
+                }
+                // pulos: segunda diferença grande (um seno de 440 Hz tem no máximo ~0,0033)
+                int pulos = 0, zerados = 0;
+                const size_t ini = (size_t) (fs * 5);   // depois de assentar
+                for (size_t i = ini; i < saida.size(); ++i)
+                {
+                    if (std::abs (saida[i] - 2 * saida[i - 1] + saida[i - 2]) > 0.02f) ++pulos;
+                    if (saida[i] == 0.0f && saida[i - 1] == 0.0f) ++zerados;
+                }
+                log << "ritmo " << drift << " bloco " << bloco << ": pulos=" << pulos << " silencios=" << zerados << "\n";
+            }
+            folder.getChildFile ("11-ponte.txt").replaceWithText (log);
+        }
+
+        // faixa de voz: grava o microfone, não a guitarra
+        {
+            auto g = std::make_unique<Groove>();
+            g->prepare (fs, 960);
+            g->addTrack (1);
+            g->setInstrument (1, 3);
+            g->pressRec (1);
+            const int total = (int) (fs * 2);
+            juce::AudioBuffer<float> io (2, block), mic (2, block);
+            double fase = 0;
+            float picoPlay = 0, picoGuit = 0;
+            for (int s0 = 0; s0 < total + (int) fs; s0 += block)
+            {
+                if (s0 == total) g->pressRec (1);
+                for (int i = 0; i < block; ++i)
+                {
+                    const float m = (float) std::sin (fase) * 0.3f; fase += 2 * juce::MathConstants<double>::pi * 300.0 / fs;
+                    const bool gravando = s0 < total;
+                    mic.setSample (0, i, gravando ? m : 0.0f); mic.setSample (1, i, gravando ? m : 0.0f);
+                    const float gt = gravando ? dry[(size_t) ((s0 + i) % n)] : 0.0f;
+                    io.setSample (0, i, gt); io.setSample (1, i, gt);
+                }
+                g->service();
+                g->process (io.getWritePointer (0), io.getWritePointer (1), mic.getReadPointer (0), mic.getReadPointer (1), block);
+                if (s0 >= total + 4800) picoPlay = juce::jmax (picoPlay, io.getMagnitude (0, block));
+                if (s0 < total) picoGuit = juce::jmax (picoGuit, std::abs (dry[(size_t) (s0 % n)]));
+            }
+            folder.getChildFile ("12-faixa-voz.txt").replaceWithText (
+                "instrumento=" + juce::String ((int) g->describe()["faixas"][0]["instrumento"])
+                + " pico tocando=" + juce::String (picoPlay) + " (microfone 0.3)\n");
         }
 
         juce::AudioBuffer<float> in (1, n);

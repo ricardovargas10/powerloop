@@ -139,6 +139,9 @@ public:
         std::atomic<int> state { Empty };
         std::atomic<bool> muted { false }, hidden { false }, dirty { true }, fullRequest { false };
         std::atomic<float> volume { 1.0f };
+        std::atomic<int> instrumento { 0 };      // 0 guitarra, 1 baixo, 2 violão, 3 voz
+        std::atomic<bool> detalhe { false };     // a tela pediu a onda de perto (zoom do corte)
+        double detDe = 0, detAte = 1;            // o trecho pedido (fração da gravação inteira)
         std::unique_ptr<Audio> cur, rec, undo;
         bool undoValid = false, wasPlaying = false;
         std::atomic<Audio*> writing { nullptr };
@@ -169,8 +172,9 @@ public:
         }
     }
 
-    // L/R chegam com a guitarra ao vivo (já com pedais); saem com faixas + bateria somadas
-    void process (float* L, float* R, int n) noexcept
+    // L/R chegam com a guitarra ao vivo (já com pedais); saem com faixas + bateria somadas.
+    // micL/micR: o microfone já tratado (voz ou violão); vai pra faixa quando ela é de violão ou voz.
+    void process (float* L, float* R, const float* micL, const float* micR, int n) noexcept
     {
         const juce::GenericScopedTryLock<juce::SpinLock> sl (lock);
         if (! sl.isLocked())
@@ -228,7 +232,10 @@ public:
                     {
                         if (t.written < w->capacity())
                         {
-                            w->write (t.written++, liveL, liveR);
+                            if (t.instrumento.load (std::memory_order_relaxed) >= 2)
+                                w->write (t.written++, micL != nullptr ? micL[i] : 0.0f, micR != nullptr ? micR[i] : 0.0f);
+                            else
+                                w->write (t.written++, liveL, liveR);
                             if (st != Rec && --t.tail == 0) t.writing.store (nullptr);
                         }
                         else if (st == Rec)
@@ -311,6 +318,27 @@ public:
     void setDrumVolume (float v0to100)    { const float g = v0to100 / 100.0f; drumVolume.store (g * g * 1.2f); }
     void setPattern (int lane, int mask)  { if (lane >= 0 && lane < 3) pattern[lane].store ((uint16_t) mask); }
     void setCountIn (bool on)             { countIn.store (on); }
+    void setMicLatency (int samples)      { micLatency = juce::jmax (0, samples); }
+    int instrumentoAtual() const          { return instAtual.load (std::memory_order_relaxed); }
+
+    // botão de instrumento da faixa: muda a faixa e já deixa o som pronto pra tocar esse instrumento
+    void setInstrument (int id, int v)
+    {
+        v = juce::jlimit (0, 3, v);
+        if (auto* t = find (id)) t->instrumento = v;
+        instAtual = v;
+    }
+
+    // zoom do corte: a tela pede a onda de perto do trecho [de, ate] da gravação inteira
+    void pedirDetalhe (int id, double de, double ate)
+    {
+        if (auto* t = find (id))
+        {
+            t->detDe = juce::jlimit (0.0, 1.0, de);
+            t->detAte = juce::jlimit (t->detDe, 1.0, ate);
+            t->detalhe = true; t->dirty = true;
+        }
+    }
     void requestFill()                    { if (drumsOn) fillRequest.store (true); }
 
     void setDrums (bool on)
@@ -341,6 +369,7 @@ public:
     {
         auto t = std::make_unique<Track>();
         t->id = id;
+        t->instrumento = instAtual.load();   // faixa nova já vem com o instrumento que você está tocando
         const juce::SpinLock::ScopedLockType sl (lock);
         tracks.push_back (std::move (t));
     }
@@ -399,7 +428,8 @@ public:
             t->written = 0;
             t->tail = 0;
             t->countPos = 0;
-            t->recOffset = latency;
+            t->recOffset = t->instrumento >= 2 ? micLatency : latency;
+            instAtual = t->instrumento.load();
             t->state = countIn ? Count : Rec;
             t->dirty = true;
         }
@@ -549,6 +579,7 @@ public:
         o->setProperty ("bpm", bpm);
         o->setProperty ("tocando", anythingPlaying());
         o->setProperty ("podeDesfazer", lastUndoId >= 0);
+        o->setProperty ("instrumento", instAtual.load());
 
         static const char* names[] = { "vazia", "contagem", "gravando", "tocando", "parada" };
         juce::Array<juce::var> list;
@@ -560,6 +591,7 @@ public:
             const int len = t->cur != nullptr ? t->cur->length : 0;
             f->setProperty ("id", t->id);
             f->setProperty ("estado", names[st]);
+            f->setProperty ("instrumento", t->instrumento.load());
             f->setProperty ("dur", len / fs);
             f->setProperty ("pos", len > 0 ? (double) t->posShared.load() / len : 0.0);
             f->setProperty ("seg", t->posShared.load() / fs);
@@ -619,6 +651,33 @@ public:
                     const int total = juce::jmax (a->total, a->offset + a->length);
                     f->setProperty ("picos", bins (a, a->offset, a->length, a->offset + a->length));
                     f->setProperty ("inteiro", bins (a, 0, total, total));
+                    if (t->detalhe.exchange (false))
+                    {
+                        // zoom: 1200 barras do trecho pedido, olhando amostra por amostra quando está bem perto
+                        const int lim = juce::jmin (total, a->capacity());
+                        const int d0 = (int) (t->detDe * total), d1 = juce::jmax (d0 + 1, (int) (t->detAte * total));
+                        const int nb = 1200;
+                        juce::Array<juce::var> det;
+                        det.ensureStorageAllocated (nb);
+                        for (int b = 0; b < nb; ++b)
+                        {
+                            const int b0 = d0 + (int) ((int64_t) (d1 - d0) * b / nb);
+                            const int b1 = juce::jmin (lim, juce::jmax (b0 + 1, d0 + (int) ((int64_t) (d1 - d0) * (b + 1) / nb)));
+                            float m = 0;
+                            if (b1 - b0 >= 4096)
+                            {
+                                for (int k = b0 >> peakBits; k < (b1 >> peakBits) && k < (int) a->peaks.size(); ++k) m = juce::jmax (m, a->peaks[(size_t) k]);
+                            }
+                            else
+                                for (int k = b0; k < b1; ++k) m = juce::jmax (m, std::abs (a->l (k)), std::abs (a->r (k)));
+                            det.add (std::round (juce::jmin (1.0f, m) * 1000.0f) / 1000.0);
+                        }
+                        auto* d = new juce::DynamicObject();
+                        d->setProperty ("de", t->detDe);
+                        d->setProperty ("ate", t->detAte);
+                        d->setProperty ("picos", det);
+                        f->setProperty ("detalhe", juce::var (d));
+                    }
                     f->setProperty ("ini", (double) a->offset / total);
                     f->setProperty ("fim", (double) (a->offset + a->length) / total);
                     f->setProperty ("total", total / fs);
@@ -650,6 +709,7 @@ public:
             o->setProperty ("nome", f["nome"]);
             o->setProperty ("vol", f["vol"]);
             o->setProperty ("mudo", f["mudo"]);
+            if (auto* tt = find ((int) f["id"])) o->setProperty ("instrumento", tt->instrumento.load());
 
             if (auto* t = find ((int) f["id"]))
                 if (t->cur != nullptr && t->cur->length > 0 && t->state != Empty)
@@ -696,6 +756,7 @@ public:
             auto t = std::make_unique<Track>();
             t->id = firstId + i;
             t->muted = (bool) f["mudo"];
+            t->instrumento = juce::jlimit (0, 3, (int) f["instrumento"]);
             const float v = f["vol"].isVoid() ? 80.0f : (float) (double) f["vol"];
             t->volume = (v / 80.0f) * (v / 80.0f);
 
@@ -719,6 +780,7 @@ public:
             o->setProperty ("nome", f["nome"]);
             o->setProperty ("vol", v);
             o->setProperty ("mudo", f["mudo"]);
+            o->setProperty ("instrumento", t->instrumento.load());
             out.add (juce::var (o));
             fresh.push_back (std::move (t));
         }
@@ -959,12 +1021,12 @@ private:
 
     double fs = 48000;
     float bpm = 92;
-    int latency = 0, fadeIn = 144, fadeOut = 720;
+    int latency = 0, micLatency = 0, fadeIn = 144, fadeOut = 720;
     int barLen = 1, stepStart[17] {};
     int drumPos = 0, nextStep = 0;
     bool fillThisBar = false, crashNow = false;
 
-    std::atomic<int> mode { 2 }, drumPosShared { 0 };
+    std::atomic<int> mode { 2 }, drumPosShared { 0 }, instAtual { 0 };
     std::atomic<float> drumVolume { 0.43f };
     std::atomic<uint16_t> pattern[3];
     std::atomic<bool> countIn { false }, fillRequest { false }, drumsOn { false };

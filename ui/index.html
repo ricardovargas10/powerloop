@@ -169,7 +169,9 @@
   .t-actions .fs-pair { display: flex; gap: 12px; }
   .fs.fs-rec i { background: radial-gradient(circle at 38% 32%, #ffd0d0, #e05050 45%, #7a1d1d); }
   .track.rec .fs.fs-rec { box-shadow: none; filter: drop-shadow(0 0 8px #ff3b3b); }
-  .track.play .fs.fs-play { filter: drop-shadow(0 0 8px #3ddc84); }
+  .track.play .fs.fs-play { filter: drop-shadow(0 0 10px #3ddc84) drop-shadow(0 0 3px #3ddc84); }
+  .track.play .fs.fs-play i { background: radial-gradient(circle at 38% 32%, #eafff2, #3ddc84 45%, #0f6a38); }
+  .track.play .lb-play { color: #3ddc84; }
   /* alto-falantes mexendo com o som */
   .speaker { --k: 0; transform: scale(calc(1 + var(--k) * 0.045)); transition: transform 45ms linear; }
   .speaker .cap { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
@@ -417,6 +419,32 @@
   .v-row .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(0,0,0,.35); }
   .v-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .v-foot { display: flex; justify-content: center; gap: 40px; align-items: flex-end; }
+  .fs.fs-mudo.ligado i { background: radial-gradient(circle at 38% 32%, #ffd0d0, #e05050 45%, #7a1d1d); }
+  .fs.fs-ouvir.ligado i { background: radial-gradient(circle at 38% 32%, #eafff2, #3ddc84 45%, #0f6a38); }
+
+  /* listas simples (guitarra, microfone, saída, chamada) */
+  .dd-simples .dd-panel { width: 260px; }
+  .dd-simples .dd-btn.select { width: 180px; min-width: 0; }
+
+  /* instrumento da faixa */
+  .t-inst { margin-top: 7px; }
+  .t-inst .dd-btn { width: auto; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); border-radius: 5px; padding: 3px 8px; font-family: var(--fb); font-weight: 700; font-size: 10px; text-transform: uppercase; color: #fff; }
+  .t-inst .dd-btn:hover, .t-inst.open .dd-btn { border-color: #f2c14e; }
+  .t-inst .dd-panel { width: 170px; }
+
+  /* corte com zoom: a onda ocupa a linha inteira e fica mais alta */
+  .w-cv, .w-info, .w-zoom { display: none; }
+  .track.cortando { grid-template-rows: auto auto; row-gap: 12px; }
+  .track.cortando .t-name { grid-row: 1; grid-column: 1; }
+  .track.cortando .t-vol { grid-row: 1; grid-column: 3; }
+  .track.cortando .t-actions { grid-row: 1; grid-column: 4; }
+  .track.cortando .wave { grid-row: 2; grid-column: 1 / -1; height: 170px; cursor: grab; }
+  .track.cortando .wave.andando { cursor: grabbing; }
+  .track.cortando .wave svg { display: none; }
+  .track.cortando .w-cv { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 7px; }
+  .track.cortando .w-info { display: block; position: absolute; top: 6px; left: 8px; z-index: 3; font-size: 11px; color: rgba(255,255,255,.85); background: rgba(8,6,13,.85); border-radius: 5px; padding: 4px 8px; pointer-events: none; }
+  .track.cortando .w-zoom { display: inline-flex; gap: 6px; }
+  .w-zoom .w-btn { min-width: 26px; }
 </style>
 </head>
 <body>
@@ -437,26 +465,19 @@
     <div class="logo"><img src="icone-256.png" alt="">Power<span>Loop</span></div>
     <div class="tb-item">
       <div class="tb-label" id="lblGuitarra">Guitarra</div>
-      <div class="dd" id="ddGuitarra">
+      <div class="dd dd-simples" id="ddGuitarra">
         <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblGuitarra"><span class="dd-value">Automático</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
       <div class="meter"><i class="mtr" id="mtrGuitarra"></i></div>
     </div>
     <div class="tb-item">
-      <div class="tb-label" id="lblVoz">Voz</div>
-      <div class="dd" id="ddVoz">
+      <div class="tb-label" id="lblVoz">Microfone</div>
+      <div class="dd dd-simples" id="ddVoz">
         <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblVoz"><span class="dd-value">Automático</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
       <div class="meter"><i class="mtr" id="mtrVoz"></i></div>
-    </div>
-    <div class="tb-item">
-      <div class="tb-label">Instrumento</div>
-      <div class="seg" id="modeSeg">
-        <button class="on" data-mode="guitar">Guitarra</button>
-        <button data-mode="bass">Baixo</button>
-      </div>
     </div>
     <div class="tb-item">
       <div class="tb-label" id="lblAtraso">Atraso</div>
@@ -468,8 +489,15 @@
     <div class="spacer"></div>
     <div class="tb-item">
       <div class="tb-label" id="lblSaida">Saída</div>
-      <div class="dd dd-right" id="ddSaida">
-        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblSaida"><span class="dd-value">Fone de ouvido</span><span class="chev">▾</span></button>
+      <div class="dd dd-right dd-simples" id="ddSaida">
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblSaida"><span class="dd-value">Igual ao Windows</span><span class="chev">▾</span></button>
+        <div class="dd-panel" role="listbox" hidden></div>
+      </div>
+    </div>
+    <div class="tb-item">
+      <div class="tb-label" id="lblChamada">Chamada</div>
+      <div class="dd dd-right dd-simples" id="ddChamada">
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblChamada" title="Manda tudo, com a sua voz junto, pro Discord ou pra live"><span class="dd-value">Desligada</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
@@ -623,7 +651,7 @@
     <div>
       <div class="section-title">Voz <small>seu microfone USB passa pelo app</small></div>
       <section class="board">
-        <div class="pedal voice on" id="voice">
+        <div class="pedal voice on" id="voice" data-p="voz.on">
           <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
           <div class="p-top"><span>Microfone USB</span><span>Canal de voz</span></div>
           <div class="p-head">
@@ -648,7 +676,7 @@
             <div class="v-block">
               <div class="v-block-title"><span>Harmonia</span><span class="led sm"></span></div>
               <div class="v-row" data-group data-s="voz.harmonia">
-                <span class="chip">3ª</span><span class="chip on">5ª</span><span class="chip">Oitava</span>
+                <span class="chip on">Desligada</span><span class="chip">3ª</span><span class="chip">5ª</span><span class="chip">Oitava</span>
               </div>
               <div class="p-sub" style="margin-top:10px">Segunda voz cantando junto</div>
             </div>
@@ -662,7 +690,8 @@
           </div>
           <div class="v-foot">
             <div class="fs-box"><div class="fs" id="voiceFs"><i></i></div><div class="fs-label">Efeitos</div></div>
-            <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Mudo <span class="key">M</span></div></div>
+            <div class="fs-box"><div class="fs fs-mudo" id="vozMudoFs" title="Corta a sua voz"><i></i></div><div class="fs-label">Mudo <span class="key" data-atalho="mudoVoz">M</span></div></div>
+            <div class="fs-box"><div class="fs fs-ouvir" id="vozOuvirFs" title="Ouvir a sua voz no fone. Deixe desligado se estiver usando caixa de som."><i></i></div><div class="fs-label">Ouvir no fone</div></div>
           </div>
         </div>
       </section>
@@ -760,8 +789,9 @@
     tipo: "Windows Audio (Low Latency Mode)",
     tipos: ["Windows Audio", "Windows Audio (Low Latency Mode)", "Windows Audio (Exclusive Mode)", "DirectSound"],
     entradas: ["Entrada (Realtek(R) Audio)", "Microfone (fifine Microphone)", "Voicemeeter Out B1 (VB-Audio Voicemeeter VAIO)"],
-    saidas: ["Fones de ouvido (Realtek(R) Audio)", "Alto-falantes (Realtek(R) Audio)", "FHD (NVIDIA High Definition Audio)"],
+    saidas: ["Fones de ouvido (Realtek(R) Audio)", "Alto-falantes (Realtek(R) Audio)", "FHD (NVIDIA High Definition Audio)", "Voicemeeter Input (VB-Audio Voicemeeter VAIO)", "CABLE Input (VB-Audio Virtual Cable)"],
     entrada: "Entrada (Realtek(R) Audio)", saida: "Fones de ouvido (Realtek(R) Audio)",
+    saidaEscolha: "windows", saidaWindows: "Fones de ouvido (Realtek(R) Audio)", chamadaEscolha: "",
     guitarraEscolha: "auto", guitarraDetectada: "Entrada (Realtek(R) Audio)",
     vozEscolha: "auto", vozDetectada: "Microfone (fifine Microphone)",
     buffers: [480], buffer: 480, taxa: 48000
@@ -869,43 +899,64 @@
     return api;
   }
 
+  // nome curto do aparelho, numa linha só (ex.: "Microfone · fifine")
+  const nomeCurto = n => {
+    const [a, b] = splitName(n);
+    if (/voicemeeter|cable/i.test(a)) return a;
+    const marca = b.replace(/\((R|TM)\)/gi, "").replace(/\b(High Definition Audio|Audio|Microphone|Device|VB-Audio)\b/gi, "").trim().split(/\s+/)[0];
+    return marca ? a + " · " + marca : a;
+  };
+  const listaAparelhos = (lista, escolhido) => lista.map(n => ({ value: n, title: nomeCurto(n), selected: n === escolhido }));
+
   // Guitarra
   const ddGuitarra = makeDropdown(document.getElementById("ddGuitarra"), {
-    label: () => dev.guitarraEscolha === "auto"
-      ? (dev.guitarraDetectada ? "Auto · " + splitName(dev.guitarraDetectada)[0] : "Auto · não detectada")
-      : dev.guitarraEscolha === "" ? "Nenhuma" : splitName(dev.guitarraEscolha)[0],
+    label: () => dev.guitarraEscolha === "" ? "Nenhuma"
+      : dev.guitarraEscolha === "auto" ? (dev.guitarraDetectada ? nomeCurto(dev.guitarraDetectada) : "Plugue a guitarra")
+      : nomeCurto(dev.guitarraEscolha),
     options: () => [
-      { value: "auto", title: "Automático", selected: dev.guitarraEscolha === "auto",
-        sub: dev.guitarraDetectada ? "Usando agora: " + splitName(dev.guitarraDetectada)[0] + " (placa do PC)" : "Guitarra não detectada. Confira o cabo na entrada do PC.",
-        tag: dev.guitarraDetectada ? "Recomendado" : "Sem sinal", tagClass: dev.guitarraDetectada ? "ok" : "warn" },
-      { value: "", title: "Nenhuma", sub: "Guitarra desligada", selected: dev.guitarraEscolha === "" },
-      ...deviceOptions(dev.entradas, dev.guitarraEscolha, n => kindOf(n) === "usb" ? ["Microfone", "warn"] : kindOf(n) === "virtual" ? ["Virtual", ""] : null)
+      { value: "auto", title: "Automático", selected: dev.guitarraEscolha === "auto" },
+      ...listaAparelhos(dev.entradas, dev.guitarraEscolha),
+      { value: "", title: "Nenhuma", selected: dev.guitarraEscolha === "" }
     ],
-    onPick: o => { dev.guitarraEscolha = o.value; cmd("guitarra", o.value); },
-    footer: () => "Automático usa a entrada da placa do PC assim que a guitarra é plugada e nunca usa o microfone."
+    onPick: o => { dev.guitarraEscolha = o.value; cmd("guitarra", o.value); }
   });
 
-  // Voz
+  // Microfone (voz e violão)
   const ddVoz = makeDropdown(document.getElementById("ddVoz"), {
-    label: () => dev.vozEscolha === "auto"
-      ? (dev.vozDetectada ? "Auto · " + splitName(dev.vozDetectada)[1].replace(/\s*Microphone$/i, "") : "Auto · sem microfone")
-      : dev.vozEscolha === "" ? "Nenhuma" : splitName(dev.vozEscolha)[0],
+    label: () => dev.vozEscolha === "" ? "Nenhum"
+      : dev.vozEscolha === "auto" ? (dev.vozDetectada ? nomeCurto(dev.vozDetectada) : "Sem microfone")
+      : nomeCurto(dev.vozEscolha),
     options: () => [
-      { value: "auto", title: "Automático", selected: dev.vozEscolha === "auto",
-        sub: dev.vozDetectada ? "Usando: " + dev.vozDetectada : "Nenhum microfone USB encontrado" },
-      { value: "", title: "Nenhuma", sub: "Voz desligada no app", selected: dev.vozEscolha === "" },
-      ...deviceOptions(dev.entradas, dev.vozEscolha, n => kindOf(n) === "placa" ? ["Guitarra", "warn"] : null)
+      { value: "auto", title: "Automático", selected: dev.vozEscolha === "auto" },
+      ...listaAparelhos(dev.entradas, dev.vozEscolha),
+      { value: "", title: "Nenhum", selected: dev.vozEscolha === "" }
     ],
-    onPick: o => { dev.vozEscolha = o.value; cmd("voz", o.value); },
-    footer: () => "A voz passa pelo app a partir da fase 4. Por enquanto a escolha só fica guardada."
+    onPick: o => { dev.vozEscolha = o.value; cmd("voz", o.value); }
   });
 
-  // Saída
+  // Saída: igual ao Windows (fone ou caixa), ou uma fixa
+  const saidaEsc = () => dev.saidaEscolha || "windows";
   const ddSaida = makeDropdown(document.getElementById("ddSaida"), {
-    label: () => dev.saida ? splitName(dev.saida)[0] : "Escolher saída",
-    options: () => deviceOptions(dev.saidas, dev.saida, n => /fone/i.test(n) ? ["Fone", "ok"] : null),
-    onPick: o => { dev.saida = o.value; cmd("saida", o.value); },
-    footer: () => "No OBS, o som do app entra pela fonte “Captura de áudio de aplicativo” → PowerLoop."
+    label: () => {
+      const win = saidaEsc() === "windows";
+      document.getElementById("lblSaida").textContent = win ? "Saída · igual ao Windows" : "Saída";
+      return win ? splitName(dev.saidaWindows || dev.saida || "")[0] : nomeCurto(saidaEsc());
+    },
+    options: () => [
+      { value: "windows", title: "Igual ao Windows", selected: saidaEsc() === "windows" },
+      ...listaAparelhos(dev.saidas, saidaEsc())
+    ],
+    onPick: o => { dev.saidaEscolha = o.value; cmd("saida", o.value); }
+  });
+
+  // Chamada: uma segunda saída com tudo + a voz (Discord, live)
+  const ddChamada = makeDropdown(document.getElementById("ddChamada"), {
+    label: () => dev.chamadaEscolha ? nomeCurto(dev.chamadaEscolha) : "Desligada",
+    options: () => [
+      { value: "", title: "Desligada", selected: !dev.chamadaEscolha },
+      ...listaAparelhos(dev.saidas, dev.chamadaEscolha)
+    ],
+    onPick: o => { dev.chamadaEscolha = o.value; cmd("chamada", o.value); }
   });
 
   // Atraso: modo do áudio e tamanho do buffer
@@ -936,18 +987,21 @@
     footer: () => "Menos buffer, menos atraso. Se o som começar a picotar, escolha um maior."
   });
 
-  const refreshMenus = () => [ddGuitarra, ddVoz, ddSaida, ddAtraso].forEach(m => m.refresh());
+  const refreshMenus = () => [ddGuitarra, ddVoz, ddSaida, ddChamada, ddAtraso].forEach(m => m.refresh());
 
   if (JB) {
-    const mtrG = document.getElementById("mtrGuitarra"), atraso = document.getElementById("atraso"), atrasoTxt = atraso.querySelector(".dd-value");
-    document.getElementById("mtrVoz").style.width = "0%";
-    let shown = 0, cone = 0, flip = 1;
+    const mtrG = document.getElementById("mtrGuitarra"), mtrV = document.getElementById("mtrVoz"), atraso = document.getElementById("atraso"), atrasoTxt = atraso.querySelector(".dd-value");
+    mtrV.style.width = "0%";
+    let shown = 0, shownV = 0, cone = 0, flip = 1;
     const speakers = [...document.querySelectorAll(".speaker")];
     JB.addEventListener("nivel", d => {
       const db = d.guitarra > 0 ? 20 * Math.log10(d.guitarra) : -100;
       const w = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
       shown = Math.max(w, shown - 4);
       mtrG.style.width = shown + "%";
+      const dbV = d.voz > 0 ? 20 * Math.log10(d.voz) : -100;
+      shownV = Math.max(Math.max(0, Math.min(100, (dbV + 60) / 60 * 100)), shownV - 4);
+      mtrV.style.width = shownV + "%";
       // alto-falantes: o cone mexe com o som que sai
       const dbS = d.saida > 0 ? 20 * Math.log10(d.saida) : -100;
       const o = Math.max(0, Math.min(1, (dbS + 42) / 40));   // -42 dB parado, 0 dB no máximo
@@ -993,7 +1047,11 @@
     const steps = k.dataset.steps ? k.dataset.steps.split(",") : null;
     const lo = k.dataset.min !== undefined ? +k.dataset.min : 0, hi = k.dataset.max !== undefined ? +k.dataset.max : 100;
     let sendTimer = null;
-    const send = () => { if (k._onValue) k._onValue(v); else if (k.dataset.p) cmd("param", { id: k.dataset.p, v }); };
+    const send = () => {
+      if (k._onValue) k._onValue(v);
+      else if (k.dataset.p) cmd("param", { id: k.dataset.p, v });
+      else if (k.dataset.s && k.dataset.s.startsWith("voz.")) cmd("param", { id: k.dataset.s, v });
+    };
     const draw = () => {
       rot.style.transform = `rotate(${-135 + v * 2.7}deg)`;
       if (!sendTimer) sendTimer = setTimeout(() => { sendTimer = null; send(); }, 15);
@@ -1017,11 +1075,13 @@
     { grupo: "Bateria" }, { id: "bateria", nome: "Liga e desliga a bateria" }, { id: "virada", nome: "Virada" }, { id: "tap", nome: "Tap tempo" },
     { grupo: "Pré-definições" });
   for (let n = 1; n <= 4; n++) ACOES.push({ id: "som" + n, nome: "Usar a pré-definição " + n });
+  ACOES.push({ grupo: "Voz" }, { id: "mudoVoz", nome: "Mudo da voz" });
   ACOES.push({ grupo: "Janela" }, { id: "telaCheia", nome: "Tela cheia" });
   const PADRAO = { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT" };
   for (let n = 1; n <= 9; n++) { PADRAO["rec" + n] = "Digit" + n; PADRAO["play" + n] = "Shift+Digit" + n; }
   for (let n = 1; n <= 4; n++) PADRAO["som" + n] = "F" + n;
   PADRAO.telaCheia = "F11";
+  PADRAO.mudoVoz = "KeyM";
   let atalhos = { ...PADRAO };
   const comboDe = e => (e.shiftKey ? "Shift+" : "") + e.code;
   function keyText(combo) {
@@ -1041,7 +1101,8 @@
 
   // ----- loop station: faixas -----
   const tracksEl = document.getElementById("tracks");
-  let nextTrackId = 1, lastTouched = null, estados = {};
+  let nextTrackId = 1, lastTouched = null, estados = {}, instAtual = 0;
+  const INSTRUMENTOS = ["Guitarra", "Baixo", "Violão", "Voz"];
   const trackById = id => tracksEl.querySelector(`.track[data-id="${id}"]`);
   const fmt = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   const keySpan = acao => `<span class="key" data-atalho="${acao}">${keyLabel(acao)}</span>`;
@@ -1056,12 +1117,14 @@
     t.innerHTML = `
       <div class="t-name"><div class="t-num">${n}</div><div>
         <div><input class="t-input" value="${esc(opts.nome || "Faixa " + n)}" spellcheck="false"><span class="t-edit">✎</span></div>
-        <div class="t-state"><span class="led sm"></span><span class="t-label">${label}</span></div></div></div>
-      <div class="wave">${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}
+        <div class="t-state"><span class="led sm"></span><span class="t-label">${label}</span></div>
+        <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="O que você vai tocar nesta faixa"><span class="dd-value">Guitarra</span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
+      <div class="wave"><canvas class="w-cv"></canvas>${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}
+        <div class="w-info"></div>
         <div class="w-fora w-fora-l"></div><div class="w-fora w-fora-r"></div>
         <div class="w-alca w-ini" role="slider" tabindex="0" aria-label="Começo do corte" aria-valuemin="0" aria-valuemax="100"></div>
         <div class="w-alca w-fim" role="slider" tabindex="0" aria-label="Fim do corte" aria-valuemin="0" aria-valuemax="100"></div>
-        <div class="w-tools"><button class="w-btn b-cut" title="Ajustar onde a faixa começa e termina">✂ Cortar</button><button class="w-btn b-auto" title="Volta pro corte que o programa fez sozinho">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
+        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar (roda do mouse)">−</button><button class="w-btn b-zin" title="Aproximar (roda do mouse)">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Ajustar onde a faixa começa e termina">✂ Cortar</button><button class="w-btn b-auto" title="Volta pro corte que o programa fez sozinho">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
       <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 80 : 70 + (n * 7) % 20)}"></div></div>
       <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
       <div class="t-actions">
@@ -1086,16 +1149,29 @@
     makeKnob(knob);
     if (demo) drawWave(t.querySelector(".wave"), opts.seed, opts.partial || 1, demo === "rec");
     setupCorte(t, id);
+    t._inst = opts.inst !== undefined ? opts.inst : instAtual;
+    t._ddInst = makeDropdown(t.querySelector(".t-inst"), {
+      label: () => INSTRUMENTOS[t._inst] || INSTRUMENTOS[0],
+      options: () => INSTRUMENTOS.map((nome, i) => ({ value: i, title: nome, selected: i === t._inst })),
+      onPick: o => { t._inst = o.value; lastTouched = id; cmd("faixa.instrumento", { id, v: o.value }); }
+    });
     renumber();
     return t;
   }
-  // ----- corte: alças amarelas no começo e no fim da faixa -----
+  // ----- corte: alças amarelas no começo e no fim da faixa, com zoom -----
   function setupCorte(t, id) {
     const w = t.querySelector(".wave");
     t._corte = { ini: 0, fim: 1, total: 0, arrastando: null };
-    t.querySelector(".b-cut").addEventListener("click", () => { t.classList.add("cortando"); renderOnda(t); t.querySelector(".w-ini").focus(); });
+    t._vista = { a: 0, b: 1 };
+    t._det = null;
+    t.querySelector(".b-cut").addEventListener("click", () => {
+      t.classList.add("cortando"); vistaInicial(t); renderOnda(t); pedirDet(t); t.querySelector(".w-ini").focus();
+    });
     t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); renderOnda(t); });
     t.querySelector(".b-auto").addEventListener("click", () => cmd("faixa.corteAuto", { id }));
+    t.querySelector(".b-zin").addEventListener("click", () => zoom(t, 0.5, 0.5));
+    t.querySelector(".b-zout").addEventListener("click", () => zoom(t, 2, 0.5));
+    t.querySelector(".b-ztudo").addEventListener("click", () => setVista(t, 0, 1));
     let ultimoEnvio = 0;
     const enviar = final => {
       const agora = performance.now();
@@ -1112,34 +1188,115 @@
       h.addEventListener("pointerdown", e => { e.preventDefault(); h.focus(); h.setPointerCapture(e.pointerId); t._corte.arrastando = qual; });
       h.addEventListener("pointermove", e => {
         if (t._corte.arrastando !== qual) return;
-        const r = w.getBoundingClientRect();
-        mover(qual, (e.clientX - r.left) / r.width); enviar(false);
+        const r = w.getBoundingClientRect(), v = t._vista;
+        mover(qual, v.a + (e.clientX - r.left) / r.width * (v.b - v.a)); enviar(false);
       });
       const soltar = () => { if (t._corte.arrastando !== qual) return; t._corte.arrastando = null; enviar(true); };
       h.addEventListener("pointerup", soltar); h.addEventListener("pointercancel", soltar);
       h.addEventListener("keydown", e => {
         if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
         e.preventDefault(); e.stopPropagation();
-        const passo = e.shiftKey ? 0.05 : 0.005;
+        const passo = (t._vista.b - t._vista.a) * (e.shiftKey ? 0.05 : 0.004);
         mover(qual, t._corte[qual] + (e.key === "ArrowLeft" ? -passo : passo)); enviar(true);
       });
     });
+    // roda do mouse: aproxima onde está o mouse; Shift + roda: anda pros lados
+    w.addEventListener("wheel", e => {
+      if (!t.classList.contains("cortando")) return;
+      e.preventDefault();
+      const r = w.getBoundingClientRect(), v = t._vista;
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        const d = ((e.deltaX || e.deltaY) > 0 ? 0.12 : -0.12) * (v.b - v.a);
+        setVista(t, v.a + d, v.b + d);
+      } else zoom(t, e.deltaY < 0 ? 0.75 : 1.33, (e.clientX - r.left) / r.width);
+    }, { passive: false });
+    // arrastar o fundo: anda pela gravação
+    w.addEventListener("pointerdown", e => {
+      if (!t.classList.contains("cortando") || e.target.closest(".w-alca, .w-tools")) return;
+      e.preventDefault(); w.setPointerCapture(e.pointerId); w.classList.add("andando");
+      const r = w.getBoundingClientRect(), x0 = e.clientX, v0 = { ...t._vista };
+      const mv = ev => { const d = (x0 - ev.clientX) / r.width * (v0.b - v0.a); setVista(t, v0.a + d, v0.b + d); };
+      const up = () => { w.removeEventListener("pointermove", mv); w.classList.remove("andando"); };
+      w.addEventListener("pointermove", mv);
+      w.addEventListener("pointerup", up, { once: true }); w.addEventListener("pointercancel", up, { once: true });
+    });
+  }
+  // o pedaço da gravação que aparece na tela (0 a 1 = gravação inteira)
+  function limitaVista(t, a, b) {
+    const tot = t._corte.total || 1, span = Math.max(Math.min(1, 0.04 / tot), Math.min(1, b - a));
+    a = Math.max(0, Math.min(1 - span, a));
+    return { a, b: a + span };
+  }
+  function setVista(t, a, b) { t._vista = limitaVista(t, a, b); posCorte(t); desenharCorte(t); pedirDet(t); }
+  function zoom(t, f, x) {
+    const v = t._vista, c = v.a + x * (v.b - v.a), span = (v.b - v.a) * f;
+    setVista(t, c - x * span, c - x * span + span);
+  }
+  function vistaInicial(t) {
+    const c = t._corte, m = Math.max((c.fim - c.ini) * 0.12, 0.25 / (c.total || 1));
+    t._vista = limitaVista(t, c.ini - m, c.fim + m);
+  }
+  function pedirDet(t) {
+    clearTimeout(t._detTimer);
+    t._detTimer = setTimeout(() => { const v = t._vista; cmd("faixa.detalhe", { id: +t.dataset.id, de: v.a, ate: v.b }); }, 40);
   }
   function posCorte(t) {
     const c = t._corte; if (!c) return;
-    t.querySelector(".w-fora-l").style.width = (c.ini * 100) + "%";
-    t.querySelector(".w-fora-r").style.width = ((1 - c.fim) * 100) + "%";
-    const seg = v => (v * c.total).toFixed(1).replace(".", ",") + " s";
-    [["w-ini", c.ini], ["w-fim", c.fim]].forEach(([cl, v]) => {
-      const h = t.querySelector("." + cl);
-      h.style.left = (v * 100) + "%"; h.setAttribute("aria-valuenow", Math.round(v * 100)); h.setAttribute("aria-valuetext", seg(v));
+    const v = t.classList.contains("cortando") ? t._vista : { a: 0, b: 1 }, span = v.b - v.a;
+    const px = f => (f - v.a) / span, lim = x => Math.max(0, Math.min(1, x));
+    t.querySelector(".w-fora-l").style.width = (lim(px(c.ini)) * 100) + "%";
+    t.querySelector(".w-fora-r").style.width = (lim(1 - px(c.fim)) * 100) + "%";
+    const seg = f => (f * c.total).toFixed(2).replace(".", ",") + " s";
+    [["w-ini", c.ini], ["w-fim", c.fim]].forEach(([cl, f]) => {
+      const h = t.querySelector("." + cl), x = px(f);
+      h.style.left = (x * 100) + "%"; h.style.visibility = x < -0.001 || x > 1.001 ? "hidden" : "";
+      h.setAttribute("aria-valuenow", Math.round(f * 100)); h.setAttribute("aria-valuetext", seg(f));
     });
+    const info = t.querySelector(".w-info");
+    if (info && c.total) info.textContent = `Começo ${seg(c.ini)}  ·  Fim ${seg(c.fim)}  ·  Fica ${seg(c.fim - c.ini)}`;
+  }
+  // onda grande do corte, desenhada no canvas (com régua de tempo)
+  function desenharCorte(t) {
+    if (!t.classList.contains("cortando")) return;
+    const cv = t.querySelector(".w-cv"), o = t._onda; if (!cv || !o) return;
+    const dpr = window.devicePixelRatio || 1, W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext("2d"); g.clearRect(0, 0, W, H);
+    const v = t._vista, span = v.b - v.a, tot = t._corte.total || 0;
+    const base = o.inteiro || o.picos || [], top = Math.max(0.05, ...base);
+    const d = t._det, cobre = d && d.de <= v.a + span * 0.02 && d.ate >= v.b - span * 0.02;
+    const fonte = cobre ? d : { de: 0, ate: 1, picos: base };
+    // régua: risquinhos de tempo
+    if (tot > 0) {
+      const passos = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60];
+      const vis = span * tot, passo = passos.find(p => vis / p <= 9) || 60, casas = passo < 0.1 ? 2 : passo < 1 ? 1 : 0;
+      g.font = `${10 * dpr}px Arial, sans-serif`; g.lineWidth = 1;
+      for (let s0 = Math.ceil(v.a * tot / passo) * passo; s0 <= v.b * tot + 1e-9; s0 += passo) {
+        const x = Math.round((s0 / tot - v.a) / span * W) + 0.5;
+        g.strokeStyle = "rgba(255,255,255,.07)"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+        g.fillStyle = "rgba(255,255,255,.4)"; g.fillText(s0.toFixed(casas).replace(".", ",") + " s", x + 4 * dpr, H - 6 * dpr);
+      }
+    }
+    // onda: uma barrinha a cada 3 px
+    const n = fonte.picos.length, fspan = fonte.ate - fonte.de, mid = H / 2, alt = H / 2 - 20 * dpr;
+    const passoX = Math.max(2, Math.round(3 * dpr)), larg = Math.max(1, passoX - Math.max(1, Math.round(dpr)));
+    g.fillStyle = "#c7a2ff";
+    for (let x = 0; x < W; x += passoX) {
+      const f0 = v.a + x / W * span, f1 = v.a + (x + passoX) / W * span;
+      let i0 = Math.floor((f0 - fonte.de) / fspan * n), i1 = Math.ceil((f1 - fonte.de) / fspan * n);
+      i0 = Math.max(0, i0); i1 = Math.min(n, Math.max(i0 + 1, i1));
+      let m = 0; for (let i = i0; i < i1; i++) m = Math.max(m, fonte.picos[i] || 0);
+      if (m <= 0.002) continue;
+      const h = Math.max(1, Math.min(1, m / top) * alt);
+      g.fillRect(x, mid - h, larg, h * 2);
+    }
   }
   function renderOnda(t) {
     const o = t._onda; if (!o) return;
-    drawPeaks(t, t.classList.contains("cortando") && o.inteiro ? o.inteiro : o.picos);
-    posCorte(t);
+    drawPeaks(t, o.picos);
+    posCorte(t); desenharCorte(t);
   }
+  window.addEventListener("resize", () => document.querySelectorAll(".track.cortando").forEach(desenharCorte));
   function rand(seed) { return () => (seed = (seed * 9301 + 49297) % 233280) / 233280; }
   function drawWave(w, seed, part, red) {
     const r = rand(seed), n = 140;
@@ -1248,23 +1405,36 @@
   }));
 
   // ----- grupos de escolha (segmentos e chips) -----
+  const enviarGrupoVoz = g => {
+    const i = Math.max(0, [...g.querySelectorAll(".chip")].findIndex(x => x.classList.contains("on")));
+    cmd("param", { id: g.dataset.s, v: i });
+    const led = g.closest(".v-block") && g.closest(".v-block").querySelector(".v-block-title .led");
+    if (led) led.classList.toggle("lit", i > 0);
+  };
   document.querySelectorAll(".seg, [data-group]").forEach(g => {
     g.querySelectorAll("button, .chip:not(.ghost)").forEach(b => b.addEventListener("click", () => {
       g.querySelectorAll("button, .chip").forEach(x => { x.classList.remove("on"); const l = x.querySelector(".led"); if (l) l.classList.remove("lit"); });
       b.classList.add("on"); const l = b.querySelector(".led"); if (l) l.classList.add("lit");
+      if (g.dataset.s && g.dataset.s.startsWith("voz.")) enviarGrupoVoz(g);
     }));
+    if (g.dataset.s && g.dataset.s.startsWith("voz.")) enviarGrupoVoz(g);
   });
 
-  // ----- guitarra / baixo -----
-  const amp = document.getElementById("amp"), seg = document.getElementById("modeSeg");
-  seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    const bass = b.dataset.mode === "bass";
-    amp.classList.toggle("bass", bass); seg.classList.toggle("bass", bass);
+  // voz: mudo e ouvir no fone
+  const mudoFs = document.getElementById("vozMudoFs"), ouvirFs = document.getElementById("vozOuvirFs");
+  mudoFs.addEventListener("click", () => { const on = mudoFs.classList.toggle("ligado"); cmd("param", { id: "voz.mudo", v: on ? 1 : 0 }); });
+  ouvirFs.addEventListener("click", () => { const on = ouvirFs.classList.toggle("ligado"); cmd("param", { id: "voz.fone", v: on ? 1 : 0 }); });
+  cmd("param", { id: "voz.mudo", v: 0 }); cmd("param", { id: "voz.fone", v: 0 });
+
+  // ----- guitarra / baixo: segue o instrumento da faixa -----
+  const amp = document.getElementById("amp");
+  function mostrarInstrumento(i) {
+    const bass = i === 1;
+    amp.classList.toggle("bass", bass);
     document.getElementById("ampTitle").textContent = bass ? "Amp Baixo" : "Amp Guitarra";
     document.getElementById("ampSub").textContent = bass ? "Guitarra uma oitava abaixo" : "Valvulado · limpo";
     document.getElementById("cabBadge").textContent = bass ? "Caixa 2x10 de baixo" : "Caixa 2x12";
-    cmd("param", { id: "modo.baixo", v: bass ? 1 : 0 });
-  }));
+  }
   cmd("param", { id: "amp.canal", v: 0 });   // amp é só amp: sempre limpo
   const ampHead = document.querySelector(".amp-head");
   document.getElementById("ampPower").addEventListener("click", () => {
@@ -1342,6 +1512,7 @@
     else if (acao === "virada") fill();
     else if (acao === "tap") tap();
     else if (acao === "telaCheia") cmd("telaCheia");
+    else if (acao === "mudoVoz") document.getElementById("vozMudoFs").click();
   }
 
   // ----- janela do menu -----
@@ -1465,7 +1636,6 @@
     document.querySelectorAll(".pedals .pedal[data-p]").forEach(p => st.pedais[p.dataset.p] = p.classList.contains("on"));
     st.pedais["amp.on"] = ampHead2.classList.contains("on");
     st.pedais["voz.on"] = voiceEl.classList.contains("on");
-    st.grupos.instrumento = idxOn("#modeSeg button");
     document.querySelectorAll("[data-group][data-s]").forEach(g => st.grupos[g.dataset.s] = idxOn(`[data-s="${g.dataset.s}"] .chip`));
     return st;
   }
@@ -1484,7 +1654,6 @@
       if (p && fsEl && p.classList.contains("on") !== !!on) fsEl.click();
     });
     const g = st.grupos || {};
-    if (g.instrumento !== undefined) clickIndex("#modeSeg button", g.instrumento);
     if (g.bateriaModo !== undefined) clickIndex("#drMode button", g.bateriaModo);
     if (g.bateriaEstilo !== undefined) clickIndex("#drStyles .chip", g.bateriaEstilo);
     Object.entries(g).forEach(([key, i]) => { if (key.startsWith("voz.")) clickIndex(`[data-s="${key}"] .chip`, i); });
@@ -1603,6 +1772,7 @@
     let lastStepShown = -1;
     JB.addEventListener("transporte", d => {
       tocandoAlgo = d.tocando; bateriaLigada = d.bateria;
+      if (d.instrumento !== undefined && d.instrumento !== instAtual) { instAtual = d.instrumento; mostrarInstrumento(instAtual); }
       if (Math.round(d.bpm) !== curBpm) showBpm(Math.round(d.bpm));
       stopTxt.textContent = d.tocando ? "Parar tudo" : "Tocar faixas";
       drLed.classList.toggle("on", d.bateria);
@@ -1617,6 +1787,7 @@
       d.faixas.forEach(f => {
         estados[f.id] = f.estado;
         const t = trackById(f.id); if (!t) return;
+        if (f.instrumento !== undefined && f.instrumento !== t._inst) { t._inst = f.instrumento; t._ddInst.refresh(); }
         if (t.dataset.estado !== f.estado) {
           t.dataset.estado = f.estado;
           const rec = f.estado === "gravando" || f.estado === "contagem";
@@ -1630,8 +1801,9 @@
           : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(f.dur) : labels[f.estado];
         const ph = t.querySelector(".playhead");
         if (ph) {
-          const c = t._corte, x = t.classList.contains("cortando") && c ? c.ini + f.pos * (c.fim - c.ini) : f.pos;
-          ph.style.display = f.estado === "tocando" || f.estado === "parada" ? "" : "none"; ph.style.left = (x * 100) + "%";
+          const c = t._corte, v = t._vista, cortando = t.classList.contains("cortando") && c && v;
+          const x = cortando ? (c.ini + f.pos * (c.fim - c.ini) - v.a) / (v.b - v.a) : f.pos;
+          ph.style.display = (f.estado === "tocando" || f.estado === "parada") && x >= 0 && x <= 1 ? "" : "none"; ph.style.left = (x * 100) + "%";
         }
       });
       const lt = d.faixas.find(f => f.id === lastTouched && trackById(f.id)) || d.faixas.find(f => (f.estado === "gravando" || f.estado === "tocando") && trackById(f.id));
@@ -1643,8 +1815,13 @@
     JB.addEventListener("ondas", list => list.forEach(f => {
       const t = trackById(f.id); if (!t) return;
       t._onda = f;
-      if (f.inteiro && t._corte && !t._corte.arrastando) Object.assign(t._corte, { ini: f.ini, fim: f.fim, total: f.total });
-      if (!f.inteiro) t.classList.remove("cortando");
+      if (f.detalhe) t._det = f.detalhe;
+      if (f.inteiro && t._corte && !t._corte.arrastando) {
+        const novo = Math.abs((t._corte.total || 0) - f.total) > 0.0005;
+        Object.assign(t._corte, { ini: f.ini, fim: f.fim, total: f.total });
+        if (novo) { t._det = null; if (t.classList.contains("cortando")) { vistaInicial(t); pedirDet(t); } }
+      }
+      if (!f.inteiro) { t.classList.remove("cortando"); t._det = null; }
       renderOnda(t);
     }));
     JB.addEventListener("aviso", msg => showToast(msg));
@@ -1663,7 +1840,7 @@
     JB.addEventListener("loopSalvo", d => { loopAtual = d.nome; loopName.value = ""; showToast(`Loop "${d.nome}" salvo`); });
     JB.addEventListener("loopAberto", d => {
       tracksEl.innerHTML = ""; estados = {}; lastTouched = null;
-      (d.faixas || []).forEach((f, i) => addTrack(i + 1, { id: f.id, nome: f.nome, vol: f.vol, mudo: f.mudo }));
+      (d.faixas || []).forEach((f, i) => addTrack(i + 1, { id: f.id, nome: f.nome, vol: f.vol, mudo: f.mudo, inst: f.instrumento }));
       if (d.extra && d.extra.bateria) applyState(d.extra.bateria);
       loopAtual = d.nome; closeModal();
       showToast(`Loop "${d.nome}" aberto. Aperte Play nas faixas ou "Tocar faixas".`);

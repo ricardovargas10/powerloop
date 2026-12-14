@@ -3,6 +3,8 @@
 #include <JuceHeader.h>
 #include "Efeitos.h"
 #include "Groove.h"
+#include "Ponte.h"
+#include "Voz.h"
 
 // Motor de áudio. Fase 1: a guitarra entra, passa direto e sai no fone,
 // com medidor de nível, o atraso real e a escolha de entradas/saídas pela tela.
@@ -21,12 +23,19 @@ public:
     float takeOutputPeak()                   { return outputPeak.exchange (0.0f); }
 
     // botões dos pedais e do amp (id como "dist.drive", valor do botão 0..100 ou liga/desliga 0/1)
-    void setParam (const juce::String& id, float value) { chain.setParam (GuitarChain::paramIndex (id), value); }
+    void setParam (const juce::String& id, float value)
+    {
+        if (id == "voz.fone") { ouvirVoz.store (value > 0.5f); return; }
+        if (id.startsWith ("voz.")) { voz.setParam (VozChain::paramIndex (id), value); return; }
+        chain.setParam (GuitarChain::paramIndex (id), value);
+    }
+    float takeMicPeak()                      { return micPeak.exchange (0.0f); }
 
     // Escolhas feitas na tela. "auto" = automático, "" = nenhuma, ou o nome do aparelho.
     void chooseGuitarInput (const juce::String& choice);
     void chooseVoiceInput (const juce::String& choice);
-    void chooseOutput (const juce::String& name);
+    void chooseOutput (const juce::String& name);        // "windows" = igual ao Windows
+    void chooseCallOutput (const juce::String& name);    // "" = desligada
     void chooseDeviceType (const juce::String& typeName);
     void chooseBufferSize (int samples);
 
@@ -56,7 +65,42 @@ public:
     void audioDeviceStopped() override {}
 
 private:
+    // aparelhos a mais: o microfone (só entrada) e a saída da chamada (só saída)
+    struct MicCallback : juce::AudioIODeviceCallback
+    {
+        AudioEngine& e;
+        explicit MicCallback (AudioEngine& en) : e (en) {}
+        void audioDeviceIOCallbackWithContext (const float* const* in, int numIn, float* const* out, int numOut, int n,
+                                               const juce::AudioIODeviceCallbackContext&) override
+        {
+            for (int c = 0; c < numOut; ++c) if (out[c] != nullptr) juce::FloatVectorOperations::clear (out[c], n);
+            if (numIn > 0 && in[0] != nullptr)
+                e.ponteMic.escrever (in[0], numIn > 1 ? in[1] : nullptr, n);
+        }
+        void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
+        void audioDeviceStopped() override {}
+    };
+
+    struct ChamadaCallback : juce::AudioIODeviceCallback
+    {
+        AudioEngine& e;
+        explicit ChamadaCallback (AudioEngine& en) : e (en) {}
+        void audioDeviceIOCallbackWithContext (const float* const*, int, float* const* out, int numOut, int n,
+                                               const juce::AudioIODeviceCallbackContext&) override
+        {
+            if (numOut == 0 || out[0] == nullptr) return;
+            e.ponteChamada.ler (out[0], numOut > 1 ? out[1] : nullptr, n);
+            for (int c = 2; c < numOut; ++c) if (out[c] != nullptr) juce::FloatVectorOperations::clear (out[c], n);
+        }
+        void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
+        void audioDeviceStopped() override {}
+    };
+
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    void applyOutputChoice();
+    void abrirExtras();
+    void fecharExtras();
+    juce::AudioIODeviceType* tipoCompartilhado();
     void chooseDefaults();
     void applyGuitarChoice();
     void pickSmallBuffer();
@@ -68,8 +112,23 @@ private:
     std::unique_ptr<juce::PropertiesFile> props;
     std::atomic<float> master { 0.6f }, guitarPeak { 0.0f }, outputPeak { 0.0f };
 
+    // microfone e chamada
+    Ponte ponteMic, ponteChamada;
+    MicCallback micCb { *this };
+    ChamadaCallback chamadaCb { *this };
+    std::unique_ptr<juce::AudioIODevice> micDevice, chamadaDevice;
+    juce::String micAberto, chamadaAberta;
+    double extrasRate = 0;
+    std::atomic<bool> chamadaLigada { false }, ouvirVoz { false };
+    std::atomic<float> micPeak { 0.0f };
+
     // usados só na thread de áudio
     GuitarChain chain;
+    VozChain voz;
+    ViolaoChain violao;
+    std::vector<float> micRawL, micRawR, micMono, micL, micR, callL, callR;
+    float micEnv[2] {};
+    int instVisto = -1;
     float gain = 0.0f;
     float chanEnv[2] {};
     int chosenChannel = 0;

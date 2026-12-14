@@ -45,13 +45,20 @@ void AudioEngine::start (const juce::File& settingsFolder)
     if (saved == nullptr)
         chooseDefaults();
 
+    // a saída segue o Windows (fone ou caixa), a não ser que você escolha outra
+    if (! props->containsKey ("saida"))
+        props->setValue ("saida", "windows");
+
     applyGuitarChoice();
+    applyOutputChoice();
     deviceManager.addChangeListener (this);
     deviceManager.addAudioCallback (this);
+    abrirExtras();
 }
 
 void AudioEngine::stop()
 {
+    fecharExtras();
     deviceManager.removeAudioCallback (this);
     deviceManager.removeChangeListener (this);
     deviceManager.closeAudioDevice();
@@ -156,23 +163,140 @@ void AudioEngine::chooseGuitarInput (const juce::String& choice)
 
 void AudioEngine::chooseVoiceInput (const juce::String& choice)
 {
-    // A voz passa pelo app na fase 4: por enquanto a escolha só fica guardada.
     props->setValue ("voz", choice);
     props->saveIfNeeded();
+    abrirExtras();
 
     if (onDevicesChanged) onDevicesChanged();
 }
 
+// "windows" = a saída que está ativa no Windows (troca sozinha quando você troca lá)
+void AudioEngine::applyOutputChoice()
+{
+    auto* type = deviceManager.getCurrentDeviceTypeObject();
+    if (type == nullptr) return;
+
+    const auto names = type->getDeviceNames (false);   // a primeira é a padrão do Windows
+    if (names.isEmpty()) return;
+
+    const auto choice = props->getValue ("saida", "windows");
+    const auto wanted = choice != "windows" && names.contains (choice) ? choice : names[0];
+
+    auto setup = deviceManager.getAudioDeviceSetup();
+    if (setup.outputDeviceName != wanted)
+    {
+        setup.outputDeviceName = wanted;
+        setup.useDefaultOutputChannels = true;
+        deviceManager.setAudioDeviceSetup (setup, true);
+        pickSmallBuffer();
+    }
+}
+
 void AudioEngine::chooseOutput (const juce::String& name)
 {
-    auto setup = deviceManager.getAudioDeviceSetup();
-    setup.outputDeviceName = name;
-    setup.useDefaultOutputChannels = true;
-    deviceManager.setAudioDeviceSetup (setup, true);
-    pickSmallBuffer();
+    props->setValue ("saida", name.isEmpty() ? juce::String ("windows") : name);
+    props->saveIfNeeded();
+    applyOutputChoice();
     saveSettings();
 
     if (onDevicesChanged) onDevicesChanged();
+}
+
+void AudioEngine::chooseCallOutput (const juce::String& name)
+{
+    props->setValue ("chamada", name);
+    props->saveIfNeeded();
+    abrirExtras();
+
+    if (onDevicesChanged) onDevicesChanged();
+}
+
+juce::AudioIODeviceType* AudioEngine::tipoCompartilhado()
+{
+    for (auto* t : deviceManager.getAvailableDeviceTypes())
+        if (t->getTypeName() == "Windows Audio")
+        {
+            static bool scanned = false;
+            if (! scanned) { t->scanForDevices(); scanned = true; }
+            return t;
+        }
+    return nullptr;
+}
+
+void AudioEngine::fecharExtras()
+{
+    chamadaLigada = false;
+    if (micDevice != nullptr)     { micDevice->stop(); micDevice->close(); micDevice.reset(); }
+    if (chamadaDevice != nullptr) { chamadaDevice->stop(); chamadaDevice->close(); chamadaDevice.reset(); }
+    micAberto.clear(); chamadaAberta.clear();
+}
+
+// Abre (ou troca) o microfone e a saída da chamada, no mesmo ritmo da placa principal.
+void AudioEngine::abrirExtras()
+{
+    auto* tipo = tipoCompartilhado();
+    auto* main = deviceManager.getCurrentAudioDevice();
+    if (tipo == nullptr || main == nullptr) { fecharExtras(); return; }
+
+    const double rate = main->getCurrentSampleRate();
+    const int mainBuf = main->getCurrentBufferSizeSamples();
+    const bool mudouRitmo = std::abs (rate - extrasRate) > 1.0;
+    extrasRate = rate;
+
+    // microfone
+    juce::String micQuer;
+    const auto vc = props->getValue ("voz", "auto");
+    if (vc == "auto") micQuer = findVoiceInput();
+    else if (vc.isNotEmpty() && tipo->getDeviceNames (true).contains (vc)) micQuer = vc;
+
+    if (micQuer != micAberto || mudouRitmo || (micDevice != nullptr && ! micDevice->isPlaying()))
+    {
+        if (micDevice != nullptr) { micDevice->stop(); micDevice->close(); micDevice.reset(); }
+        micAberto.clear();
+
+        if (micQuer.isNotEmpty())
+            if (std::unique_ptr<juce::AudioIODevice> d { tipo->createDevice ({}, micQuer) })
+            {
+                juce::BigInteger ins;
+                ins.setRange (0, juce::jlimit (1, 2, d->getInputChannelNames().size()), true);
+                if (d->open (ins, {}, rate, 0).isEmpty())
+                {
+                    ponteMic.reiniciar (d->getCurrentBufferSizeSamples() + mainBuf, rate);
+                    // a voz gravada no loop chega mais tarde que a guitarra: compensa
+                    groove.setMicLatency (d->getInputLatencyInSamples() + ponteMic.atraso() + main->getOutputLatencyInSamples());
+                    d->start (&micCb);
+                    micDevice = std::move (d);
+                    micAberto = micQuer;
+                }
+            }
+    }
+
+    // saída da chamada (Discord, OBS...)
+    juce::String chamadaQuer = props->getValue ("chamada", "");
+    if (chamadaQuer.isNotEmpty() && ! tipo->getDeviceNames (false).contains (chamadaQuer))
+        chamadaQuer.clear();
+
+    if (chamadaQuer != chamadaAberta || mudouRitmo || (chamadaDevice != nullptr && ! chamadaDevice->isPlaying()))
+    {
+        chamadaLigada = false;
+        if (chamadaDevice != nullptr) { chamadaDevice->stop(); chamadaDevice->close(); chamadaDevice.reset(); }
+        chamadaAberta.clear();
+
+        if (chamadaQuer.isNotEmpty())
+            if (std::unique_ptr<juce::AudioIODevice> d { tipo->createDevice (chamadaQuer, {}) })
+            {
+                juce::BigInteger outs;
+                outs.setRange (0, juce::jlimit (1, 2, d->getOutputChannelNames().size()), true);
+                if (d->open ({}, outs, rate, 0).isEmpty())
+                {
+                    ponteChamada.reiniciar (d->getCurrentBufferSizeSamples() + mainBuf, rate);
+                    d->start (&chamadaCb);
+                    chamadaDevice = std::move (d);
+                    chamadaAberta = chamadaQuer;
+                    chamadaLigada = true;
+                }
+            }
+    }
 }
 
 void AudioEngine::chooseDeviceType (const juce::String& typeName)
@@ -228,6 +352,8 @@ void AudioEngine::changeListenerCallback (juce::ChangeBroadcaster*)
             return;
 
         applyGuitarChoice();
+        applyOutputChoice();
+        abrirExtras();
         saveSettings();
 
         if (onDevicesChanged) onDevicesChanged();
@@ -271,6 +397,11 @@ juce::var AudioEngine::describeDevices()
     o->setProperty ("guitarraDetectada", findGuitarInput());
     o->setProperty ("vozEscolha", props->getValue ("voz", "auto"));
     o->setProperty ("vozDetectada", findVoiceInput());
+    o->setProperty ("vozAberta", micAberto);
+    o->setProperty ("saidaEscolha", props->getValue ("saida", "windows"));
+    o->setProperty ("saidaWindows", outputs.isEmpty() ? juce::String() : outputs[0]);
+    o->setProperty ("chamadaEscolha", props->getValue ("chamada", ""));
+    o->setProperty ("chamadaAberta", chamadaAberta);
     o->setProperty ("buffers", buffers);
     o->setProperty ("buffer", buffer);
     o->setProperty ("taxa", rate);
@@ -304,8 +435,16 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
     gain = 0.0f;   // entra do silêncio, sem estalo
     chanEnv[0] = chanEnv[1] = 0.0f;
-    chain.prepare (device->getCurrentSampleRate(), juce::jmax (device->getCurrentBufferSizeSamples(), 1024));
-    groove.prepare (device->getCurrentSampleRate(), device->getInputLatencyInSamples() + device->getOutputLatencyInSamples());
+    const double fs = device->getCurrentSampleRate();
+    const int maxBlock = juce::jmax (device->getCurrentBufferSizeSamples(), 1024);
+    chain.prepare (fs, maxBlock);
+    voz.prepare (fs, chain.maxBlockSize());
+    violao.prepare (fs);
+    for (auto* v : { &micRawL, &micRawR, &micMono, &micL, &micR, &callL, &callR })
+        v->assign ((size_t) chain.maxBlockSize(), 0.0f);
+    micEnv[0] = micEnv[1] = 0.0f;
+    instVisto = -1;
+    groove.prepare (fs, device->getInputLatencyInSamples() + device->getOutputLatencyInSamples());
 }
 
 void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
@@ -345,27 +484,64 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
     if (outL == nullptr)
         return;
 
-    // pedais + amp, em pedaços do tamanho que a corrente aguenta
+    // instrumento da faixa que vai gravar: baixo liga a oitava abaixo; violão troca o tratamento do microfone
+    const int inst = groove.instrumentoAtual();
+    if (inst != instVisto)
+    {
+        chain.setParam (GuitarChain::modoBaixo, inst == 1 ? 1.0f : 0.0f);
+        instVisto = inst;
+    }
+
+    const bool fone = ouvirVoz.load(), chamada = chamadaLigada.load();
+    const float target = master.load() * master.load();
+    float outPeak = 0.0f, mPeak = 0.0f;
+
+    // pedais + amp, microfone, loop e bateria, em pedaços do tamanho que a corrente aguenta
     for (int start = 0; start < numSamples; )
     {
         const int n = juce::jmin (numSamples - start, chain.maxBlockSize());
+        float* l = outL + start;
         float* r = outR != nullptr ? outR + start : outL + start;
-        chain.process (in != nullptr ? in + start : nullptr, outL + start, r, n);
-        groove.process (outL + start, r, n);
+        chain.process (in != nullptr ? in + start : nullptr, l, r, n);
+
+        // microfone: usa o canal que tiver sinal
+        ponteMic.ler (micRawL.data(), micRawR.data(), n);
+        for (int c = 0; c < 2; ++c)
+        {
+            const float* m = c == 0 ? micRawL.data() : micRawR.data();
+            float pk = 0;
+            for (int i = 0; i < n; ++i) pk = juce::jmax (pk, std::abs (m[i]));
+            micEnv[c] = juce::jmax (pk, micEnv[c] * 0.995f);
+            mPeak = juce::jmax (mPeak, pk);
+        }
+        const float wl = micEnv[1] > micEnv[0] * 4.0f ? 0.0f : micEnv[0] > micEnv[1] * 4.0f ? 1.0f : 0.5f;
+        for (int i = 0; i < n; ++i) micMono[(size_t) i] = micRawL[(size_t) i] * wl + micRawR[(size_t) i] * (1.0f - wl);
+
+        if (inst == 2) violao.process (micMono.data(), micL.data(), micR.data(), n);
+        else           voz.process (micMono.data(), micL.data(), micR.data(), n);
+
+        groove.process (l, r, micL.data(), micR.data(), n);
+
+        for (int i = 0; i < n; ++i)
+        {
+            const float ml = micL[(size_t) i], mr = micR[(size_t) i];
+            // chamada: tudo, com a voz sempre junto
+            callL[(size_t) i] = std::tanh ((l[i] + ml) * 0.9f);
+            callR[(size_t) i] = std::tanh (((outR != nullptr ? r[i] : l[i]) + mr) * 0.9f);
+            if (fone) { l[i] += ml; if (outR != nullptr) r[i] += mr; }
+
+            gain += (target - gain) * 0.002f;
+            l[i] = std::tanh (l[i] * gain);   // limitador suave: protege o ouvido
+            if (outR != nullptr) r[i] = std::tanh (r[i] * gain);
+            outPeak = juce::jmax (outPeak, std::abs (l[i]));
+        }
+
+        if (chamada) ponteChamada.escrever (callL.data(), callR.data(), n);
         start += n;
     }
 
-    const float target = master.load() * master.load();
-
-    float outPeak = 0.0f;
-
-    for (int i = 0; i < numSamples; ++i)
-    {
-        gain += (target - gain) * 0.002f;
-        outL[i] = std::tanh (outL[i] * gain);   // limitador suave: protege o ouvido
-        if (outR != nullptr) outR[i] = std::tanh (outR[i] * gain);
-        outPeak = juce::jmax (outPeak, std::abs (outL[i]));
-    }
+    if (mPeak > micPeak.load())
+        micPeak.store (mPeak);
 
     if (outPeak > outputPeak.load())
         outputPeak.store (outPeak);
