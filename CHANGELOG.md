@@ -13,6 +13,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.5] - 2026-12-14
+
+### Alterado
+- **Textos do app revisados**: descrições, dicas, avisos e mensagens passam a seguir um tom profissional e consistente, com termos padronizados (por exemplo, latência, pré-definição e modificador de voz).
+- Mensagens de erro de loops agora indicam claramente a ação que não pôde ser concluída.
+
 ## [0.2.4] - 2026-12-14
 
 ### Alterado
@@ -91,7 +97,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.4...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/ricardovargas10/powerloop/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/ricardovargas10/powerloop/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/ricardovargas10/powerloop/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.1...v0.2.2

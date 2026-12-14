@@ -468,7 +468,7 @@
       <div class="menu-panel" id="menuPanel" role="menu" hidden>
         <button role="menuitem" data-tab="sons">Pré-definições de som</button>
         <button role="menuitem" data-tab="loops">Loops salvos</button>
-        <button role="menuitem" data-tab="atalhos">Configurações · atalhos do teclado</button>
+        <button role="menuitem" data-tab="atalhos">Configurações e atalhos</button>
         <button role="menuitem" id="menuFull"><span id="menuFullTxt">Tela cheia</span> <span class="key" data-atalho="telaCheia">F11</span></button>
         <div class="menu-ver" id="menuVer"></div>
       </div>
@@ -493,14 +493,14 @@
     <div class="tb-item">
       <div class="tb-label" id="lblInst">Instrumento</div>
       <div class="dd dd-simples" id="ddInst">
-        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblInst" title="O que você está tocando agora, gravando ou não · a faixa nova já vem com ele"><span class="dd-value">Guitarra</span><span class="chev">▾</span></button>
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblInst" title="Instrumento em uso. Vale para o som ao vivo e para as novas faixas."><span class="dd-value">Guitarra</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
     <div class="tb-item">
       <div class="tb-label" id="lblAtraso">Atraso</div>
       <div class="dd" id="ddAtraso">
-        <button class="badge dd-btn" id="atraso" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblAtraso" title="Atraso entre tocar e ouvir · clique pra ajustar"><span class="dd-value">— ms</span><span class="chev">▾</span></button>
+        <button class="badge dd-btn" id="atraso" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblAtraso" title="Latência entre tocar e ouvir. Clique para ajustar."><span class="dd-value">— ms</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
@@ -515,13 +515,13 @@
     <div class="tb-item">
       <div class="tb-label" id="lblChamada">Chamada</div>
       <div class="dd dd-right dd-simples" id="ddChamada">
-        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblChamada" title="Manda tudo, com a sua voz junto, pro Discord ou pra live"><span class="dd-value">Desligada</span><span class="chev">▾</span></button>
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblChamada" title="Envia o som do PowerLoop, com a sua voz, para o Discord ou para a transmissão."><span class="dd-value">Desligada</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
     <div class="tb-item">
       <div class="tb-label">Stream Deck</div>
-      <div class="tb-value off" title="O Stream Deck entra na próxima fase"><span class="dot off"></span>Em breve</div>
+      <div class="tb-value off" title="Integração com o Stream Deck em desenvolvimento."><span class="dot off"></span>Em breve</div>
     </div>
     <div class="tb-item">
       <div class="tb-label">Volume geral</div>
@@ -538,7 +538,7 @@
   </div>
 
   <!-- 1. loop station -->
-  <div class="section-title">Loop station <small>Rec começa e termina a gravação · Play toca e para · o silêncio do começo e do fim sai sozinho · ✂ Cortar ajusta</small></div>
+  <div class="section-title">Loop station <small>Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar.</small></div>
   <section class="board">
 
     <div class="pedal looper on">
@@ -551,10 +551,10 @@
             <div><small>Faixa</small><b id="lcdTrack">—</b></div>
             <div><small>Tempo</small><b id="clock">0:00</b></div>
           </div>
-          <button class="btn" id="btnCount" title="Conta 1, 2, 3, 4 antes de começar a gravar">Contagem 1·2·3·4</button>
-          <button class="btn" id="btnUndo" title="Desfaz a última gravação ou o último Apagar">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
+          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de iniciar a gravação.">Contagem 1·2·3·4</button>
+          <button class="btn" id="btnUndo" title="Desfaz a última gravação ou exclusão.">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
           <button class="btn" id="btnStopAll"><span id="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
-          <button class="btn" id="btnSaveLoop" title="Guarda as faixas pra continuar depois">Salvar loop</button>
+          <button class="btn" id="btnSaveLoop" title="Salva as faixas para continuar depois.">Salvar loop</button>
         </div>
       </div>
       <div class="tracks" id="tracks"></div>
@@ -564,14 +564,14 @@
   </section>
 
   <!-- 2. pedais -->
-  <div class="section-title">Pedais <small>clique no pedal de pisar pra ligar e desligar · arraste os botões pra cima e pra baixo</small></div>
+  <div class="section-title">Pedais <small>Clique no pedal para ligar ou desligar. Arraste os botões para cima ou para baixo para ajustar.</small></div>
   <section class="board">
     <div class="pedals">
       <div class="pedal p-gate on" data-p="gate.on">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Noise Gate</div><div class="p-sub">Tira o chiado</div></div>
+          <div><div class="p-title">Noise Gate</div><div class="p-sub">Reduz ruídos e chiados</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
         </div>
         <div class="knobs c2">
@@ -585,10 +585,10 @@
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Wah Wah</div><div class="p-sub">Abre e fecha o som</div></div>
+          <div><div class="p-title">Wah Wah</div><div class="p-sub">Filtro de timbre variável</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
-        <div class="seg p-seg" data-group data-p="wah.modo" title="Automático: abre com a força da palhetada · Parado: fica na posição escolhida"><button class="on">Automático</button><button>Parado</button></div>
+        <div class="seg p-seg" data-group data-p="wah.modo" title="Automático: responde à intensidade da palhetada. Parado: mantém a posição escolhida."><button class="on">Automático</button><button>Parado</button></div>
         <div class="knobs c3">
           <div class="knob" data-label="Posição" data-value="35" data-p="wah.posicao"></div>
           <div class="knob" data-label="Abertura" data-value="60" data-p="wah.sens"></div>
@@ -601,7 +601,7 @@
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Compressor</div><div class="p-sub">Som limpo mais firme</div></div>
+          <div><div class="p-title">Compressor</div><div class="p-sub">Mais sustentação e uniformidade</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
         <div class="knobs c3">
@@ -616,7 +616,7 @@
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Fuzz</div><div class="p-sub">Distorção grossa</div></div>
+          <div><div class="p-title">Fuzz</div><div class="p-sub">Distorção saturada e encorpada</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
         <div class="knobs c3">
@@ -631,10 +631,10 @@
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Distorção Solo</div><div class="p-sub">Pra riff e solo</div></div>
+          <div><div class="p-title">Distorção Solo</div><div class="p-sub">Para riffs e solos</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
-        <div class="seg p-seg" data-group data-p="solo.modo" title="Solo: realça o meio do som pro solo aparecer mais"><button class="on">Normal</button><button>Solo</button></div>
+        <div class="seg p-seg" data-group data-p="solo.modo" title="Solo: realça as frequências médias para destacar o solo."><button class="on">Normal</button><button>Solo</button></div>
         <div class="knobs c3">
           <div class="knob" data-label="Drive" data-value="55" data-p="solo.drive"></div>
           <div class="knob" data-label="Tom" data-value="55" data-p="solo.tom"></div>
@@ -647,7 +647,7 @@
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Distortion</div><div class="p-sub">Distorção de pedal</div></div>
+          <div><div class="p-title">Distortion</div><div class="p-sub">Distorção clássica de pedal</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
         </div>
         <div class="knobs c3">
@@ -662,7 +662,7 @@
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Delay</div><div class="p-sub">Eco no ritmo da bateria</div></div>
+          <div><div class="p-title">Delay</div><div class="p-sub">Eco sincronizado com o andamento</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
         </div>
         <div class="sync"><span class="led sm lit"></span>Seguindo a bateria · 92</div>
@@ -678,7 +678,7 @@
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
-          <div><div class="p-title">Reverb</div><div class="p-sub">Ambiente e sala</div></div>
+          <div><div class="p-title">Reverb</div><div class="p-sub">Ambiência de sala</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
         </div>
         <div class="knobs c3">
@@ -694,7 +694,7 @@
   <!-- 3. amp + 4. voz -->
   <div class="row2">
     <div>
-      <div class="section-title">Amplificador <small>no modo Baixo, a guitarra desce uma oitava</small></div>
+      <div class="section-title">Amplificador <small>No modo Baixo, a guitarra soa uma oitava abaixo.</small></div>
       <section class="board">
         <div class="amp" id="amp">
           <div class="pedal amp-head on">
@@ -729,7 +729,7 @@
     </div>
 
     <div>
-      <div class="section-title">Voz <small>seu microfone USB passa pelo app</small></div>
+      <div class="section-title">Voz <small>Processamento do microfone USB</small></div>
       <section class="board">
         <div class="pedal voice on" id="voice" data-p="voz.on">
           <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
@@ -762,7 +762,7 @@
             </div>
           </div>
           <div class="v-block">
-            <div class="v-block-title"><span>Zoeira</span></div>
+            <div class="v-block-title"><span>Modificador de voz</span></div>
             <div class="v-row" data-group data-s="voz.zoeira">
               <span class="chip on">Desligado</span><span class="chip">Rádio</span><span class="chip">Megafone</span>
               <span class="chip">Robô</span><span class="chip">Voz grossa</span><span class="chip">Voz fina</span>
@@ -770,8 +770,8 @@
           </div>
           <div class="v-foot">
             <div class="fs-box"><div class="fs" id="voiceFs"><i></i></div><div class="fs-label">Efeitos</div></div>
-            <div class="fs-box"><div class="fs fs-mudo" id="vozMudoFs" title="Corta a sua voz"><i></i></div><div class="fs-label">Mudo <span class="key" data-atalho="mudoVoz">M</span></div></div>
-            <div class="fs-box"><div class="fs fs-ouvir" id="vozOuvirFs" title="Ouvir a sua voz no fone. Deixe desligado se estiver usando caixa de som."><i></i></div><div class="fs-label">Ouvir no fone</div></div>
+            <div class="fs-box"><div class="fs fs-mudo" id="vozMudoFs" title="Silencia o microfone"><i></i></div><div class="fs-label">Mudo <span class="key" data-atalho="mudoVoz">M</span></div></div>
+            <div class="fs-box"><div class="fs fs-ouvir" id="vozOuvirFs" title="Retorno da voz no fone de ouvido. Mantenha desligado ao usar caixas de som."><i></i></div><div class="fs-label">Ouvir no fone</div></div>
           </div>
         </div>
       </section>
@@ -779,11 +779,11 @@
   </div>
 
   <!-- 4. bateria -->
-  <div class="section-title">Bateria <small>Play / Stop liga e desliga · o delay segue o andamento</small></div>
+  <div class="section-title">Bateria <small>Play / Stop inicia e para a bateria. O Delay acompanha o andamento.</small></div>
   <section class="board">
     <div class="pedal drums on">
       <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
-      <div class="p-top"><span>Marcador de tempo</span><span>Sincroniza o delay</span></div>
+      <div class="p-top"><span>Marcador de tempo</span><span>Sincroniza o Delay</span></div>
       <div class="dr-grid">
         <div class="dr-left">
           <div class="dr-head"><div><div class="p-title">Bateria</div><div class="p-sub">Clique ou bateria completa</div></div>
@@ -798,7 +798,7 @@
             <div class="lcd"><div><small>Andamento</small><b id="bpm">92</b></div><div><small>Compasso</small><b>4/4</b></div></div>
             <button class="btn" id="bpmUp" title="Mais rápido">+</button>
           </div>
-          <button class="btn" id="btnTap" style="align-self:flex-start" title="Bata no ritmo pra marcar o andamento">Tap tempo <span class="key" data-atalho="tap">T</span></button>
+          <button class="btn" id="btnTap" style="align-self:flex-start" title="Toque no ritmo para definir o andamento.">Tap tempo <span class="key" data-atalho="tap">T</span></button>
         </div>
         <div>
           <div class="dr-styles" id="drStyles">
@@ -814,7 +814,7 @@
         </div>
         <div class="dr-right">
           <div class="knob sm" id="drVol" data-s="bateria.volume" data-label="Volume" data-value="60"></div>
-          <button class="btn" id="btnFill" title="Faz uma virada no próximo compasso">Virada <span class="key" data-atalho="virada">V</span></button>
+          <button class="btn" id="btnFill" title="Executa uma virada no próximo compasso.">Virada <span class="key" data-atalho="virada">V</span></button>
           <div class="fs-box" style="margin-top:4px"><div class="fs" id="drPlay"><i></i></div><div class="fs-label">Play / Stop <span class="key" data-atalho="bateria">B</span></div></div>
         </div>
       </div>
@@ -836,17 +836,17 @@
     </div>
     <div class="modal-body">
       <div class="tab-page" data-page="sons">
-        <p class="modal-hint">Guarde o som que você montou (pedais, amp, bateria e voz). O som atual também fica guardado sozinho e volta quando você abre o programa. As 4 primeiras da lista ganham atalho.</p>
+        <p class="modal-hint">Salve o som montado (pedais, amplificador, bateria e voz). O som atual é guardado automaticamente e restaurado ao abrir o PowerLoop. As 4 primeiras pré-definições da lista recebem atalho.</p>
         <div class="m-list" id="presetList"></div>
         <div class="m-new"><input id="presetName" placeholder="Nome (ex.: Base da live)" maxlength="60" spellcheck="false"><button class="btn on" id="presetAdd">Salvar som atual</button></div>
       </div>
       <div class="tab-page" data-page="loops">
-        <p class="modal-hint">Guarde as faixas do loop pra continuar depois. Os sons do loop não são salvos sozinhos: só quando você salvar aqui. <span id="loopsPath"></span></p>
+        <p class="modal-hint">Salve as faixas do loop para continuar depois. As gravações do loop só são guardadas quando você as salva aqui. <span id="loopsPath"></span></p>
         <div class="m-list" id="loopList"></div>
         <div class="m-new"><input id="loopName" placeholder="Nome do loop (ex.: Ideia do refrão)" maxlength="60" spellcheck="false"><button class="btn on" id="loopAdd">Salvar loop atual</button></div>
       </div>
       <div class="tab-page" data-page="atalhos">
-        <p class="modal-hint">Clique na tecla de uma ação e aperte a tecla nova. Esc cancela, Delete deixa sem tecla. Se a tecla já estava em outra ação, ela sai de lá.</p>
+        <p class="modal-hint">Clique na tecla de uma ação e pressione a nova tecla. Esc cancela e Delete remove o atalho. Se a tecla já estiver em uso, ela é removida da outra ação.</p>
         <div class="m-keys" id="keyList"></div>
         <div class="m-new"><span></span><button class="btn" id="keysReset">Voltar ao padrão</button></div>
       </div>
@@ -991,7 +991,7 @@
   // Guitarra
   const ddGuitarra = makeDropdown(document.getElementById("ddGuitarra"), {
     label: () => dev.guitarraEscolha === "" ? "Nenhuma"
-      : dev.guitarraEscolha === "auto" ? (dev.guitarraDetectada ? nomeCurto(dev.guitarraDetectada) : "Plugue a guitarra")
+      : dev.guitarraEscolha === "auto" ? (dev.guitarraDetectada ? nomeCurto(dev.guitarraDetectada) : "Conecte a guitarra")
       : nomeCurto(dev.guitarraEscolha),
     options: () => [
       { value: "auto", title: "Automático", selected: dev.guitarraEscolha === "auto" },
@@ -1041,9 +1041,9 @@
 
   // Atraso: modo do áudio e tamanho do buffer
   const modeInfo = {
-    "Windows Audio": ["Normal", "Mais compatível, com mais atraso"],
-    "Windows Audio (Low Latency Mode)": ["Baixa latência", "Os outros sons do PC continuam normais"],
-    "Windows Audio (Exclusive Mode)": ["Exclusivo", "Menor atraso. Os outros sons param nessa saída enquanto o app estiver aberto"],
+    "Windows Audio": ["Normal", "Maior compatibilidade, com mais latência"],
+    "Windows Audio (Low Latency Mode)": ["Baixa latência", "Os demais sons do computador continuam funcionando"],
+    "Windows Audio (Exclusive Mode)": ["Exclusivo", "Menor latência. Os demais sons do computador ficam indisponíveis nesta saída enquanto o PowerLoop estiver aberto"],
     "ASIO": ["ASIO", "Para interface de áudio ou driver ASIO"]
   };
   const ddAtraso = makeDropdown(document.getElementById("ddAtraso"), {
@@ -1055,7 +1055,7 @@
       const only = dev.buffers.length <= 1;
       dev.buffers.forEach((b, i) => out.push({
         value: { buffer: b }, title: (b / dev.taxa * 1000).toFixed(1).replace(".", ",") + " ms",
-        sub: b + " amostras" + (only ? " · único tamanho neste modo" : ""), selected: b === dev.buffer,
+        sub: b + " amostras" + (only ? " · tamanho fixo neste modo" : ""), selected: b === dev.buffer,
         tag: i === 0 && !only ? "Menor atraso" : null, tagClass: "ok"
       }));
       return out;
@@ -1064,7 +1064,7 @@
       if (o.value.modo) { dev.tipo = o.value.modo; cmd("modo", o.value.modo); }
       else { dev.buffer = o.value.buffer; cmd("buffer", o.value.buffer); }
     },
-    footer: () => "Menos buffer, menos atraso. Se o som começar a picotar, escolha um maior."
+    footer: () => "Buffers menores reduzem a latência. Se o som falhar, escolha um tamanho maior."
   });
 
   const refreshMenus = () => [ddGuitarra, ddVoz, ddSaida, ddChamada, ddAtraso].forEach(m => m.refresh());
@@ -1186,7 +1186,7 @@
   const trackById = id => tracksEl.querySelector(`.track[data-id="${id}"]`);
   const fmt = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   const keySpan = acao => `<span class="key" data-atalho="${acao}">${keyLabel(acao)}</span>`;
-  const emptyText = n => n <= 9 && keyLabel("rec" + n) ? `Aperte Rec (${esc(keyLabel("rec" + n))}) pra gravar` : "Aperte Rec pra gravar";
+  const emptyText = n => n <= 9 && keyLabel("rec" + n) ? `Pressione Rec (${esc(keyLabel("rec" + n))}) para gravar` : "Pressione Rec para gravar";
   function addTrack(n, opts = {}) {
     const t = document.createElement("div"), id = opts.id || nextTrackId++;
     if (opts.id && opts.id >= nextTrackId) nextTrackId = opts.id + 1;
@@ -1198,20 +1198,20 @@
       <div class="t-name"><div class="t-num">${n}</div><div>
         <div><input class="t-input" value="${esc(opts.nome || "Faixa " + n)}" spellcheck="false"><span class="t-edit">✎</span></div>
         <div class="t-state"><span class="led sm"></span><span class="t-label">${label}</span></div>
-        <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="O que você vai tocar nesta faixa"><span class="dd-value">Guitarra</span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
+        <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="Instrumento desta faixa"><span class="dd-value">Guitarra</span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
       <div class="wave"><canvas class="w-cv"></canvas>${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}
         <div class="w-info"></div>
         <div class="w-fora w-fora-l"></div><div class="w-fora w-fora-r"></div>
         <div class="w-alca w-ini" role="slider" tabindex="0" aria-label="Começo do corte" aria-valuemin="0" aria-valuemax="100"></div>
         <div class="w-alca w-fim" role="slider" tabindex="0" aria-label="Fim do corte" aria-valuemin="0" aria-valuemax="100"></div>
-        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar (roda do mouse)">−</button><button class="w-btn b-zin" title="Aproximar (roda do mouse)">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Ajustar onde a faixa começa e termina">✂ Cortar</button><button class="w-btn b-auto" title="Volta pro corte que o programa fez sozinho">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
+        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar (roda do mouse)">−</button><button class="w-btn b-zin" title="Aproximar (roda do mouse)">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Ajustar onde a faixa começa e termina">✂ Cortar</button><button class="w-btn b-auto" title="Restaura o corte automático">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
       <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 80 : 70 + (n * 7) % 20)}"></div></div>
       <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
       <div class="t-actions">
-        <div class="t-btns"><button class="btn b-mute">Mudo</button><button class="btn b-clear" title="Apaga a gravação e deixa a faixa vazia (Desfazer traz de volta)">Apagar</button></div>
+        <div class="t-btns"><button class="btn b-mute">Mudo</button><button class="btn b-clear" title="Apaga a gravação da faixa. Use Desfazer para recuperar.">Apagar</button></div>
         <div class="fs-pair">
-          <div class="fs-box"><div class="fs fs-rec" title="Rec: começa e termina a gravação"><i></i></div><div class="fs-label lb-rec"></div></div>
-          <div class="fs-box"><div class="fs fs-play" title="Play: toca do começo e para"><i></i></div><div class="fs-label lb-play"></div></div>
+          <div class="fs-box"><div class="fs fs-rec" title="Rec: inicia e encerra a gravação"><i></i></div><div class="fs-label lb-rec"></div></div>
+          <div class="fs-box"><div class="fs fs-play" title="Play: reproduz desde o início e para"><i></i></div><div class="fs-label lb-play"></div></div>
         </div>
       </div>`;
     tracksEl.appendChild(t);
@@ -1575,7 +1575,7 @@
       setBpm(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length));
     }
   }
-  const fill = () => { if (bateriaLigada) btnFill.classList.add("on"); else showToast("Ligue a bateria pra fazer a virada"); cmd("bateria.virada"); };
+  const fill = () => { if (bateriaLigada) btnFill.classList.add("on"); else showToast("Ligue a bateria para usar a virada"); cmd("bateria.virada"); };
   const toggleDrums = () => cmd("bateria.tocar");
   document.getElementById("btnTap").addEventListener("click", tap);
   btnFill.addEventListener("click", fill);
@@ -1673,7 +1673,7 @@
       row.innerHTML = `<span>${esc(a.nome)}</span><button></button>`;
       const b = row.querySelector("button");
       const t = keyLabel(a.id);
-      b.textContent = capturing === a.id ? "Aperte a tecla…" : (t || "sem tecla");
+      b.textContent = capturing === a.id ? "Pressione a tecla…" : (t || "sem tecla");
       b.classList.toggle("esperando", capturing === a.id); b.classList.toggle("vazio", !t);
       b.addEventListener("click", () => { capturing = capturing === a.id ? null : a.id; renderKeys(); });
       box.appendChild(row);
@@ -1689,12 +1689,12 @@
     if (e.key === "Delete" || e.key === "Backspace") atalhos[acao] = "";
     else {
       const c = comboDe(e), outra = Object.keys(atalhos).find(a => a !== acao && atalhos[a] === c);
-      if (outra) { atalhos[outra] = ""; showToast(`A tecla ${keyText(c)} saiu de "${(ACOES.find(x => x.id === outra) || {}).nome}"`); }
+      if (outra) { atalhos[outra] = ""; showToast(`A tecla ${keyText(c)} foi removida de "${(ACOES.find(x => x.id === outra) || {}).nome}"`); }
       atalhos[acao] = c;
     }
     saveAtalhos(); renderKeys();
   }, true);
-  document.getElementById("keysReset").addEventListener("click", () => { atalhos = { ...PADRAO }; saveAtalhos(); renderKeys(); showToast("Atalhos voltaram ao padrão"); });
+  document.getElementById("keysReset").addEventListener("click", () => { atalhos = { ...PADRAO }; saveAtalhos(); renderKeys(); showToast("Atalhos restaurados para o padrão"); });
 
   // teclado: atalhos do app (e bloqueia o F5 e outros do navegador que atrapalhariam)
   document.addEventListener("keydown", e => {
@@ -1787,13 +1787,13 @@
   function renderPresetList() {
     const box = document.getElementById("presetList");
     box.innerHTML = "";
-    if (!presets.length) { box.innerHTML = '<div class="m-empty">Nenhuma pré-definição ainda. Monte o som e salve aqui embaixo.</div>'; return; }
+    if (!presets.length) { box.innerHTML = '<div class="m-empty">Nenhuma pré-definição salva. Monte o som e salve-o abaixo.</div>'; return; }
     presets.forEach((p, i) => {
       const row = document.createElement("div");
       row.className = "m-row" + (i === presetAtivo ? " on" : "");
       const tecla = i < 4 && keyLabel("som" + (i + 1)) ? `atalho ${esc(keyLabel("som" + (i + 1)))}` : "sem atalho";
       row.innerHTML = `<div class="m-name">${esc(p.nome)}<small>${i === presetAtivo ? "em uso · " : ""}${tecla}</small></div>
-        <button class="btn on" data-a="usar">Usar</button><button class="btn" data-a="atualizar" title="Guarda o som atual nesta pré-definição">Atualizar</button>
+        <button class="btn on" data-a="usar">Usar</button><button class="btn" data-a="atualizar" title="Substitui esta pré-definição pelo som atual">Atualizar</button>
         <button class="btn" data-a="subir" title="Subir na lista" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn" data-a="descer" title="Descer na lista" ${i === presets.length - 1 ? "disabled" : ""}>↓</button>
         <button class="btn" data-a="renomear">Renomear</button><button class="btn perigo" data-a="excluir">Excluir</button>`;
       row.querySelector('[data-a="usar"]').addEventListener("click", () => loadPreset(i));
@@ -1830,7 +1830,7 @@
   const temSom = () => Object.values(estados).some(e => e !== "vazia");
   function saveLoop(nome, sobrescrever) {
     nome = (nome || "").trim();
-    if (!nome) { showToast("Dê um nome pro loop"); return; }
+    if (!nome) { showToast("Dê um nome ao loop"); return; }
     const faixas = [...tracksEl.children].map(t => ({
       id: +t.dataset.id, nome: t.querySelector(".t-input").value,
       vol: +t.querySelector(".knob")._get().toFixed(1), mudo: t.querySelector(".b-mute").classList.contains("on")
@@ -1848,14 +1848,14 @@
       const dt = new Date(l.data);
       const quando = dt.toLocaleDateString("pt-BR") + " " + dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
       row.innerHTML = `<div class="m-name">${esc(l.nome)}<small>${l.faixas} ${l.faixas === 1 ? "faixa gravada" : "faixas gravadas"} · ${quando}${l.nome === loopAtual ? " · aberto agora" : ""}</small></div>
-        <button class="btn on" data-a="abrir">Abrir</button><button class="btn" data-a="sobre" title="Guarda as faixas atuais neste loop">Salvar por cima</button>
+        <button class="btn on" data-a="abrir">Abrir</button><button class="btn" data-a="sobre" title="Substitui este loop pelas faixas atuais">Salvar por cima</button>
         <button class="btn" data-a="renomear">Renomear</button><button class="btn perigo" data-a="excluir">Excluir</button>`;
       const abrir = () => cmd("loop.abrir", { nome: l.nome, primeiroId: nextTrackId + 100 });
       row.querySelector('[data-a="abrir"]').addEventListener("click", () => temSom()
-        ? rowConfirm(row, "As faixas de agora vão ser fechadas. Abrir mesmo?", abrir) : abrir());
+        ? rowConfirm(row, "As faixas atuais serão fechadas. Deseja abrir este loop?", abrir) : abrir());
       row.querySelector('[data-a="sobre"]').addEventListener("click", () => rowConfirm(row, `Trocar "${l.nome}" pelas faixas de agora?`, () => saveLoop(l.nome, true)));
       row.querySelector('[data-a="renomear"]').addEventListener("click", () => rowRename(row, l.nome, v => { cmd("loop.renomear", { de: l.nome, para: v }); if (loopAtual === l.nome) loopAtual = v; }));
-      row.querySelector('[data-a="excluir"]').addEventListener("click", () => rowConfirm(row, `Excluir "${l.nome}"? Vai pra Lixeira.`, () => cmd("loop.excluir", { nome: l.nome })));
+      row.querySelector('[data-a="excluir"]').addEventListener("click", () => rowConfirm(row, `Excluir "${l.nome}"? O loop será movido para a Lixeira.`, () => cmd("loop.excluir", { nome: l.nome })));
       box.appendChild(row);
     });
   }
@@ -1941,7 +1941,7 @@
       (d.faixas || []).forEach((f, i) => addTrack(i + 1, { id: f.id, nome: f.nome, vol: f.vol, mudo: f.mudo, inst: f.instrumento }));
       if (d.extra && d.extra.bateria) applyState(d.extra.bateria);
       loopAtual = d.nome; closeModal();
-      showToast(`Loop "${d.nome}" aberto. Aperte Play nas faixas ou "Tocar faixas".`);
+      showToast(`Loop "${d.nome}" aberto. Use Play nas faixas ou "Tocar faixas".`);
     });
   } else {
     restored = false;

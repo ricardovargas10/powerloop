@@ -164,7 +164,7 @@ private:
         else if (action == "loop.tocarTudo")    g.playAll();
         else if (action == "loop.desfazer")
         {
-            if (! g.undo()) aviso ("Nada pra desfazer");
+            if (! g.undo()) aviso ("Não há nada para desfazer");
         }
         else if (action == "loop.reiniciar")    g.reset();
         else if (action == "faixa.nova")        g.addTrack (id);
@@ -184,9 +184,9 @@ private:
         else if (action == "loop.salvar")
         {
             const auto name = cleanName (value["nome"].toString());
-            if (name.isEmpty()) { aviso ("Dê um nome pro loop"); return true; }
+            if (name.isEmpty()) { aviso ("Dê um nome ao loop"); return true; }
             auto folder = loopsFolder().getChildFile (name);
-            if (folder.exists() && ! (bool) value["sobrescrever"]) { aviso ("Já existe um loop com esse nome"); return true; }
+            if (folder.exists() && ! (bool) value["sobrescrever"]) { aviso ("Já existe um loop com este nome"); return true; }
 
             if (g.saveProject (folder, value["faixas"], value["extra"]))
             {
@@ -194,7 +194,7 @@ private:
                 o->setProperty ("nome", name);
                 browser.emitEventIfBrowserIsVisible ("loopSalvo", juce::var (o));
             }
-            else aviso ("Não consegui salvar o loop");
+            else aviso ("Não foi possível salvar o loop");
             sendLoopList();
         }
         else if (action == "loop.abrir")
@@ -205,23 +205,23 @@ private:
                 res.getDynamicObject()->setProperty ("nome", value["nome"]);
                 browser.emitEventIfBrowserIsVisible ("loopAberto", res);
             }
-            else aviso ("Não consegui abrir esse loop");
+            else aviso ("Não foi possível abrir este loop");
         }
         else if (action == "loop.renomear")
         {
             auto from = loopsFolder().getChildFile (value["de"].toString());
             const auto name = cleanName (value["para"].toString());
             auto to = loopsFolder().getChildFile (name);
-            if (name.isEmpty())        aviso ("Dê um nome pro loop");
-            else if (to.exists())      aviso ("Já existe um loop com esse nome");
-            else if (! from.moveFileTo (to)) aviso ("Não consegui renomear");
+            if (name.isEmpty())        aviso ("Dê um nome ao loop");
+            else if (to.exists())      aviso ("Já existe um loop com este nome");
+            else if (! from.moveFileTo (to)) aviso ("Não foi possível renomear o loop");
             sendLoopList();
         }
         else if (action == "loop.excluir")
         {
             auto folder = loopsFolder().getChildFile (value["nome"].toString());
             if (folder.isDirectory() && folder.isAChildOf (loopsFolder()))
-                if (! folder.moveToTrash()) aviso ("Não consegui excluir");
+                if (! folder.moveToTrash()) aviso ("Não foi possível excluir o loop");
             sendLoopList();
         }
         else if (action == "dados.salvar")
