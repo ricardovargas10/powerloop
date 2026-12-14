@@ -13,6 +13,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.6] - 2026-12-14
+
+### Novo
+- **Afinador**: botão Afinar na barra superior. Mostra a nota, a oitava, a frequência e o desvio em cents, com indicação de Afinado, Abaixo do tom ou Acima do tom. Funciona com guitarra, baixo (inclusive cordas graves, a partir de cerca de 25 Hz) e violão pelo microfone, conforme o instrumento selecionado.
+- O som do instrumento fica mudo enquanto o afinador estiver aberto; a bateria e o loop continuam normalmente.
+
+### Alterado
+- **Abertura do launcher**: enquanto procura atualizações, o launcher exibe apenas um indicador de carregamento com "Procurando atualizações…", em vez de montar a tela aos poucos.
+
+### Removido
+- Indicador "Stream Deck · Em breve" da barra superior. A integração com o Stream Deck será feita pelo mapa de atalhos (versão 0.2.8).
+
 ## [0.2.5] - 2026-12-14
 
 ### Alterado
@@ -97,7 +109,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.5...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/ricardovargas10/powerloop/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/ricardovargas10/powerloop/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/ricardovargas10/powerloop/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/ricardovargas10/powerloop/compare/v0.2.2...v0.2.3

@@ -5,6 +5,7 @@
 #include "Groove.h"
 #include "Ponte.h"
 #include "Voz.h"
+#include "Afinador.h"
 
 // Motor de áudio. Fase 1: a guitarra entra, passa direto e sai no fone,
 // com medidor de nível, o atraso real e a escolha de entradas/saídas pela tela.
@@ -55,6 +56,7 @@ public:
 
     juce::AudioDeviceManager deviceManager;
     Groove groove;   // bateria + loop station (fase 3)
+    Afinador afinador;   // enquanto ligado, o instrumento fica mudo
 
     // AudioIODeviceCallback
     void audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,

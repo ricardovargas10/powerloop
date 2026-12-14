@@ -436,6 +436,7 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
     gain = 0.0f;   // entra do silêncio, sem estalo
     chanEnv[0] = chanEnv[1] = 0.0f;
     const double fs = device->getCurrentSampleRate();
+    afinador.preparar (fs);
     const int maxBlock = juce::jmax (device->getCurrentBufferSizeSamples(), 1024);
     chain.prepare (fs, maxBlock);
     voz.prepare (fs, chain.maxBlockSize());
@@ -493,6 +494,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
     }
 
     const bool fone = ouvirVoz.load(), chamada = chamadaLigada.load();
+    const bool afinando = afinador.ligado.load (std::memory_order_relaxed);
     const float target = master.load() * master.load();
     float outPeak = 0.0f, mPeak = 0.0f;
 
@@ -503,6 +505,12 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
         float* l = outL + start;
         float* r = outR != nullptr ? outR + start : outL + start;
         chain.process (in != nullptr ? in + start : nullptr, l, r, n);
+        if (afinando && inst != 2)   // afinador: lê a guitarra/baixo direto da entrada e deixa o som mudo
+        {
+            afinador.escrever (in != nullptr ? in + start : nullptr, n);
+            juce::FloatVectorOperations::clear (l, n);
+            if (outR != nullptr) juce::FloatVectorOperations::clear (r, n);
+        }
 
         // microfone: usa o canal que tiver sinal
         ponteMic.ler (micRawL.data(), micRawR.data(), n);
@@ -519,6 +527,12 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
 
         if (inst == 2) violao.process (micMono.data(), micL.data(), micR.data(), n);
         else           voz.process (micMono.data(), micL.data(), micR.data(), n);
+        if (afinando && inst == 2)   // violão vem pelo microfone
+        {
+            afinador.escrever (micMono.data(), n);
+            juce::FloatVectorOperations::clear (micL.data(), n);
+            juce::FloatVectorOperations::clear (micR.data(), n);
+        }
 
         groove.process (l, r, micL.data(), micR.data(), n);
 

@@ -456,6 +456,28 @@
   .track.cortando .w-info { display: block; position: absolute; top: 6px; left: 8px; z-index: 3; font-size: 11px; color: rgba(255,255,255,.85); background: rgba(8,6,13,.85); border-radius: 5px; padding: 4px 8px; pointer-events: none; }
   .track.cortando .w-zoom { display: inline-flex; gap: 6px; }
   .w-zoom .w-btn { min-width: 26px; }
+
+  /* ---------- afinador ---------- */
+  #afinador[hidden] { display: none; }
+  .af-abrir { height: 30px; padding: 0 12px; border-radius: 6px; background: #1d2025; border: 1px solid #333840; color: var(--text); font-family: var(--fb); font-size: 12px; text-transform: uppercase; cursor: pointer; }
+  .af-abrir:hover { border-color: #5a606b; }
+  .af-box { width: 440px; padding: 22px 26px 20px; }
+  .af-topo { display: flex; align-items: center; justify-content: space-between; }
+  .af-topo b { font-family: var(--fb); font-size: 16px; text-transform: uppercase; }
+  .af-fechar { background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 4px; }
+  .af-fechar:hover { color: var(--text); background: #2c3038; }
+  .af-nota { text-align: center; margin: 18px 0 6px; font-family: var(--fb); font-size: 76px; line-height: 1; color: var(--text); }
+  .af-nota small { font-size: 26px; color: var(--muted); margin-left: 2px; }
+  .af-nota.certo { color: #3ddc84; }
+  .af-escala { position: relative; height: 34px; margin-top: 14px; border-radius: 6px; background: linear-gradient(90deg, #3a1d1d, #2a2614 38%, #173322 47%, #173322 53%, #2a2614 62%, #3a1d1d); border: 1px solid #2c3037; }
+  .af-centro { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #3ddc84; border-radius: 2px; }
+  .af-ponteiro { position: absolute; left: 50%; top: 3px; bottom: 3px; width: 4px; margin-left: -2px; background: var(--text); border-radius: 3px; transition: left .12s; box-shadow: 0 0 8px rgba(0,0,0,.6); }
+  .af-ponteiro.sem { opacity: .25; }
+  .af-marcas { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .af-estado { text-align: center; font-family: var(--fb); font-size: 15px; margin-top: 14px; color: var(--muted); }
+  .af-estado.certo { color: #3ddc84; }
+  .af-info { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .af-aviso { font-size: 12px; color: var(--muted); margin-top: 16px; padding-top: 12px; border-top: 1px solid #2c3037; text-align: center; }
 </style>
 </head>
 <body>
@@ -520,8 +542,8 @@
       </div>
     </div>
     <div class="tb-item">
-      <div class="tb-label">Stream Deck</div>
-      <div class="tb-value off" title="Integração com o Stream Deck em desenvolvimento."><span class="dot off"></span>Em breve</div>
+      <div class="tb-label">Afinador</div>
+      <button class="af-abrir" id="btnAfinador" title="Abre o afinador. O som do instrumento fica mudo enquanto ele estiver aberto.">Afinar</button>
     </div>
     <div class="tb-item">
       <div class="tb-label">Volume geral</div>
@@ -823,6 +845,17 @@
 
 </div>
 
+<div class="modal" id="afinador" role="dialog" aria-modal="true" aria-labelledby="afTit" hidden>
+  <div class="modal-box af-box">
+    <div class="af-topo"><b id="afTit">Afinador</b><button class="af-fechar" id="afFechar" aria-label="Fechar">✕</button></div>
+    <div class="af-nota" id="afNota">–<small></small></div>
+    <div class="af-escala"><div class="af-centro"></div><div class="af-ponteiro sem" id="afPonteiro"></div></div>
+    <div class="af-marcas"><span>−50</span><span>0</span><span>+50</span></div>
+    <div class="af-estado" id="afEstado"></div>
+    <div class="af-info" id="afInfo"></div>
+    <p class="af-aviso">O som do instrumento fica mudo enquanto o afinador estiver aberto.</p>
+  </div>
+</div>
 <div class="modal" id="modal" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head">
@@ -1964,6 +1997,48 @@
     requestAnimationFrame(tick);
   }
   if (!JB) requestAnimationFrame(tick);
+
+  // ----- afinador -----
+  {
+    const AF = {
+      tocar: "Toque uma corda",
+      afinado: "Afinado",
+      abaixo: "Abaixo do tom",
+      acima: "Acima do tom",
+      cordas: ["Guitarra · afinação padrão: E2 A2 D3 G3 B3 E4", "Baixo · afinação padrão: E1 A1 D2 G2", "Violão (microfone) · afinação padrão: E2 A2 D3 G3 B3 E4"],
+    };
+    const NOTAS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const caixa = document.getElementById("afinador"), nota = document.getElementById("afNota"), ponteiro = document.getElementById("afPonteiro");
+    const estadoAf = document.getElementById("afEstado"), info = document.getElementById("afInfo");
+    let semSinal = 0;
+    function mostrar(d) {
+      const inst = Number(instAtual) || 0;
+      if (!d || !d.ok) {
+        if (d && ++semSinal < 8) return;   // segura a última leitura por um instante
+        nota.innerHTML = "–<small></small>"; nota.classList.remove("certo");
+        ponteiro.classList.add("sem"); ponteiro.style.left = "50%";
+        estadoAf.textContent = AF.tocar; estadoAf.classList.remove("certo");
+        info.textContent = AF.cordas[inst] || AF.cordas[0];
+        return;
+      }
+      semSinal = 0;
+      const c = Math.max(-50, Math.min(50, d.cents)), certo = Math.abs(d.cents) <= 5;
+      nota.innerHTML = NOTAS[d.nota] + "<small>" + d.oitava + "</small>";
+      nota.classList.toggle("certo", certo);
+      ponteiro.classList.remove("sem"); ponteiro.style.left = (50 + c) + "%";
+      estadoAf.textContent = certo ? AF.afinado : d.cents < 0 ? AF.abaixo : AF.acima;
+      estadoAf.classList.toggle("certo", certo);
+      info.textContent = d.freq.toFixed(1).replace(".", ",") + " Hz · " + (d.cents >= 0 ? "+" : "−") + Math.abs(Math.round(d.cents)) + " cents";
+    }
+    function abrir() { caixa.hidden = false; semSinal = 99; mostrar(null); cmd("afinador", true); document.getElementById("afFechar").focus(); }
+    function fechar() { if (caixa.hidden) return; caixa.hidden = true; cmd("afinador", false); }
+    document.getElementById("btnAfinador").addEventListener("click", abrir);
+    document.getElementById("afFechar").addEventListener("click", fechar);
+    caixa.addEventListener("mousedown", e => { if (e.target === caixa) fechar(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !caixa.hidden) { e.stopPropagation(); fechar(); } }, true);
+    if (JB) JB.addEventListener("afinador", mostrar);
+    window.addEventListener("beforeunload", () => cmd("afinador", false));
+  }
 </script>
 </body>
 </html>

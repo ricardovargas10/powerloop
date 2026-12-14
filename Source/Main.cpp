@@ -143,6 +143,7 @@ private:
         else if (action == "param")         engine.setParam (v["valor"]["id"].toString(), (float) (double) v["valor"]["v"]);
         else if (action == "configAudio")   openAudioSettings();
         else if (action == "pronto")        { sendDevices(); sendStatus(); sendStoredData(); sendLoopList(); sendWindowState(); }
+        else if (action == "afinador")      engine.afinador.ligar ((bool) value);
         else if (action == "telaCheia")     setTelaCheia (value.isBool() ? (bool) value : ! telaCheiaAgora());
     }
 
@@ -393,6 +394,18 @@ private:
         browser.emitEventIfBrowserIsVisible ("nivel", juce::var (obj));
         engine.groove.service();
         sendTransport();
+
+        if (engine.afinador.ligado.load() && ticks % 2 == 0)
+        {
+            const auto a = engine.afinador.analisar();
+            auto* af = new juce::DynamicObject();
+            af->setProperty ("ok", a.ok);
+            af->setProperty ("nota", a.nota);
+            af->setProperty ("oitava", a.oitava);
+            af->setProperty ("cents", a.cents);
+            af->setProperty ("freq", a.freq);
+            browser.emitEventIfBrowserIsVisible ("afinador", juce::var (af));
+        }
 
         if (ticks % 4 == 0)
         {
@@ -748,6 +761,37 @@ public:
             g->pressRec (1);
             txt << " | violao + gravar voz -> atual=" << g->instrumentoAtual() << "\n";
             folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
+        }
+
+        // afinador: notas com harmônicos (como uma corda), do baixo à guitarra, e uma fora do tom
+        {
+            static const char* nomes[] = { "C","C#","D","D#","E","F","F#","G","G#","A","A#","B" };
+            juce::String txt;
+            for (double f : { 41.20, 55.00, 82.41, 110.00, 112.00, 146.83, 196.00, 246.94, 329.63, 659.25 })
+            {
+                Afinador af;
+                af.preparar (fs);
+                std::vector<float> x (480);
+                double fase = 0;
+                Afinador::Leitura r;
+                for (int s0 = 0; s0 < (int) (fs * 0.4); s0 += 480)
+                {
+                    for (auto& v : x)
+                    {
+                        v = (float) (0.06 * (std::sin (fase) + 0.6 * std::sin (2 * fase) + 0.3 * std::sin (3 * fase)));
+                        fase += 2 * juce::MathConstants<double>::pi * f / fs;
+                    }
+                    af.escrever (x.data(), 480);
+                    if (s0 > (int) (fs * 0.1)) r = af.analisar();
+                }
+                txt << juce::String (f, 2) << " Hz -> " << (r.ok ? juce::String (nomes[r.nota]) + juce::String (r.oitava) : juce::String ("nada"))
+                    << " " << juce::String (r.cents, 1) << " cents (lido " << juce::String (r.freq, 2) << " Hz)\n";
+            }
+            Afinador mudo; mudo.preparar (fs);
+            std::vector<float> zero (480, 0.0f);
+            for (int i = 0; i < 40; ++i) mudo.escrever (zero.data(), 480);
+            txt << "silencio -> " << (mudo.analisar().ok ? "leu nota (erro)" : "nada") << "\n";
+            folder.getChildFile ("14-afinador.txt").replaceWithText (txt);
         }
 
         juce::AudioBuffer<float> in (1, n);
