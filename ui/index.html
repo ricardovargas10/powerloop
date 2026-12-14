@@ -23,7 +23,7 @@
 
   /* ---------- barra de cima ---------- */
   .topbar {
-    display: flex; align-items: center; gap: 16px;
+    display: flex; align-items: center; gap: 10px;
     background: linear-gradient(180deg, #1b1d21, #131518);
     border: 1px solid #262a30; border-radius: 12px;
     padding: 14px 20px; margin-bottom: 12px;
@@ -431,7 +431,11 @@
 
   /* listas simples (guitarra, microfone, saída, chamada) */
   .dd-simples .dd-panel { width: 260px; }
-  .dd-simples .dd-btn.select { width: 180px; min-width: 0; }
+  .dd-simples .dd-btn.select { width: 180px; min-width: 0; max-width: 100%; }
+  .topbar .tb-item:has(.dd-simples) { min-width: 0; flex: 0 1 auto; }   /* em tela menor, as listas encolhem um pouco */
+  .topbar .tb-item:has(#ddInst) { flex-shrink: 0; }
+  #ddInst .dd-btn.select { width: 106px; }
+  #ddInst .dd-panel { width: 190px; }
 
   /* instrumento da faixa */
   .t-inst { margin-top: 7px; }
@@ -485,6 +489,13 @@
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
       <div class="meter"><i class="mtr" id="mtrVoz"></i></div>
+    </div>
+    <div class="tb-item">
+      <div class="tb-label" id="lblInst">Instrumento</div>
+      <div class="dd dd-simples" id="ddInst">
+        <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblInst" title="O que você está tocando agora, gravando ou não · a faixa nova já vem com ele"><span class="dd-value">Guitarra</span><span class="chev">▾</span></button>
+        <div class="dd-panel" role="listbox" hidden></div>
+      </div>
     </div>
     <div class="tb-item">
       <div class="tb-label" id="lblAtraso">Atraso</div>
@@ -1222,7 +1233,10 @@
     t._ddInst = makeDropdown(t.querySelector(".t-inst"), {
       label: () => INSTRUMENTOS[t._inst] || INSTRUMENTOS[0],
       options: () => INSTRUMENTOS.map((nome, i) => ({ value: i, title: nome, selected: i === t._inst })),
-      onPick: o => { t._inst = o.value; lastTouched = id; cmd("faixa.instrumento", { id, v: o.value }); }
+      onPick: o => {
+        t._inst = o.value; lastTouched = id; cmd("faixa.instrumento", { id, v: o.value });
+        if (o.value < 3) { instAtual = o.value; mostrarInstrumento(instAtual); }
+      }
     });
     renumber();
     return t;
@@ -1498,9 +1512,15 @@
   ouvirFs.addEventListener("click", () => { const on = ouvirFs.classList.toggle("ligado"); cmd("param", { id: "voz.fone", v: on ? 1 : 0 }); });
   cmd("param", { id: "voz.mudo", v: 0 }); cmd("param", { id: "voz.fone", v: 0 });
 
-  // ----- guitarra / baixo: segue o instrumento da faixa -----
+  // ----- instrumento: escolhido lá em cima (tocar sem gravar) ou pela faixa que vai gravar -----
   const amp = document.getElementById("amp");
+  const ddInst = makeDropdown(document.getElementById("ddInst"), {
+    label: () => INSTRUMENTOS[instAtual < 3 ? instAtual : 0],
+    options: () => INSTRUMENTOS.slice(0, 3).map((nome, i) => ({ value: i, title: nome, selected: i === instAtual })),
+    onPick: o => { instAtual = o.value; mostrarInstrumento(instAtual); cmd("instrumento", o.value); }
+  });
   function mostrarInstrumento(i) {
+    ddInst.refresh();
     const bass = i === 1;
     amp.classList.toggle("bass", bass);
     document.getElementById("ampTitle").textContent = bass ? "Amp Baixo" : "Amp Guitarra";
@@ -1710,6 +1730,7 @@
     st.pedais["voz.on"] = voiceEl.classList.contains("on");
     document.querySelectorAll("[data-group][data-s]").forEach(g => st.grupos[g.dataset.s] = idxOn(`[data-s="${g.dataset.s}"] .chip`));
     document.querySelectorAll("[data-group][data-p]").forEach(g => st.grupos[g.dataset.p] = idxOn(`[data-group][data-p="${g.dataset.p}"] button`));
+    st.grupos.instrumento = instAtual < 3 ? instAtual : 0;
     return st;
   }
   function clickIndex(sel, i) { const b = document.querySelectorAll(sel)[i]; if (b && !b.classList.contains("on")) b.click(); }
@@ -1729,6 +1750,7 @@
     const g = st.grupos || {};
     if (g.bateriaModo !== undefined) clickIndex("#drMode button", g.bateriaModo);
     if (g.bateriaEstilo !== undefined) clickIndex("#drStyles .chip", g.bateriaEstilo);
+    if (g.instrumento >= 0 && g.instrumento <= 2 && g.instrumento !== instAtual) { instAtual = g.instrumento; mostrarInstrumento(instAtual); cmd("instrumento", instAtual); }
     Object.entries(g).forEach(([key, i]) => {
       if (key.startsWith("voz.")) clickIndex(`[data-s="${key}"] .chip`, i);
       else if (document.querySelector(`[data-group][data-p="${key}"]`)) clickIndex(`[data-group][data-p="${key}"] button`, i);

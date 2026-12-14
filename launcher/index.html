@@ -10,13 +10,20 @@
     --fb: "NHBold", "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
     --fr: "NHReg", "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
     --bg: #0d0e10; --text: #e9e6df; --muted: #8b8f96; --amarelo: #f2c14e; --roxo: #c7a2ff; --verde: #3ddc84;
+    /* destaque do canal escolhido: Release = amarelo; Pre-release = roxo (body.pre-release) */
+    --acento: var(--amarelo); --acento-texto: #241a00; --acento-fundo: rgba(42,33,16,.95); --acento-borda: #4a3f1a;
+    --brilho: rgba(242,193,78,.16); --anel-fim: #f2c14e;
+  }
+  body.pre-release {
+    --acento: #a97bff; --acento-texto: #170c2b; --acento-fundo: rgba(30,21,48,.95); --acento-borda: #45306e;
+    --brilho: rgba(169,123,255,.2); --anel-fim: #d9c2ff;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body { color: var(--text); font-family: var(--fr); overflow: hidden; user-select: none;
     background:
       radial-gradient(ellipse 60% 70% at 88% 30%, rgba(176,128,255,.22), transparent 70%),
-      radial-gradient(ellipse 50% 60% at 70% 95%, rgba(242,193,78,.16), transparent 70%),
+      radial-gradient(ellipse 50% 60% at 70% 95%, var(--brilho), transparent 70%),
       linear-gradient(160deg, #15161c 0%, #0d0e10 55%, #0b0b0d 100%); }
   /* anel grande do logo, de fundo */
   .arte { position: fixed; right: -120px; top: 40px; width: 560px; height: 560px; opacity: .14; pointer-events: none; }
@@ -25,14 +32,14 @@
   header { display: flex; align-items: center; gap: 16px; }
   header img { width: 64px; height: 64px; display: block; filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
   .logo { font-family: var(--fb); font-weight: 700; font-size: 40px; text-transform: uppercase; line-height: 1; }
-  .logo span { color: var(--amarelo); }
+  .logo span { color: var(--acento); }
   .slogan { font-size: 13px; color: var(--muted); margin-top: 6px; }
 
   /* cards de notas das versões */
   .noticias { align-self: flex-start; display: flex; flex-direction: column; margin-top: 34px; }
   .cards { display: flex; gap: 18px; }
   .card { width: 300px; border-radius: 10px; overflow: hidden; background: rgba(18,19,23,.92); border: 1px solid #262a30; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: transform .12s, border-color .12s; }
-  .card:hover { transform: translateY(-2px); border-color: #4a3f1a; }
+  .card:hover { transform: translateY(-2px); border-color: var(--acento-borda); }
   .card-arte { height: 150px; display: grid; place-items: center; position: relative; background: linear-gradient(135deg, #2a1f4a, #121317 70%); }
   .card.estavel .card-arte { background: linear-gradient(135deg, #3a2c0e, #121317 70%); }
   .card-arte .moldura { border: 1px solid rgba(255,255,255,.55); padding: 10px 18px; text-align: center; font-family: var(--fb); text-transform: uppercase; background: rgba(0,0,0,.35); }
@@ -46,11 +53,11 @@
   .card.vazio:hover { transform: none; border-color: #262a30; }
   .ver-tudo { display: flex; justify-content: flex-end; margin-top: 10px; }
   .ver-tudo a { font-family: var(--fb); font-size: 13px; color: var(--text); cursor: pointer; }
-  .ver-tudo a:hover { color: var(--amarelo); }
+  .ver-tudo a:hover { color: var(--acento); }
 
   /* aviso de versão nova */
-  .aviso { position: absolute; right: 40px; bottom: 26px; width: 360px; padding: 14px 16px; border-radius: 10px; background: rgba(42,33,16,.95); border: 1px solid #4a3f1a; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-  .aviso b { display: block; font-family: var(--fb); font-size: 15px; color: var(--amarelo); }
+  .aviso { position: absolute; right: 40px; bottom: 26px; width: 360px; padding: 14px 16px; border-radius: 10px; background: var(--acento-fundo); border: 1px solid var(--acento-borda); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .aviso b { display: block; font-family: var(--fb); font-size: 15px; color: var(--acento); }
   .aviso small { display: block; font-size: 12px; color: #c9c6bf; margin-top: 4px; line-height: 1.4; }
   .aviso .botoes { display: flex; gap: 8px; margin-top: 12px; }
   .aviso.ok { background: rgba(16,38,26,.95); border-color: #1f4a31; }
@@ -77,11 +84,11 @@
   .selo.estavel { background: #2a2110; color: var(--amarelo); }
 
   .linha-abrir { display: flex; margin-top: 8px; }
-  .abrir { flex: 1; font-family: var(--fb); font-weight: 700; font-size: 18px; text-transform: uppercase; color: #241a00; background: var(--amarelo); border: 0; border-radius: 6px 0 0 6px; padding: 13px 10px; cursor: pointer; }
+  .abrir { flex: 1; font-family: var(--fb); font-weight: 700; font-size: 18px; text-transform: uppercase; color: var(--acento-texto); background: var(--acento); border: 0; border-radius: 6px 0 0 6px; padding: 13px 10px; cursor: pointer; }
   .abrir:hover { filter: brightness(1.08); }
   .abrir:disabled { opacity: .5; cursor: default; filter: none; }
   .engrenagem { position: relative; }
-  .eng-btn { height: 100%; width: 46px; border: 0; border-left: 1px solid rgba(0,0,0,.25); border-radius: 0 6px 6px 0; background: var(--amarelo); color: #241a00; font-size: 18px; cursor: pointer; }
+  .eng-btn { height: 100%; width: 46px; border: 0; border-left: 1px solid rgba(0,0,0,.25); border-radius: 0 6px 6px 0; background: var(--acento); color: var(--acento-texto); font-size: 18px; cursor: pointer; }
   .eng-btn:hover { filter: brightness(1.08); }
   .eng-menu { position: absolute; left: 0; bottom: calc(100% + 4px); width: 230px; background: #15171a; border: 1px solid #3a3e46; border-radius: 6px; padding: 4px; box-shadow: 0 -18px 40px rgba(0,0,0,.6); z-index: 10; display: flex; flex-direction: column; }
   .eng-menu button { text-align: left; font-family: var(--fr); font-size: 13px; color: var(--text); background: none; border: 0; border-radius: 4px; padding: 9px 10px; cursor: pointer; }
@@ -90,13 +97,13 @@
 
   .prog { margin-top: 8px; }
   .prog .trilho { height: 8px; background: #08090b; border: 1px solid #23262b; border-radius: 6px; overflow: hidden; }
-  .prog .cheio { height: 100%; width: 0; background: linear-gradient(90deg, var(--roxo), var(--amarelo)); transition: width .2s; }
+  .prog .cheio { height: 100%; width: 0; background: linear-gradient(90deg, var(--roxo), var(--acento)); transition: width .2s; }
   .prog .t { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
   .prog a { color: var(--muted); cursor: pointer; text-decoration: underline; }
 
   .btn { font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--text); background: #0e0f12; border: 1px solid #2c3037; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
-  .btn:hover { border-color: var(--amarelo); }
-  .btn.forte { background: var(--amarelo); color: #241a00; border-color: var(--amarelo); }
+  .btn:hover { border-color: var(--acento); }
+  .btn.forte { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
 
   /* notas completas */
   .notas-tela { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 50; }
@@ -106,14 +113,14 @@
   .notas-head span { font-size: 12px; color: var(--muted); }
   .notas-head button { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #2c3037; background: #0e0f12; color: var(--text); font-size: 18px; cursor: pointer; }
   .notas-corpo { padding: 16px 20px 20px; overflow: auto; font-size: 14px; line-height: 1.6; color: #d6d3cc; white-space: pre-wrap; user-select: text; }
-  .notas-corpo .sec { display: block; font-family: var(--fb); font-size: 11px; text-transform: uppercase; color: var(--amarelo); margin-top: 10px; }
+  .notas-corpo .sec { display: block; font-family: var(--fb); font-size: 11px; text-transform: uppercase; color: var(--acento); margin-top: 10px; }
   .notas-corpo .sec:first-child { margin-top: 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <svg class="arte" viewBox="0 0 100 100" aria-hidden="true">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b080ff"/><stop offset="1" stop-color="#f2c14e"/></linearGradient></defs>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b080ff"/><stop offset="1" style="stop-color: var(--anel-fim)"/></linearGradient></defs>
   <path d="M 66 22 A 33 33 0 1 1 34 22" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round"/>
   <line x1="50" y1="12" x2="50" y2="44" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
 </svg>
@@ -121,57 +128,128 @@
 <div class="app">
   <header>
     <img src="icone-256.png" alt="">
-    <div><div class="logo">Power<span>Loop</span></div><div class="slogan">Amp, pedais, bateria e loop station pras lives</div></div>
+    <div><div class="logo">Power<span>Loop</span></div><div class="slogan" data-t="slogan"></div></div>
   </header>
 
   <div class="noticias">
     <div class="cards" id="cards"></div>
-    <div class="ver-tudo"><a id="verTudo">Ver tudo ↗</a></div>
+    <div class="ver-tudo"><a id="verTudo" data-t="verTudo"></a></div>
   </div>
 
   <div class="base">
     <div class="vsel" id="vsel">
-      <button class="vsel-btn" id="vselBtn" aria-haspopup="listbox" aria-expanded="false"><span id="vselTxt">Estável</span><span class="chev">▾</span></button>
+      <button class="vsel-btn" id="vselBtn" aria-haspopup="listbox" aria-expanded="false"><span id="vselTxt"></span><span class="chev">▾</span></button>
       <div class="vsel-panel" id="vselPanel" role="listbox" tabindex="-1" hidden></div>
     </div>
     <div class="linha-abrir" id="linhaAbrir">
-      <button class="abrir" id="btnAbrir" disabled>Aguarde</button>
+      <button class="abrir" id="btnAbrir" disabled></button>
       <div class="engrenagem">
-        <button class="eng-btn" id="engBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Mais opções">⚙</button>
+        <button class="eng-btn" id="engBtn" aria-haspopup="menu" aria-expanded="false" data-t-label="maisOpcoes">⚙</button>
         <div class="eng-menu" id="engMenu" role="menu" hidden>
-          <button role="menuitem" id="mVerificar">Procurar versões novas</button>
-          <button role="menuitem" id="mPasta">Abrir a pasta das versões</button>
-          <button role="menuitem" id="mGithub">Ver as versões no GitHub</button>
+          <button role="menuitem" id="mVerificar" data-t="menuVerificar"></button>
+          <button role="menuitem" id="mPasta" data-t="menuPasta"></button>
+          <button role="menuitem" id="mGithub" data-t="menuHistorico"></button>
         </div>
       </div>
     </div>
     <div class="prog" id="prog" hidden>
       <div class="trilho"><div class="cheio" id="cheio"></div></div>
-      <div class="t"><span id="progTxt">Baixando…</span><a id="btnCancelar">Cancelar</a></div>
+      <div class="t"><span id="progTxt"></span><a id="btnCancelar" data-t="cancelar"></a></div>
     </div>
-    <div class="versao" id="versao">Versão: —</div>
+    <div class="versao" id="versao"></div>
   </div>
 
   <div class="aviso" id="aviso" hidden>
     <b id="avisoTit"></b><small id="avisoSub"></small>
-    <div class="botoes"><button class="btn forte" id="avisoSim"></button><button class="btn" id="avisoNao">Agora não</button></div>
+    <div class="botoes"><button class="btn forte" id="avisoSim"></button><button class="btn" id="avisoNao" data-t="maisTarde"></button></div>
   </div>
 </div>
 
 <div class="notas-tela" id="notasTela" hidden>
   <div class="notas-box" role="dialog" aria-modal="true" aria-labelledby="notasTag">
-    <div class="notas-head"><b id="notasTag"></b><span id="notasData"></span><button id="notasFechar" aria-label="Fechar">×</button></div>
+    <div class="notas-head"><b id="notasTag"></b><span id="notasData"></span><button id="notasFechar" data-t-label="fechar">×</button></div>
     <div class="notas-corpo" id="notasCorpo"></div>
   </div>
 </div>
 
 <script>
+  // =====================================================================
+  // TEXTOS (copy): tudo o que o usuário lê no launcher fica aqui.
+  // Trocar a copy = mexer só neste bloco. A lógica abaixo não tem frase nenhuma.
+  // =====================================================================
+  const TEXTOS = {
+    slogan: "Amp, pedais, bateria e loop station pras lives",
+    verTudo: "Ver tudo ↗",
+    maisOpcoes: "Mais opções",
+    fechar: "Fechar",
+    menuVerificar: "Verificar atualizações",
+    menuPasta: "Abrir pasta de instalação",
+    menuHistorico: "Histórico de versões",
+    cancelar: "Cancelar",
+    maisTarde: "Mais tarde",
+    canais: {
+      estavel: { nome: "Release", sub: v => "Versão estável, recomendada" + (v ? " · " + v : "") },
+      teste:   { nome: "Pre-release", sub: v => "Acesso antecipado às novidades" + (v ? " · " + v : "") },
+    },
+    selo: { estavel: "release", teste: "pre-release" },
+    botao: { aguarde: "Aguarde", abrir: "Abrir", abrindo: "Abrindo…", atualizar: "Atualizar", instalar: "Instalar", atualizando: "Atualizando…" },
+    versaoRodape: (v, instalada) => "Versão: " + (v ? v + (instalada ? "" : " (não instalada)") : "—"),
+    card: {
+      nome: "PowerLoop", notas: "Notas da versão", versao: v => "Versão " + v, titulo: v => "Notas da versão " + v,
+      semNotas: "Sem notas.", procurando: "Procurando versões…", nenhuma: "Nenhuma versão publicada",
+      erro: codigo => codigo === "sem-conexao" ? "Sem conexão" : "Servidor indisponível", vazio: "As novidades de cada versão aparecem aqui.",
+    },
+    notas: { titulo: v => "Versão " + v, data: d => "publicada em " + d, vazia: "Sem notas nesta versão." },
+    progresso: {
+      baixando: v => "Baixando PowerLoop " + v + "…",
+      baixandoParcial: (v, feito, total) => "Baixando PowerLoop " + v + ": " + feito + (total ? " de " + total : ""),
+      launcher: "Atualizando o launcher…",
+      launcherParcial: (feito, total) => "Atualizando o launcher: " + feito + (total ? " de " + total : ""),
+      reiniciando: "Reiniciando o launcher…",
+    },
+    aviso: {
+      launcherAtualizando: { tit: "Atualizando o launcher", sub: "O launcher será reiniciado em instantes." },
+      launcherAtualizado:  { tit: "Launcher atualizado", sub: "Você está usando a versão mais recente do launcher." },
+      instalacaoInicial:   { tit: "Instalação inicial", sub: "Baixando a versão mais recente do PowerLoop." },
+      instalado:           { tit: "Instalação concluída", sub: v => "PowerLoop " + v + " pronto para uso." },
+      // aviso de versão nova: cada canal tem a sua comunicação
+      disponivelRelease:   { tit: "Atualização disponível", sub: (atual, nova) => `O PowerLoop ${nova} está disponível. Confira as novidades nas notas da versão.` },
+      disponivelPre:       { tit: "Nova pre-release disponível", sub: (atual, nova) => `A ${nova} já pode ser instalada. Confira o que mudou nas notas da versão.` },
+      obrigatorio:         { tit: "Atualização necessária", sub: (atual, nova) => `A versão ${atual} não é mais compatível. Atualize para a ${nova} para continuar usando o PowerLoop.` },
+      prazo:               { tit: "Atualização necessária em breve", sub: (atual, nova, data) => `A partir de ${data}, a versão ${atual} deixará de funcionar. Atualize para a ${nova} para continuar usando o PowerLoop.` },
+      semConexaoInicial:   { tit: codigo => codigo === "sem-conexao" ? "Sem conexão" : "Não foi possível instalar",
+                             sub: (erro, codigo) => codigo === "sem-conexao" ? "A instalação inicial requer conexão com a internet." : erro },
+      semVerificar:        { tit: () => "Não foi possível verificar atualizações", sub: erro => erro + " Você pode continuar usando a versão instalada." },
+      falha:               { tit: "Algo deu errado" },
+      tentarNovamente: "Tentar novamente",
+      atualizar: "Atualizar",
+    },
+    // códigos que o launcher (C++) manda; a frase é escolhida aqui
+    erros: {
+      "sem-conexao": () => "Verifique sua conexão com a internet.",
+      "nao-encontrado": () => "Servidor de atualizações não encontrado.",
+      "limite": () => "Limite de consultas atingido. Tente novamente em alguns minutos.",
+      "servidor": e => "O servidor respondeu com erro " + (e.status || "") + ".",
+      "abrir-falhou": e => "Não foi possível abrir o PowerLoop " + (e.tag || "") + ".",
+      "download-nao-iniciou": () => "Não foi possível iniciar o download.",
+      "download-interrompido": () => "O download foi interrompido. Verifique sua conexão e tente novamente.",
+      "arquivo-invalido": () => "O arquivo baixado está incompleto ou corrompido.",
+      outro: () => "Tente novamente em alguns instantes.",
+    },
+  };
+  const textoErro = e => (TEXTOS.erros[e && e.codigo] || TEXTOS.erros.outro)(e || {});
+
+  // =====================================================================
+  // LÓGICA
+  // =====================================================================
   const JB = window.__JUCE__ && window.__JUCE__.backend;
   const cmd = (acao, valor) => { if (JB) JB.emitEvent("comando", { acao, valor }); };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const quando = iso => iso ? new Date(iso).toLocaleDateString("pt-BR") : "";
   const mb = b => (b / 1048576).toFixed(1).replace(".", ",") + " MB";
+  document.querySelectorAll("[data-t]").forEach(e => { e.textContent = TEXTOS[e.dataset.t]; });
+  document.querySelectorAll("[data-t-label]").forEach(e => { e.setAttribute("aria-label", TEXTOS[e.dataset.tLabel]); });
 
   // ----- versões no padrão SemVer: MAJOR.MINOR.PATCH, e "-beta.1" etc. nas versões de teste -----
   function parse(tag) {
@@ -193,117 +271,171 @@
     return 0;
   }
   const semV = tag => String(tag || "").replace(/^v/i, "");
-  function notasTexto(t) { return String(t || "").replace(/\r/g, "").replace(/^#+\s*/gm, "").replace(/^\s*[-*]\s+/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").split("\n").map(s => s.trim()).filter(Boolean); }
+  const semComentarios = t => String(t || "").replace(/<!--[\s\S]*?-->/g, "");
+  // resumo do card: só os itens, sem os títulos das seções (### Novo, ### Corrigido…)
+  function notasTexto(t) { return semComentarios(t).replace(/\r/g, "").split("\n").filter(l => !/^\s*#/.test(l)).map(l => l.replace(/^\s*[-*]\s+/, "").replace(/\*\*(.*?)\*\*/g, "$1").trim()).filter(Boolean); }
   function notasHtml(t) {
-    t = String(t || "").replace(/\r/g, "").trim();
-    if (!t) return "Sem notas nesta versão.";
+    t = semComentarios(t).replace(/\r/g, "").trim();
+    if (!t) return esc(TEXTOS.notas.vazia);
     return t.split("\n").map(l => {
       const h = l.match(/^#+\s*(.*)$/);
       return h ? `<span class="sec">${esc(h[1])}</span>` : esc(l.replace(/^\s*[-*]\s+/, "• ").replace(/\*\*(.*?)\*\*/g, "$1"));
     }).join("\n").replace(/<\/span>\n/g, "</span>");
   }
 
-  let estado = { instaladas: [], atual: "", escolha: "estavel" }, versoes = [], buscou = false, erroBusca = "";
-  let escolha = "estavel", agoraNao = false, baixandoTag = "", abrirDepois = "", avisoOk = "";
+  // estado: o que veio do launcher e o que a pessoa escolheu
+  let estado = { instaladas: [], atual: "", escolha: "estavel", geracao: 0, dev: false }, versoes = [], buscou = false, erroBusca = null;
+  let escolha = "estavel", maisTarde = false, baixandoTag = "", abrirDepois = "", concluido = null;
+  let launcherTentado = false, atualizandoLauncher = false, primeiraFeita = false;
 
   const instalada = tag => estado.instaladas.includes(tag);
   const ordenadas = () => versoes.filter(v => v.url).sort((a, b) => compara(b.tag, a.tag));
-  const estavel = () => ordenadas().find(v => !v.teste) || null;
-  const teste = () => ordenadas().find(v => v.teste) || null;
-  // qual versão o botão vai abrir, de acordo com o que está escolhido na lista
-  function alvo() {
-    if (escolha === "estavel" || escolha === "teste") {
-      const novo = escolha === "estavel" ? estavel() : teste();
-      // no "Estável" fica na versão instalada até você aceitar atualizar
-      if (escolha === "estavel" && estado.atual && !parse(estado.atual).pre.length && (agoraNao || !novo || compara(novo.tag, estado.atual) <= 0)) return { tag: estado.atual };
-      if (novo) return novo;
-      return estado.atual ? { tag: estado.atual } : null;
-    }
-    return versoes.find(v => v.tag === escolha) || (instalada(escolha) ? { tag: escolha } : null);
+  // canal "estavel" (Release): só versões estáveis; canal "teste" (Pre-release): todas
+  const doCanal = () => ordenadas().filter(v => escolha === "teste" || !v.teste);
+  const maisNova = () => doCanal()[0] || null;
+  // nome que aparece pra pessoa: a Release se chama pelo número do meio (0.8, como o "Update 3" do Hytale);
+  // as partes (Pre-release) pelo número completo (0.8.3)
+  const info = tag => versoes.find(v => v.tag === tag);
+  const ehPre = tag => { const v = info(tag); return !!(v && v.teste); };
+  const grande = tag => { const n = parse(tag).n; return n[0] * 1000 + n[1]; };
+  const nome = tag => { const v = info(tag), n = parse(tag).n; return v && !v.teste ? n[0] + "." + n[1] : semV(tag); };
+  // Atualizar é escolha da pessoa. A exceção é a "versão mínima": a gente só define quando uma mudança técnica
+  // exige (ex.: servidor de contas), pelo publicar.py --minima, que grava nas notas <!-- minima: 0.6.0 2027-03-01 -->.
+  // Antes da data, a pessoa recebe o aviso com o prazo; depois, precisa atualizar pra continuar. Sem data, vale na hora.
+  function minima() {
+    let m = null;
+    versoes.forEach(v => {
+      const r = String(v.notas || "").match(/<!--\s*minima:\s*v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\s+(\d{4}-\d{2}-\d{2}))?\s*-->/);
+      if (r && (!m || compara(r[1], m.versao) > 0)) m = { versao: r[1], data: r[2] || "" };
+    });
+    return m;
   }
-  const nomeEscolha = e => e === "estavel" ? "Estável" : e === "teste" ? "Teste (beta)" : e;
+  const abaixoDaMinima = () => { const m = minima(); return !!(m && estado.atual && compara(estado.atual, m.versao) < 0); };
+  const prazoPassou = () => { const m = minima(); return !m.data || new Date() >= new Date(m.data + "T00:00:00"); };
+  // a versão que atende a mínima: a mais nova do canal da pessoa ou, se ela não atender, a mais nova de todas
+  const destinoMinimo = () => [maisNova(), ordenadas()[0]].find(v => v && compara(v.tag, minima().versao) >= 0) || null;
+  const obrigatorio = () => abaixoDaMinima() && prazoPassou() && !!destinoMinimo();
+  // Pre-release: avisa cada parte nova. Release: só quando muda o número do meio (0.8 → 0.9),
+  // ou quando a pessoa está numa parte (veio do Pre-release) e a Release daquele número saiu.
+  const temNova = () => {
+    const n = maisNova();
+    if (!n || !estado.atual || compara(n.tag, estado.atual) <= 0) return false;
+    return escolha === "teste" || grande(n.tag) > grande(estado.atual) || ehPre(estado.atual);
+  };
+  // qual versão o botão vai abrir ou instalar
+  function alvo() {
+    const novo = maisNova();
+    if (!estado.atual) return novo;
+    if (obrigatorio()) return destinoMinimo();
+    if (maisTarde || !temNova()) return { tag: estado.atual };
+    return novo;
+  }
+  // qual aviso aparece agora (só a situação; o texto vem do TEXTOS)
+  function situacao() {
+    if (atualizandoLauncher) return "launcherAtualizando";
+    if (baixandoTag && !estado.atual) return "instalacaoInicial";
+    if (baixandoTag) return "";
+    if (concluido) return concluido.tipo;
+    if (obrigatorio()) return "obrigatorio";
+    if (abaixoDaMinima() && !maisTarde && destinoMinimo()) return "prazo";
+    if (temNova() && !maisTarde) return escolha === "teste" ? "disponivelPre" : "disponivelRelease";
+    if (erroBusca && !estado.atual) return "semConexaoInicial";
+    if (erroBusca) return "semVerificar";
+    return "";
+  }
 
+  // depois de buscar a lista: primeiro o launcher se atualiza, depois a instalação inicial
+  function automatico() {
+    if (!buscou || erroBusca || baixandoTag || atualizandoLauncher) return;
+    if (!launcherTentado) {
+      launcherTentado = true;
+      const l = doCanal().filter(v => v.launcherUrl && v.geracao > (estado.geracao || 0)).sort((x, y) => y.geracao - x.geracao)[0];
+      if (l && !estado.dev) {
+        atualizandoLauncher = true;
+        cmd("anotar", "launcher novo encontrado: geração " + l.geracao + " na " + l.tag);
+        mostrarProgresso(TEXTOS.progresso.launcher);
+        cmd("atualizarLauncher", { url: l.launcherUrl, geracao: l.geracao, tag: l.tag });
+        render();
+        return;
+      }
+    }
+    if (!estado.atual && !primeiraFeita) {
+      const a = maisNova();
+      if (a) { primeiraFeita = true; cmd("anotar", "primeira instalação neste PC: " + a.tag); baixar(a, false); }
+    }
+  }
+
+  // =====================================================================
+  // TELA (design): só desenha o estado acima
+  // =====================================================================
   function render() {
-    // cards: as 2 versões mais recentes
+    const C = TEXTOS.card;
     const cards = $("cards");
     cards.innerHTML = "";
-    const recentes = ordenadas().slice(0, 2);
+    const recentes = doCanal().slice(0, 2);
     if (!recentes.length) {
-      cards.innerHTML = `<div class="card vazio"><div class="card-arte"><div class="moldura"><b>PowerLoop</b><small>Notas da versão</small></div></div>
-        <div class="card-txt"><b>${buscou ? (erroBusca ? "Sem conexão com o GitHub" : "Nenhuma versão publicada") : "Procurando versões…"}</b><p>${esc(erroBusca || "As novidades de cada versão aparecem aqui.")}</p></div></div>`;
+      cards.innerHTML = `<div class="card vazio"><div class="card-arte"><div class="moldura"><b>${esc(C.nome)}</b><small>${esc(C.notas)}</small></div></div>
+        <div class="card-txt"><b>${esc(buscou ? (erroBusca ? C.erro(erroBusca.codigo) : C.nenhuma) : C.procurando)}</b><p>${esc(erroBusca ? textoErro(erroBusca) : C.vazio)}</p></div></div>`;
     }
     recentes.forEach(v => {
       const c = document.createElement("div");
+      const canal = v.teste ? "teste" : "estavel";
       c.className = "card" + (v.teste ? "" : " estavel");
-      const linhas = notasTexto(v.notas).filter(l => !/^(adicionado|mudado|corrigido|removido|seguran[cç]a|descontinuado)$/i.test(l));
-      c.innerHTML = `<div class="card-arte">${v.teste ? '<span class="selo teste">teste</span>' : '<span class="selo estavel">estável</span>'}
-          <div class="moldura"><b>Versão ${esc(semV(v.tag))}</b><small>Notas da versão</small></div></div>
-        <div class="card-txt"><b>Notas da versão ${esc(semV(v.tag))}</b><p>${esc(linhas.join(" · ") || "Sem notas.")}</p></div>`;
+      const linhas = notasTexto(v.notas);
+      c.innerHTML = `<div class="card-arte"><span class="selo ${canal}">${esc(TEXTOS.selo[canal])}</span>
+          <div class="moldura"><b>${esc(C.versao(nome(v.tag)))}</b><small>${esc(C.notas)}</small></div></div>
+        <div class="card-txt"><b>${esc(C.titulo(nome(v.tag)))}</b><p>${esc(linhas.join(" · ") || C.semNotas)}</p></div>`;
       c.addEventListener("click", () => abrirNotas(v));
       cards.appendChild(c);
     });
 
-    // lista de versões
-    $("vselTxt").textContent = nomeEscolha(escolha);
-    $("vselBtn").disabled = !!baixandoTag;
+    $("vselTxt").textContent = TEXTOS.canais[escolha].nome;
 
-    // botão abrir
-    const a = alvo(), b = $("btnAbrir");
-    b.disabled = !a || !!baixandoTag || (!instalada(a.tag) && !a.url);
-    b.textContent = !buscou && !a ? "Aguarde" : a && instalada(a.tag) ? "Abrir" : "Instalar";
-    $("linhaAbrir").hidden = !!baixandoTag;
-    $("versao").textContent = "Versão: " + (a ? semV(a.tag) : "—") + (a && !instalada(a.tag) ? " (não instalada)" : "");
+    const a = alvo(), b = $("btnAbrir"), ocupado = !!baixandoTag || atualizandoLauncher, B = TEXTOS.botao;
+    b.disabled = !a || ocupado || (!instalada(a.tag) && !a.url);
+    b.textContent = atualizandoLauncher ? B.atualizando : !buscou && !a ? B.aguarde : a && instalada(a.tag) ? B.abrir : estado.atual ? B.atualizar : B.instalar;
+    $("linhaAbrir").hidden = ocupado;
+    $("vselBtn").disabled = ocupado;
+    $("versao").textContent = TEXTOS.versaoRodape(estado.atual ? nome(estado.atual) : a ? nome(a.tag) : "", !!estado.atual);
+    document.body.classList.toggle("pre-release", escolha === "teste");
 
     // aviso
-    const novo = estavel(), aviso = $("aviso");
-    aviso.className = "aviso"; aviso.hidden = true; $("avisoNao").hidden = false; $("avisoSim").hidden = false;
-    if (baixandoTag) {}
-    else if (avisoOk) {
-      aviso.hidden = false; aviso.classList.add("ok");
-      $("avisoTit").textContent = avisoOk; $("avisoSub").textContent = "Pronto. É só clicar em Abrir.";
-      $("avisoSim").hidden = true; $("avisoNao").hidden = true;
-    }
-    else if (escolha === "estavel" && novo && estado.atual && compara(novo.tag, estado.atual) > 0 && !agoraNao) {
-      aviso.hidden = false;
-      $("avisoTit").textContent = "Versão nova: " + semV(novo.tag);
-      $("avisoSub").textContent = `Você está na ${semV(estado.atual)}. Quer atualizar agora? As novidades estão no card ao lado.`;
-      $("avisoSim").textContent = "Atualizar"; $("avisoSim").onclick = () => baixar(novo, false);
-    }
-    else if (!estado.instaladas.length && buscou && a && a.url) {
-      aviso.hidden = false;
-      $("avisoTit").textContent = "Primeira vez aqui";
-      $("avisoSub").textContent = `O PowerLoop ainda não está neste PC. Clique em Instalar (${semV(a.tag)}${a.tamanho ? ", " + mb(a.tamanho) : ""}).`;
-      $("avisoSim").hidden = true; $("avisoNao").hidden = true;
-    }
-    else if (erroBusca) {
-      aviso.hidden = false; aviso.classList.add("erro");
-      $("avisoTit").textContent = "Não deu pra procurar versões novas";
-      $("avisoSub").textContent = erroBusca + (estado.atual ? " Dá pra abrir a versão que já está no PC." : "");
-      $("avisoSim").textContent = "Tentar de novo"; $("avisoSim").onclick = verificar; $("avisoNao").hidden = true;
-    }
+    const sit = situacao(), aviso = $("aviso"), A = TEXTOS.aviso;
+    const novo = sit === "obrigatorio" || sit === "prazo" ? destinoMinimo() : maisNova();
+    aviso.className = "aviso"; aviso.hidden = !sit;
+    if (!sit) return;
+    const t = A[sit], atual = nome(estado.atual), nova = novo ? nome(novo.tag) : "";
+    const sub = typeof t.sub !== "function" ? t.sub
+      : sit === "instalado" ? t.sub(concluido.versao)
+      : sit === "semConexaoInicial" || sit === "semVerificar" ? t.sub(textoErro(erroBusca), erroBusca.codigo)
+      : sit === "prazo" ? t.sub(atual, nova, new Date(minima().data + "T00:00:00").toLocaleDateString("pt-BR"))
+      : t.sub(atual, nova);
+    const acao = { obrigatorio: "atualizar", prazo: "atualizar", disponivelRelease: "atualizar", disponivelPre: "atualizar", semConexaoInicial: "tentar", semVerificar: "tentar" }[sit];
+    const podeAdiar = sit === "prazo" || sit === "disponivelRelease" || sit === "disponivelPre";
+    if (["obrigatorio", "semConexaoInicial", "semVerificar"].includes(sit)) aviso.classList.add("erro");
+    if (sit === "instalado" || sit === "launcherAtualizado") aviso.classList.add("ok");
+    $("avisoTit").textContent = typeof t.tit === "function" ? t.tit(erroBusca && erroBusca.codigo) : t.tit; $("avisoSub").textContent = sub;
+    $("avisoSim").hidden = !acao;
+    if (acao === "atualizar") { $("avisoSim").textContent = A.atualizar; $("avisoSim").onclick = () => baixar(novo, false); }
+    if (acao === "tentar") { $("avisoSim").textContent = A.tentarNovamente; $("avisoSim").onclick = verificar; }
+    $("avisoNao").hidden = !podeAdiar;
   }
 
-  // ----- lista de versões (abre para cima, como no Hytale) -----
+  function mostrarProgresso(texto) { $("prog").hidden = false; $("cheio").style.width = "0%"; $("progTxt").textContent = texto; }
+
+  // ----- lista de canais (abre para cima) -----
   const vBtn = $("vselBtn"), vPanel = $("vselPanel");
   let opcoes = [], ativo = 0;
   function abrirLista() {
     fecharEng();
-    const e = estavel(), t = teste();
-    opcoes = [
-      { id: "estavel", nome: "Estável", sub: e ? "Sempre a mais nova estável (" + semV(e.tag) + ")" : "A mais nova estável" },
-      { id: "teste", nome: "Teste (beta)", sub: t ? "Versão de teste mais nova (" + semV(t.tag) + ")" : "Nenhuma versão de teste agora" },
-      { sep: true }];
-    const tags = new Set(versoes.map(v => v.tag));
-    [...versoes, ...estado.instaladas.filter(x => !tags.has(x)).map(x => ({ tag: x, local: true }))]
-      .sort((a, b) => compara(b.tag, a.tag))
-      .forEach(v => opcoes.push({ id: v.tag, nome: v.tag, sub: [v.teste ? "teste" : "", v.data ? quando(v.data) : v.local ? "só neste PC" : "", v.tag === estado.atual ? "em uso" : instalada(v.tag) ? "instalada" : ""].filter(Boolean).join(" · ") }));
+    const e = ordenadas().find(v => !v.teste), t = ordenadas()[0];
+    opcoes = [{ id: "estavel", versao: e ? nome(e.tag) : "" }, { id: "teste", versao: t ? nome(t.tag) : "" }];
     vPanel.innerHTML = "";
     opcoes.forEach((o, i) => {
-      if (o.sep) { const s = document.createElement("div"); s.className = "vsel-sep"; vPanel.appendChild(s); return; }
-      const d = document.createElement("div");
+      const c = TEXTOS.canais[o.id], d = document.createElement("div");
       d.className = "vsel-opt"; d.setAttribute("role", "option"); d.id = "op" + i;
       d.setAttribute("aria-selected", String(o.id === escolha));
-      d.innerHTML = `${esc(o.nome)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}`;
+      d.innerHTML = `${esc(c.nome)}<small>${esc(c.sub(o.versao))}</small>`;
       d.addEventListener("click", () => escolher(o.id));
       vPanel.appendChild(d);
     });
@@ -315,8 +447,8 @@
     vPanel.querySelectorAll(".vsel-opt").forEach(d => d.classList.toggle("ativa", d.id === "op" + ativo));
     const d = $("op" + ativo); if (d) { vPanel.setAttribute("aria-activedescendant", d.id); d.scrollIntoView({ block: "nearest" }); }
   }
-  function mover(dir) { let i = ativo; do { i += dir; } while (opcoes[i] && opcoes[i].sep); if (opcoes[i]) { ativo = i; marcar(); } }
-  function escolher(id) { escolha = id; avisoOk = ""; cmd("escolha", id); fecharLista(true); render(); }
+  function mover(dir) { const i = ativo + dir; if (opcoes[i]) { ativo = i; marcar(); } }
+  function escolher(id) { escolha = id; concluido = null; maisTarde = false; launcherTentado = false; cmd("escolha", id); fecharLista(true); render(); automatico(); }
   vBtn.addEventListener("click", () => vPanel.hidden ? abrirLista() : fecharLista(false));
   vPanel.addEventListener("keydown", e => {
     if (e.key === "ArrowDown") { e.preventDefault(); mover(1); }
@@ -342,8 +474,8 @@
 
   // ----- notas completas -----
   function abrirNotas(v) {
-    $("notasTag").textContent = "Versão " + semV(v.tag);
-    $("notasData").textContent = v.data ? "publicada em " + quando(v.data) : "";
+    $("notasTag").textContent = TEXTOS.notas.titulo(nome(v.tag));
+    $("notasData").textContent = v.data ? TEXTOS.notas.data(quando(v.data)) : "";
     $("notasCorpo").innerHTML = notasHtml(v.notas);
     $("notasTela").hidden = false; $("notasFechar").focus();
   }
@@ -354,20 +486,20 @@
   // ----- instalar / abrir -----
   function baixar(v, abrir) {
     if (baixandoTag || !v || !v.url) return;
-    baixandoTag = v.tag; abrirDepois = abrir ? v.tag : ""; avisoOk = "";
-    $("prog").hidden = false; $("cheio").style.width = "0%"; $("progTxt").textContent = "Baixando " + semV(v.tag) + "…";
+    baixandoTag = v.tag; abrirDepois = abrir ? v.tag : ""; concluido = null;
+    mostrarProgresso(TEXTOS.progresso.baixando(nome(v.tag)));
     cmd("instalar", { tag: v.tag, url: v.url });
     render();
   }
+  function abrir(tag) { $("btnAbrir").disabled = true; $("btnAbrir").textContent = TEXTOS.botao.abrindo; cmd("abrir", tag); }
   function fimDownload() { baixandoTag = ""; $("prog").hidden = true; render(); }
-  function verificar() { buscou = false; erroBusca = ""; render(); cmd("verificar"); }
+  function verificar() { buscou = false; erroBusca = null; launcherTentado = false; render(); cmd("verificar"); }
   $("btnAbrir").addEventListener("click", () => {
     const a = alvo(); if (!a) return;
-    if (instalada(a.tag)) { $("btnAbrir").disabled = true; $("btnAbrir").textContent = "Abrindo…"; cmd("abrir", a.tag); }
-    else baixar(a, true);
+    if (instalada(a.tag)) abrir(a.tag); else baixar(a, true);
   });
-  $("avisoNao").addEventListener("click", () => { agoraNao = true; render(); });
-  $("btnCancelar").addEventListener("click", () => { cmd("cancelar"); fimDownload(); });
+  $("avisoNao").addEventListener("click", () => { maisTarde = true; render(); });
+  $("btnCancelar").addEventListener("click", () => { cmd("cancelar"); atualizandoLauncher = false; fimDownload(); });
   document.addEventListener("keydown", e => {
     if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && ["r", "f", "p"].includes(e.key.toLowerCase()))) e.preventDefault();
     if (e.key === "Escape") { $("notasTela").hidden = true; fecharEng(); }
@@ -375,30 +507,42 @@
   document.addEventListener("contextmenu", e => e.preventDefault());
 
   if (JB) {
-    JB.addEventListener("estado", d => { estado = d; if (d.escolha) escolha = d.escolha; render(); });
-    JB.addEventListener("versoes", d => { versoes = d.lista || []; erroBusca = d.erro || ""; buscou = true; render(); });
+    JB.addEventListener("estado", d => {
+      const primeiro = !estado.geracao;
+      estado = d; escolha = d.escolha === "teste" ? "teste" : "estavel";
+      if (primeiro && d.atualizado) concluido = { tipo: "launcherAtualizado" };
+      render();
+    });
+    JB.addEventListener("versoes", d => { versoes = d.lista || []; erroBusca = d.erro ? { codigo: d.erro, status: d.status } : null; buscou = true; render(); automatico(); });
     JB.addEventListener("progresso", d => {
       if (!d) return;
-      const pct = d.total > 0 ? d.feito / d.total * 100 : 0;
+      const pct = d.total > 0 ? d.feito / d.total * 100 : 0, P = TEXTOS.progresso, total = d.total > 0 ? mb(d.total) : "";
       $("cheio").style.width = pct.toFixed(1) + "%";
-      $("progTxt").textContent = `Baixando ${semV(d.tag)}: ${mb(d.feito)}${d.total > 0 ? " de " + mb(d.total) : ""}`;
+      $("progTxt").textContent = d.launcher ? P.launcherParcial(mb(d.feito), total) : P.baixandoParcial(nome(d.tag), mb(d.feito), total);
     });
     JB.addEventListener("instalado", tag => {
-      const abrir = abrirDepois === tag;
-      abrirDepois = ""; agoraNao = false; avisoOk = "Versão " + semV(tag) + " instalada";
+      const abrirJa = abrirDepois === tag;
+      abrirDepois = ""; maisTarde = false; concluido = { tipo: "instalado", versao: nome(tag) };
       fimDownload();
-      if (abrir) { $("btnAbrir").disabled = true; $("btnAbrir").textContent = "Abrindo…"; cmd("abrir", tag); }
+      if (abrirJa) abrir(tag);
     });
-    JB.addEventListener("erro", msg => { fimDownload(); erroBusca = msg; avisoOk = ""; render(); });
+    JB.addEventListener("launcherAtualizado", () => { $("progTxt").textContent = TEXTOS.progresso.reiniciando; });
+    JB.addEventListener("launcherErro", () => { atualizandoLauncher = false; $("prog").hidden = true; render(); automatico(); });
+    JB.addEventListener("erro", e => { fimDownload(); erroBusca = e; concluido = null; render(); });
+    render();
     cmd("pronto");
   } else {
-    // prévia fora do programa
-    estado = { instaladas: ["v0.1.0"], atual: "v0.1.0" };
-    versoes = [
-      { tag: "v0.2.0", data: new Date().toISOString(), notas: "### Adicionado\n- Exemplo de novidade\n### Corrigido\n- Exemplo de correção", url: "https://x", tamanho: 4200000 },
-      { tag: "v0.2.0-beta.1", data: new Date().toISOString(), notas: "### Adicionado\n- Exemplo de teste", url: "https://x", teste: true },
-      { tag: "v0.1.0", data: new Date().toISOString(), notas: "### Adicionado\n- Primeira versão", url: "https://x" }];
-    buscou = true; render();
+    // prévia fora do programa (só pra testar a tela), ex.: index.html#atual=v0.7.5&canal=teste&minima=0.8.0&data=2027-03-01
+    // sem "atual" = primeira instalação; offline=1 = sem conexão
+    const q = new URLSearchParams(location.hash.slice(1));
+    const rel = (tag, teste, extra) => ({ tag, teste: !!teste, data: new Date().toISOString(), notas: "### Novo\n- " + (teste ? "O que entrou na parte " + tag.slice(1) : "Tudo o que entrou nas partes da " + tag.slice(1).split(".").slice(0, 2).join(".")) + "\n<!-- launcher: 2 -->" + (extra || ""), url: "https://x", tamanho: 4200000, launcherUrl: "https://x", geracao: 2 });
+    const min = q.get("minima") ? "\n<!-- minima: " + q.get("minima") + (q.get("data") ? " " + q.get("data") : "") + " -->" : "";
+    versoes = q.get("offline") ? [] : [rel("v0.9.2", true), rel("v0.9.1", true), rel("v0.8.7", false, min), rel("v0.8.6", true), rel("v0.7.5"), rel("v0.6.4")];
+    if (q.get("offline")) erroBusca = { codigo: "sem-conexao" };
+    const atual = q.get("atual") || "";
+    escolha = q.get("canal") === "teste" ? "teste" : "estavel";
+    estado = { instaladas: atual ? [atual] : [], atual, geracao: 2, dev: true };
+    buscou = true; render(); automatico();
   }
 </script>
 </body>

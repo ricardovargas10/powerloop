@@ -321,12 +321,16 @@ public:
     void setMicLatency (int samples)      { micLatency = juce::jmax (0, samples); }
     int instrumentoAtual() const          { return instAtual.load (std::memory_order_relaxed); }
 
+    // escolha lá de cima: o que você está tocando agora (guitarra, baixo ou violão), gravando ou não
+    void setInstrumentoAtual (int v)      { instAtual = juce::jlimit (0, 2, v); }
+
     // botão de instrumento da faixa: muda a faixa e já deixa o som pronto pra tocar esse instrumento
+    // (voz não mexe no que você está tocando: a voz passa sempre pelo microfone)
     void setInstrument (int id, int v)
     {
         v = juce::jlimit (0, 3, v);
         if (auto* t = find (id)) t->instrumento = v;
-        instAtual = v;
+        if (v < 3) instAtual = v;
     }
 
     // zoom do corte: a tela pede a onda de perto do trecho [de, ate] da gravação inteira
@@ -429,7 +433,8 @@ public:
             t->tail = 0;
             t->countPos = 0;
             t->recOffset = t->instrumento >= 2 ? micLatency : latency;
-            instAtual = t->instrumento.load();
+            if (t->instrumento < 3) instAtual = t->instrumento.load();
+            else if (instAtual.load() == 2) instAtual = 0;   // gravar voz: o microfone sai do modo violão
             t->state = countIn ? Count : Rec;
             t->dirty = true;
         }

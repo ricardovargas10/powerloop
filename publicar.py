@@ -1,0 +1,176 @@
+"""Publica a Release do PowerLoop no GitHub, com os dois .zip e o texto do CHANGELOG.
+
+Uso (na pasta do PowerLoop):
+    python publicar.py            publica como Pre-release (uma parte: 0.2.2, 0.2.3…) e pergunta antes
+    python publicar.py --release  publica como Release (a parte que fecha o objetivo do número)
+    python publicar.py --simular  só confere tudo, não publica nada
+    python publicar.py --sim      não pergunta antes de publicar
+
+Nas notas vai escondido <!-- launcher: N --> (POWERLOOP_LAUNCHER_GERACAO do CMakeLists.txt):
+é assim que os launchers sabem que existe um launcher mais novo e se atualizam sozinhos.
+
+Versão mínima (só quando uma mudança técnica exigir, ex.: servidor de contas):
+    python publicar.py --release --minima 0.8.0 --a-partir 2027-03-01
+    Quem estiver abaixo da 0.8.0 vê o aviso com o prazo; a partir da data, precisa atualizar pra continuar.
+    Sem --a-partir, vale na hora. Grava nas notas <!-- minima: 0.8.0 2027-03-01 -->.
+
+Antes, uma vez só: instalar o GitHub CLI e entrar com "gh auth login" (no Chrome da TEMERON).
+A versão vem do CMakeLists.txt; os .zip vêm do empacotar.ps1; a tag v<versão> já precisa estar no GitHub.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+PASTA = os.path.dirname(os.path.abspath(__file__))
+
+
+def rodar(*cmd):
+    r = subprocess.run(cmd, cwd=PASTA, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def parar(msg):
+    print("PAROU: " + msg)
+    sys.exit(1)
+
+
+def main():
+    simular = "--simular" in sys.argv
+    sem_perguntar = "--sim" in sys.argv
+    estavel = "--release" in sys.argv
+
+    def valor(opcao):
+        if opcao not in sys.argv:
+            return ""
+        i = sys.argv.index(opcao)
+        if i + 1 >= len(sys.argv) or sys.argv[i + 1].startswith("--"):
+            parar(f"faltou o valor depois de {opcao}")
+        return sys.argv[i + 1]
+
+    minima = valor("--minima").lstrip("vV")
+    a_partir = valor("--a-partir")
+    if minima and not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?", minima):
+        parar(f"versão mínima inválida: {minima} (use assim: 0.8.0)")
+    if a_partir and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a_partir):
+        parar(f"data inválida: {a_partir} (use assim: 2027-03-01)")
+    if a_partir and not minima:
+        parar("--a-partir só vale junto com --minima")
+
+    cm = open(os.path.join(PASTA, "CMakeLists.txt"), encoding="utf-8").read()
+    m = re.search(r"project\(PowerLoop VERSION ([0-9.]+)", cm)
+    if not m:
+        parar("não achei a versão no CMakeLists.txt")
+    versao = m.group(1)
+    t = re.search(r'set\(POWERLOOP_TESTE "([^"]*)"\)', cm)
+    teste = t.group(1) if t else ""
+    if teste:
+        versao += "-" + teste
+    tag = "v" + versao
+    g = re.search(r"set\(POWERLOOP_LAUNCHER_GERACAO (\d+)\)", cm)
+    if not g:
+        parar("não achei POWERLOOP_LAUNCHER_GERACAO no CMakeLists.txt")
+    geracao = int(g.group(1))
+    if teste:
+        estavel = False   # versão com "-beta" etc. nunca é Release
+
+    zips = [os.path.join(PASTA, "dist", f"PowerLoop-{tag}.zip"),
+            os.path.join(PASTA, "dist", f"PowerLoop-Launcher-{tag}.zip")]
+    for z in zips:
+        if not os.path.isfile(z):
+            parar(f"falta {z} (rode o empacotar.ps1)")
+
+    log = open(os.path.join(PASTA, "CHANGELOG.md"), encoding="utf-8").read()
+    n = re.search(r"^## \[" + re.escape(versao) + r"\][^\n]*\n(.*?)(?=^## \[|^\[)", log, re.S | re.M)
+    notas = n.group(1).strip() if n else ""
+    if not notas:
+        parar(f"não achei o texto da {versao} no CHANGELOG.md")
+
+    # Release: se chama pelo número do meio ("PowerLoop 0.8") e as notas juntam todas as partes da 0.8
+    # (como o Hytale: o "Update 3" do Release traz as Parts 1, 2 e 3 do Pre-release)
+    grande = ".".join(versao.split("-")[0].split(".")[:2])
+    titulo = f"PowerLoop {grande}" if estavel else f"PowerLoop {versao}"
+    if estavel:
+        partes = re.findall(r"^## \[(" + re.escape(grande) + r"\.\d+)\][^\n]*\n(.*?)(?=^## \[|^\[)", log, re.S | re.M)
+        ordem, itens = ["Novo", "Alterado", "Corrigido", "Removido"], {}
+        for _, texto in reversed(partes):   # da 1ª parte pra última
+            chave = None
+            for linha in texto.strip().splitlines():
+                h = re.match(r"^###\s+(\S+)", linha)
+                if h:
+                    chave = h.group(1)
+                    itens.setdefault(chave, [])
+                    if chave not in ordem:
+                        ordem.append(chave)
+                elif chave and linha.strip():
+                    itens[chave].append(linha)
+        notas = "\n\n".join(f"### {k}\n" + "\n".join(itens[k]) for k in ordem if itens.get(k))
+        if not notas:
+            parar(f"não achei o texto das partes da {grande} no CHANGELOG.md")
+
+    cod, saida = rodar("git", "remote", "get-url", "origin")
+    r = re.search(r"github\.com[:/](.+?)(?:\.git)?$", saida)
+    if cod != 0 or not r:
+        parar("não achei o repositório do GitHub")
+    repo = r.group(1)
+
+    cod, saida = rodar("git", "ls-remote", "--tags", "origin", tag)
+    if cod != 0 or tag not in saida:
+        parar(f"a tag {tag} ainda não está no GitHub")
+
+    print(f"Versão:  {versao}")
+    print("Canal:   " + ("RELEASE (fecha o número; todo mundo recebe)" if estavel else "Pre-release (só quem escolheu Pre-release no launcher)"))
+    print(f"Launcher: geração {geracao}")
+    if minima:
+        print(f"Mínima:  {minima}" + (f" a partir de {a_partir}" if a_partir else " (vale na hora!)"))
+    print(f"GitHub:  {repo}  ·  tag {tag}")
+    for z in zips:
+        print(f"Arquivo: {os.path.basename(z)}  ({os.path.getsize(z) / 1048576:.1f} MB)")
+    print(f"Título:  {titulo}" + (f"  (junta as partes {', '.join(v for v, _ in partes)})" if estavel else ""))
+    print("Texto:   " + notas.splitlines()[0] + f"  (+{len(notas.splitlines()) - 1} linhas)")
+
+    gh = shutil.which("gh") or next((c for c in (r"C:\Program Files\GitHub CLI\gh.exe",) if os.path.isfile(c)), None)
+    if not gh:
+        if simular:
+            print("Conferido. (falta instalar o GitHub CLI para publicar de verdade)")
+            return
+        parar("o GitHub CLI não está instalado")
+
+    cod, _ = rodar(gh, "auth", "status", "-h", "github.com")
+    if cod != 0:
+        parar('falta entrar no GitHub: rode "gh auth login" uma vez')
+
+    cod, _ = rodar(gh, "release", "view", tag, "--repo", repo)
+    if cod == 0:
+        parar(f"a Release {tag} já existe no GitHub (não mexi em nada)")
+
+    if simular:
+        print("Conferido. Nada foi publicado (--simular).")
+        return
+    canal = "Release" if estavel else "Pre-release"
+    if not sem_perguntar and input(f"Publicar a {tag} como {canal} agora? (s/n) ").strip().lower() not in ("s", "sim"):
+        print("Nada foi publicado.")
+        return
+
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
+        f.write(notas + f"\n\n<!-- launcher: {geracao} -->\n")
+        if minima:
+            f.write(f"<!-- minima: {minima}{' ' + a_partir if a_partir else ''} -->\n")
+        arq_notas = f.name
+    try:
+        cmd = [gh, "release", "create", tag, *zips, "--repo", repo, "--verify-tag",
+               "--title", titulo, "--notes-file", arq_notas]
+        cmd += ["--latest"] if estavel else ["--prerelease", "--latest=false"]
+        cod, saida = rodar(*cmd)
+    finally:
+        os.remove(arq_notas)
+    if cod != 0:
+        parar("o GitHub recusou: " + saida.splitlines()[-1] if saida else "erro sem mensagem")
+    print("Publicado: " + saida.splitlines()[-1])
+
+
+if __name__ == "__main__":
+    main()

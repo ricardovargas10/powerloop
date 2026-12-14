@@ -154,6 +154,7 @@ private:
 
         if (action == "bateria.bpm")            { g.setBpm ((float) (double) value); engine.setParam ("bpm", g.getBpm()); }
         else if (action == "bateria.modo")      g.setMode ((int) value);
+        else if (action == "instrumento")       g.setInstrumentoAtual ((int) value);
         else if (action == "bateria.volume")    g.setDrumVolume ((float) (double) value);
         else if (action == "bateria.padrao")    { for (int i = 0; i < 3; ++i) g.setPattern (i, (int) value[i]); }
         else if (action == "bateria.virada")    g.requestFill();
@@ -733,9 +734,20 @@ public:
                 if (s0 >= total + 4800) picoPlay = juce::jmax (picoPlay, io.getMagnitude (0, block));
                 if (s0 < total) picoGuit = juce::jmax (picoGuit, std::abs (dry[(size_t) (s0 % n)]));
             }
-            folder.getChildFile ("12-faixa-voz.txt").replaceWithText (
-                "instrumento=" + juce::String ((int) g->describe()["faixas"][0]["instrumento"])
-                + " pico tocando=" + juce::String (picoPlay) + " (microfone 0.3)\n");
+            juce::String txt = "instrumento=" + juce::String ((int) g->describe()["faixas"][0]["instrumento"])
+                + " pico tocando=" + juce::String (picoPlay) + " (microfone 0.3)\n";
+
+            // escolha lá de cima (tocar sem gravar): baixo vale na hora e a faixa nova já vem como baixo
+            g->setInstrumentoAtual (1);
+            txt << "cima=baixo -> atual=" << g->instrumentoAtual();
+            g->addTrack (2);
+            txt << " faixa nova=" << (int) g->describe()["faixas"][1]["instrumento"];
+            g->setInstrument (1, 3);
+            txt << " | faixa de voz escolhida -> atual=" << g->instrumentoAtual();
+            g->setInstrumentoAtual (2);
+            g->pressRec (1);
+            txt << " | violao + gravar voz -> atual=" << g->instrumentoAtual() << "\n";
+            folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
         }
 
         juce::AudioBuffer<float> in (1, n);

@@ -2,8 +2,11 @@ cmake_minimum_required(VERSION 3.22)
 # Versão no padrão SemVer (semver.org): MAJOR.MINOR.PATCH
 #   PATCH (0.1.1): só correção  ·  MINOR (0.2.0): coisa nova  ·  MAJOR (1.0.0): versão pronta/estável pras lives
 #   Versão de teste: preencha POWERLOOP_TESTE (ex.: "beta.1" vira 0.2.0-beta.1)
-project(PowerLoop VERSION 0.2.1 LANGUAGES C CXX)
+project(PowerLoop VERSION 0.2.2 LANGUAGES C CXX)
 set(POWERLOOP_TESTE "")
+# Geração do launcher: suba 1 só quando o launcher mudar. Quem tem um launcher de geração menor se atualiza sozinho.
+# (o publicar.py grava esse número nas notas da Release)
+set(POWERLOOP_LAUNCHER_GERACAO 2)
 if(POWERLOOP_TESTE)
     set(POWERLOOP_VERSAO "${PROJECT_VERSION}-${POWERLOOP_TESTE}")
 else()
@@ -87,6 +90,7 @@ target_compile_definitions(PowerLoopLauncher PRIVATE
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:PowerLoopLauncher,JUCE_VERSION>"
     POWERLOOP_REPO="ricardovargas10/powerloop"
     POWERLOOP_VERSAO="${POWERLOOP_VERSAO}"
+    POWERLOOP_LAUNCHER_GERACAO=${POWERLOOP_LAUNCHER_GERACAO}
     POWERLOOP_FONTE="${CMAKE_CURRENT_SOURCE_DIR}")
 
 if(MSVC)

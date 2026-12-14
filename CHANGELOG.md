@@ -2,15 +2,30 @@
 
 Todas as mudanças do PowerLoop ficam anotadas aqui.
 
-O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e os números seguem o
 [Semantic Versioning](https://semver.org/lang/pt-BR/) (MAJOR.MINOR.PATCH):
 
-- **PATCH** (0.1.0 → 0.1.1): só correção de problema.
-- **MINOR** (0.1.0 → 0.2.0): coisa nova (pedal, função, tela).
-- **MAJOR** (0.x → 1.0.0): quando o PowerLoop estiver pronto e estável pras lives. Enquanto começar com 0, tudo ainda pode mudar.
-- **Teste**: versões com `-beta.1`, `-beta.2`... (ex.: 0.2.0-beta.1) saem como "pre-release" no GitHub e só aparecem no launcher em "Teste (beta)".
+- **Versão principal** (0.2, 0.3…): cada uma tem um objetivo. Quando o objetivo é concluído, ela sai como **Release**,
+  com as novidades de todas as partes reunidas.
+- **Partes** (0.2.1, 0.2.2…): as etapas até o objetivo. Saem como **Pre-release** e só aparecem para quem escolheu
+  Pre-release no launcher.
+- **1.0**: quando o PowerLoop estiver completo. Enquanto começar com 0, tudo ainda pode mudar.
 
 ## [Ainda não lançado]
+
+## [0.2.2] - 2026-12-14
+
+### Novo
+- **Atualização automática do launcher**: novas versões do launcher passam a ser instaladas automaticamente. Quem usa o launcher da 0.2.1 ou anterior precisa baixá-lo manualmente uma única vez.
+- **Instalação inicial**: na primeira execução, o launcher instala a versão mais recente do PowerLoop.
+- **Canais Release e Pre-release**: o Release recebe apenas as versões completas (ex.: 0.3), com as novidades de todas as partes reunidas; o Pre-release recebe cada parte (0.3.1, 0.3.2…) antes do lançamento completo. No Pre-release, o launcher fica roxo.
+- **Gerenciamento de versões**: apenas a versão em uso fica no computador; as anteriores são removidas após a atualização.
+- **Atualizações opcionais**: o launcher avisa quando há uma versão nova, e atualizar fica a critério do usuário. Se uma mudança técnica exigir, poderá ser definida uma versão mínima, sempre com aviso e data informados com antecedência.
+- **Registro de atividades** (`launcher.log`) na pasta de instalação, para suporte técnico.
+
+### Corrigido
+- A seleção de **Instrumento** (Guitarra, Baixo ou Violão) voltou à barra superior: vale imediatamente, mesmo sem gravar, e novas faixas já são criadas com ela. Em cada faixa, o instrumento continua definindo a gravação.
+- As listas da barra superior se ajustam a telas menores, sem cortar o texto.
 
 ## [0.2.1] - 2026-12-14
 
@@ -27,7 +42,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - A voz não fazia nada: agora o microfone passa pelo PowerLoop de verdade, com limpeza, compressor, grave/médio/agudo, reverb, eco, volume, dobra, harmonia (agora com "Desligada") e os efeitos zoeira (rádio, megafone, robô, voz grossa, voz fina). Pedais "Efeitos" e "Mudo" (tecla M) funcionando.
 - Botão Play fica verde enquanto a faixa toca.
 
-### Mudado
+### Alterado
 - Cada faixa tem um botão de instrumento: Guitarra, Baixo, Violão ou Voz. Ele já ajusta o som (Baixo liga o modo baixo; Violão e Voz gravam o microfone). Saiu o Guitarra/Baixo da barra de cima.
 - A saída abre igual à do Windows (fone ou caixa de som) e troca junto quando você troca no Windows. Dá pra fixar uma saída se quiser.
 - Nova saída "Chamada": manda tudo, com a sua voz junto, pro Discord ou pra live (ex.: cabo do Voicemeeter).
@@ -45,7 +60,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Barra de cima quebrando o texto do Stream Deck e do volume geral. O Stream Deck aparece como "Em breve" (ainda não existe; antes dizia "Conectado").
 - Estalo no ponto em que a faixa recomeça.
 
-### Mudado
+### Alterado
 - Nova ordem da tela: Loop station, Pedais, Amplificador e Voz, Bateria.
 - Loops salvos guardam a gravação inteira e o corte, então dá pra ajustar de novo depois de abrir.
 
@@ -64,7 +79,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.1...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.2...v0.2.1
 [0.1.2]: https://github.com/ricardovargas10/powerloop/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.0...v0.1.1

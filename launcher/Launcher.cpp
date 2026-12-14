@@ -1,6 +1,16 @@
 // PowerLoop Launcher: confere as versões publicadas no GitHub, instala/atualiza e abre o PowerLoop.
-// Cada versão fica na sua própria pasta (%LOCALAPPDATA%\PowerLoop\versoes\<versão>), então dá pra voltar
-// pra uma anterior se a nova der problema antes de uma live.
+//
+// Regras (desde a 0.2.2):
+// - o launcher se atualiza sozinho quando sai uma "geração" nova dele (o publicar.py marca a geração nas notas da Release);
+// - na primeira abertura num PC, ele instala a versão mais nova, sem opção de pular;
+// - duas escolhas: Estável (só as versões que fecham um número) e Acompanhar tudo (cada parte);
+// - no PC fica só a versão em uso: as outras são apagadas;
+// - atualizar o app é escolha da pessoa; só quando uma mudança técnica exige, a gente define uma versão mínima
+//   (publicar.py --minima), com prazo avisado antes. Quem fica abaixo dela depois do prazo precisa atualizar.
+//
+// Teste sem mexer na instalação de verdade:
+//   "PowerLoop Launcher.exe" --pasta "<pasta vazia>" --api http://127.0.0.1:<porta>/releases.json --fora-da-tela
+// O que acontece fica anotado em <pasta>\launcher.log (o mesmo arquivo existe na instalação de verdade).
 #include <JuceHeader.h>
 #include "LauncherData.h"
 
@@ -11,48 +21,122 @@ namespace
     using Resource = juce::WebBrowserComponent::Resource;
     const juce::String repo = POWERLOOP_REPO;
     const juce::String cabecalhos = "User-Agent: PowerLoop-Launcher\r\nAccept: application/vnd.github+json";
+    constexpr int geracao = POWERLOOP_LAUNCHER_GERACAO;
 
     juce::String T (const char* utf8) { return juce::String::fromUTF8 (utf8); }
 
-    juce::File pastaBase()     { return juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("PowerLoop"); }
+    // ----- argumentos (modo de teste e reabertura depois de se atualizar) -----
+    struct Argumentos
+    {
+        juce::File pasta;
+        juce::String api;
+        bool foraDaTela = false, atualizado = false, instalar = false;
+    };
+
+    Argumentos& args()
+    {
+        static Argumentos a;
+        return a;
+    }
+
+    void lerArgumentos (const juce::String& linha)
+    {
+        auto t = juce::StringArray::fromTokens (linha, true);
+        auto& a = args();
+        for (int i = 0; i < t.size(); ++i)
+        {
+            const auto s = t[i].unquoted();
+            if (s == "--pasta" && i + 1 < t.size())
+            {
+                auto caminho = t[++i].unquoted();
+                if (juce::File::isAbsolutePath (caminho))
+                    a.pasta = juce::File (caminho);
+            }
+            else if (s == "--api" && i + 1 < t.size())   a.api = t[++i].unquoted();
+            else if (s == "--fora-da-tela")              a.foraDaTela = true;
+            else if (s == "--atualizado")                a.atualizado = true;
+            else if (s == "--instalar")                  a.instalar = true;
+        }
+    }
+
+    bool modoTeste() { return args().pasta != juce::File(); }
+
+    juce::File pastaBase()
+    {
+        return modoTeste() ? args().pasta
+                           : juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("PowerLoop");
+    }
     juce::File pastaVersoes()  { auto f = pastaBase().getChildFile ("versoes"); f.createDirectory(); return f; }
     juce::File arquivoAtual()  { return pastaBase().getChildFile ("atual.txt"); }
     juce::File exeDa (const juce::String& tag) { return pastaVersoes().getChildFile (juce::File::createLegalFileName (tag)).getChildFile ("PowerLoop.exe"); }
-
     juce::File arquivoEscolha() { return pastaBase().getChildFile ("escolha.txt"); }
 
     // O launcher se instala numa pasta fixa e cria os atalhos "PowerLoop" (área de trabalho e menu Iniciar).
-    // Assim ele sempre abre antes do app. Rodando da pasta do projeto (build), só faz isso com --instalar.
+    // Assim ele sempre abre antes do app. Rodando da pasta do projeto (build), só faz isso com --instalar ou no teste.
     juce::File launcherInstalado() { return pastaBase().getChildFile ("Launcher").getChildFile ("PowerLoop Launcher.exe"); }
+    juce::File arquivoGeracao()    { return launcherInstalado().getSiblingFile ("geracao.txt"); }
 
     bool modoDev()
     {
         return juce::File::getSpecialLocation (juce::File::currentExecutableFile).isAChildOf (juce::File (POWERLOOP_FONTE));
     }
 
-    void instalarLauncher (bool forcar)
+    // anotações pra entender o que aconteceu no PC de alguém (suporte)
+    void anotar (const juce::String& texto)
     {
-        if (modoDev() && ! forcar)
+        pastaBase().createDirectory();
+        auto log = pastaBase().getChildFile ("launcher.log");
+        if (log.getSize() > 256 * 1024)
+            log.replaceWithText (log.loadFileAsString().getLastCharacters (64 * 1024));
+        log.appendText (juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H:%M:%S") + "  [g" + juce::String (geracao) + "] " + texto + "\n");
+    }
+
+    // repete os argumentos de teste quando o launcher se reabre
+    juce::String argumentosDeTeste()
+    {
+        if (! modoTeste())
+            return {};
+        juce::String s = " --pasta \"" + args().pasta.getFullPathName() + "\"";
+        if (args().api.isNotEmpty())
+            s << " --api \"" << args().api << "\"";
+        if (args().foraDaTela)
+            s << " --fora-da-tela";
+        return s;
+    }
+
+    bool urlPermitida (const juce::String& url)
+    {
+        return url.startsWith ("https://") || (modoTeste() && url.startsWith ("http://127.0.0.1"));
+    }
+
+    void instalarLauncher()
+    {
+        if (modoDev() && ! args().instalar && ! modoTeste())
             return;
 
         auto eu = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
         auto destino = launcherInstalado();
-        auto versaoArq = destino.getSiblingFile ("versao.txt");
+        destino.getSiblingFile ("PowerLoop Launcher.exe.old").deleteFile();   // sobra da última atualização
 
         if (eu != destino)
         {
             destino.getParentDirectory().createDirectory();
-            const auto instalada = versaoArq.loadFileAsString().trim();
-            // copia se não tem ou se este launcher é mais novo (ou igual, pra consertar um arquivo estragado)
-            if (! destino.existsAsFile() || instalada.isEmpty()
-                || juce::String (POWERLOOP_VERSAO).compareNatural (instalada) >= 0)
+            const int instalada = arquivoGeracao().loadFileAsString().getIntValue();   // 0 = launcher de antes da 0.2.2
+            // copia se não tem ou se este launcher é de geração igual ou mais nova (igual conserta um arquivo estragado)
+            if (! destino.existsAsFile() || geracao >= instalada)
             {
                 if (eu.copyFileTo (destino))
-                    versaoArq.replaceWithText (POWERLOOP_VERSAO);
+                {
+                    arquivoGeracao().replaceWithText (juce::String (geracao));
+                    destino.getSiblingFile ("versao.txt").replaceWithText (POWERLOOP_VERSAO);   // launchers antigos não se copiam por cima
+                    anotar ("launcher instalado em " + destino.getFullPathName());
+                }
             }
         }
+        else if (arquivoGeracao().loadFileAsString().getIntValue() != geracao)
+            arquivoGeracao().replaceWithText (juce::String (geracao));
 
-        if (! destino.existsAsFile())
+        if (! destino.existsAsFile() || modoTeste())
             return;
 
         auto atalho = [&destino] (const juce::File& pasta)
@@ -78,6 +162,17 @@ namespace
             if (d.getChildFile ("PowerLoop.exe").existsAsFile())
                 tags.add (d.getFileName());
         return tags;
+    }
+
+    // no PC fica só a versão em uso; uma pasta que não deu pra apagar (app aberto) sai na próxima vez
+    void limparVersoes (const juce::String& manter)
+    {
+        if (manter.isEmpty())
+            return;
+        const auto nomeManter = juce::File::createLegalFileName (manter);
+        for (auto& d : pastaVersoes().findChildFiles (juce::File::findDirectories, false))
+            if (d.getFileName() != nomeManter)
+                anotar ((d.deleteRecursively() ? T ("apagou a versão antiga ") : T ("não deu pra apagar agora (está aberta?) ")) + d.getFileName());
     }
 
     std::optional<Resource> recurso (const juce::String& url)
@@ -147,10 +242,12 @@ private:
     juce::WebBrowserComponent::Options opcoes()
     {
         using Opt = juce::WebBrowserComponent::Options;
+        auto dados = modoTeste() ? pastaBase().getChildFile ("webview")
+                                 : juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("PowerLoopLauncher");
         return Opt{}
             .withBackend (Opt::Backend::webview2)
             .withWinWebView2Options (Opt::WinWebView2{}
-                                         .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("PowerLoopLauncher"))
+                                         .withUserDataFolder (dados)
                                          .withBackgroundColour (juce::Colour (0xff0d0e10))
                                          .withStatusBarDisabled())
             .withNativeIntegrationEnabled()
@@ -159,6 +256,15 @@ private:
     }
 
     void emitir (const juce::String& evento, const juce::var& valor) { browser.emitEventIfBrowserIsVisible (evento, valor); }
+
+    // erros vão pra tela como código (ex.: "sem-conexao"); a frase que o usuário lê fica no TEXTOS da tela
+    void emitirErro (const char* codigo, const juce::String& tag = {})
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("codigo", codigo);
+        o->setProperty ("tag", tag);
+        emitir ("erro", juce::var (o));
+    }
 
     void enviarEstado()
     {
@@ -169,8 +275,11 @@ private:
         o->setProperty ("instaladas", inst);
         o->setProperty ("atual", versaoAtual());
         o->setProperty ("launcher", POWERLOOP_VERSAO);
+        o->setProperty ("geracao", geracao);
+        o->setProperty ("dev", modoDev() && ! modoTeste());   // rodando da pasta do projeto: não se atualiza
+        o->setProperty ("atualizado", args().atualizado);
         auto escolha = arquivoEscolha().loadFileAsString().trim();
-        o->setProperty ("escolha", escolha.isNotEmpty() ? escolha : juce::String ("estavel"));
+        o->setProperty ("escolha", escolha == "teste" ? juce::String ("teste") : juce::String ("estavel"));
         o->setProperty ("repo", repo);
         o->setProperty ("pasta", pastaBase().getFullPathName());
         emitir ("estado", juce::var (o));
@@ -184,15 +293,21 @@ private:
         if (acao == "pronto")          { enviarEstado(); verificar(); }
         else if (acao == "verificar")  verificar();
         else if (acao == "instalar")   instalar (valor["tag"].toString(), valor["url"].toString());
-        else if (acao == "cancelar")   { download.reset(); baixando = {}; emitir ("progresso", juce::var()); }
-        else if (acao == "usar")
+        else if (acao == "atualizarLauncher") atualizarLauncher (valor["url"].toString(), (int) valor["geracao"], valor["tag"].toString());
+        else if (acao == "cancelar")
         {
-            auto tag = valor.toString();
-            if (exeDa (tag).existsAsFile())
-                arquivoAtual().replaceWithText (tag);
-            enviarEstado();
+            if (download != nullptr)
+                anotar ("download cancelado: " + baixando);
+            download.reset(); baixando = {}; baixandoLauncher = false;
+            emitir ("progresso", juce::var());
         }
-        else if (acao == "escolha")    arquivoEscolha().replaceWithText (valor.toString());
+        else if (acao == "escolha")
+        {
+            const auto e = valor.toString() == "teste" ? "teste" : "estavel";
+            arquivoEscolha().replaceWithText (e);
+            anotar (juce::String ("escolheu: ") + e);
+        }
+        else if (acao == "anotar")     anotar ("tela: " + valor.toString());
         else if (acao == "abrir")
         {
             auto tag = valor.toString().isNotEmpty() ? valor.toString() : versaoAtual();
@@ -200,11 +315,15 @@ private:
             if (exe.existsAsFile() && exe.startAsProcess ("--launcher"))
             {
                 arquivoAtual().replaceWithText (tag);
+                anotar ("abriu o PowerLoop " + tag);
                 // o launcher fecha quando o PowerLoop abre
                 juce::Timer::callAfterDelay (900, [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
             }
             else
-                emitir ("erro", T ("Não deu pra abrir o PowerLoop ") + tag + ".");
+            {
+                anotar (T ("não abriu o PowerLoop ") + tag);
+                emitirErro ("abrir-falhou", tag);
+            }
         }
         else if (acao == "github")     juce::URL ("https://github.com/" + repo + "/releases").launchInDefaultBrowser();
         else if (acao == "pasta")      pastaBase().revealToUser();
@@ -218,8 +337,10 @@ private:
         if (busca.joinable())
             busca.join();
 
+        const auto endereco = args().api.isNotEmpty() ? args().api
+                                                      : "https://api.github.com/repos/" + repo + "/releases?per_page=100";
         juce::Component::SafePointer<LauncherComponent> eu (this);
-        busca = std::thread ([eu]
+        busca = std::thread ([eu, endereco]
         {
             int status = 0;
             juce::String texto;
@@ -229,7 +350,7 @@ private:
                                   .withNumRedirectsToFollow (5)
                                   .withStatusCode (&status);
 
-            if (auto in = juce::URL ("https://api.github.com/repos/" + repo + "/releases?per_page=30").createInputStream (opcoesRede))
+            if (auto in = juce::URL (endereco).createInputStream (opcoesRede))
                 texto = in->readEntireStreamAsString();
 
             juce::MessageManager::callAsync ([eu, status, texto]
@@ -240,6 +361,13 @@ private:
                 eu->receberLista (status, texto);
             });
         });
+    }
+
+    // geração do launcher que veio junto com a Release (marcada pelo publicar.py nas notas: <!-- launcher: N -->)
+    static int geracaoNasNotas (const juce::String& notas)
+    {
+        const int i = notas.indexOf ("<!-- launcher:");
+        return i < 0 ? 0 : notas.substring (i + 14).trimStart().getIntValue();
     }
 
     void receberLista (int status, const juce::String& texto)
@@ -255,17 +383,23 @@ private:
                 if ((bool) r["draft"])
                     continue;
 
-                juce::String url;
-                juce::int64 tamanho = 0;
+                juce::String url, urlLauncher;
+                juce::int64 tamanho = 0, tamanhoLauncher = 0;
                 if (auto* assets = r["assets"].getArray())
                     for (auto& a : *assets)
                     {
                         auto nome = a["name"].toString();
-                        if (nome.endsWithIgnoreCase (".zip") && nome.containsIgnoreCase ("PowerLoop") && ! nome.containsIgnoreCase ("Launcher"))
+                        if (! nome.endsWithIgnoreCase (".zip") || ! nome.containsIgnoreCase ("PowerLoop"))
+                            continue;
+                        if (nome.containsIgnoreCase ("Launcher"))
+                        {
+                            urlLauncher = a["browser_download_url"].toString();
+                            tamanhoLauncher = (juce::int64) a["size"];
+                        }
+                        else if (url.isEmpty())
                         {
                             url = a["browser_download_url"].toString();
                             tamanho = (juce::int64) a["size"];
-                            break;
                         }
                     }
 
@@ -277,15 +411,17 @@ private:
                 item->setProperty ("teste", r["prerelease"]);
                 item->setProperty ("url", url);
                 item->setProperty ("tamanho", tamanho);
+                item->setProperty ("launcherUrl", urlLauncher);
+                item->setProperty ("launcherTamanho", tamanhoLauncher);
+                item->setProperty ("geracao", geracaoNasNotas (r["body"].toString()));
                 lista.add (juce::var (item));
             }
         }
         else
         {
-            o->setProperty ("erro", status == 0 ? T ("Sem internet ou o GitHub não respondeu.")
-                                  : status == 404 ? T ("Não achei o projeto no GitHub.")
-                                  : status == 403 ? "O GitHub pediu pra esperar um pouco (muitas consultas). Tente daqui a alguns minutos."
-                                  : "O GitHub respondeu com erro " + juce::String (status) + ".");
+            anotar (T ("lista de versões falhou (status ") + juce::String (status) + ")");
+            o->setProperty ("erro", status == 0 ? "sem-conexao" : status == 404 ? "nao-encontrado" : status == 403 ? "limite" : "servidor");
+            o->setProperty ("status", status);
         }
 
         o->setProperty ("lista", lista);
@@ -293,30 +429,123 @@ private:
         enviarEstado();
     }
 
-    // ----- baixar e instalar -----
-    void instalar (const juce::String& tag, const juce::String& url)
+    // ----- baixar -----
+    bool comecarDownload (const juce::String& url, const juce::String& nomeZip)
     {
-        if (download != nullptr || tag.isEmpty() || ! url.startsWith ("https://"))
-            return;
-
-        baixando = tag;
-        zip = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("PowerLoop-" + juce::File::createLegalFileName (tag) + ".zip");
+        zip = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (nomeZip);
         zip.deleteFile();
         download = juce::URL (url).downloadToFile (zip, juce::URL::DownloadTaskOptions{}
                                                             .withExtraHeaders ("User-Agent: PowerLoop-Launcher")
                                                             .withListener (this));
-        if (download == nullptr)
+        return download != nullptr;
+    }
+
+    void instalar (const juce::String& tag, const juce::String& url)
+    {
+        if (download != nullptr || tag.isEmpty() || ! urlPermitida (url))
+            return;
+
+        baixando = tag;
+        baixandoLauncher = false;
+        anotar ("baixando o PowerLoop " + tag);
+        if (! comecarDownload (url, "PowerLoop-" + juce::File::createLegalFileName (tag) + ".zip"))
         {
             baixando = {};
-            emitir ("erro", T ("Não deu pra começar o download."));
+            emitirErro ("download-nao-iniciou", tag);
         }
     }
 
+    // ----- o launcher se atualiza sozinho -----
+    void atualizarLauncher (const juce::String& url, int gen, const juce::String& tag)
+    {
+        auto recusar = [this] (const juce::String& motivo) { anotar (T ("não se atualizou: ") + motivo); emitir ("launcherErro", motivo); };
+
+        if (download != nullptr)                 return recusar (T ("já tem um download andando"));
+        if (gen <= geracao || ! urlPermitida (url)) return recusar (T ("pedido inválido"));
+        if (modoDev() && ! modoTeste())          return recusar ("rodando da pasta do projeto");
+
+        // trava contra repetição: a mesma geração não é tentada de novo em menos de 10 minutos
+        auto trava = pastaBase().getChildFile ("auto-atualizacao.txt");
+        auto ultima = juce::StringArray::fromTokens (trava.loadFileAsString(), " ", "");
+        if (ultima.size() == 2 && ultima[0].getIntValue() == gen
+            && juce::Time::currentTimeMillis() - ultima[1].getLargeIntValue() < 10 * 60 * 1000)
+            return recusar (T ("a geração ") + juce::String (gen) + T (" já foi tentada agora há pouco"));
+        pastaBase().createDirectory();
+        trava.replaceWithText (juce::String (gen) + " " + juce::String (juce::Time::currentTimeMillis()));
+
+        baixando = tag;
+        baixandoLauncher = true;
+        geracaoBaixando = gen;
+        anotar (T ("baixando o launcher geração ") + juce::String (gen) + " (" + tag + ")");
+        if (! comecarDownload (url, "PowerLoop-Launcher-g" + juce::String (gen) + ".zip"))
+        {
+            baixando = {};
+            baixandoLauncher = false;
+            recusar (T ("não deu pra começar o download"));
+        }
+    }
+
+    void instalarLauncherNovo (bool ok)
+    {
+        const int gen = geracaoBaixando;
+        const auto tag = baixando;
+        baixando = {};
+        baixandoLauncher = false;
+        download.reset();
+        emitir ("progresso", juce::var());
+
+        auto falhou = [this] (const juce::String& motivo) { anotar ("atualizar o launcher falhou: " + motivo); emitir ("launcherErro", motivo); };
+
+        if (! ok || ! zip.existsAsFile())
+            return falhou (T ("o download não terminou"));
+
+        auto temp = pastaBase().getChildFile ("launcher-novo");
+        temp.deleteRecursively();
+        temp.createDirectory();
+        juce::ZipFile arquivo (zip);
+        auto resultado = arquivo.uncompressTo (temp, true);
+        zip.deleteFile();
+        auto achados = temp.findChildFiles (juce::File::findFiles, true, "PowerLoop Launcher.exe");
+        if (resultado.failed() || achados.isEmpty())
+        {
+            temp.deleteRecursively();
+            return falhou (T ("o arquivo baixado não tem o launcher dentro"));
+        }
+
+        // um .exe aberto não pode ser apagado, mas pode mudar de nome: o velho vira .old e sai na próxima abertura
+        auto destino = launcherInstalado();
+        destino.getParentDirectory().createDirectory();
+        auto velho = destino.getSiblingFile ("PowerLoop Launcher.exe.old");
+        velho.deleteFile();
+        if (destino.existsAsFile() && ! destino.moveFileTo (velho))
+        {
+            temp.deleteRecursively();
+            return falhou (T ("não deu pra trocar o arquivo do launcher"));
+        }
+        if (! achados[0].copyFileTo (destino))
+        {
+            velho.moveFileTo (destino);
+            temp.deleteRecursively();
+            return falhou (T ("não deu pra copiar o launcher novo"));
+        }
+        temp.deleteRecursively();
+        arquivoGeracao().replaceWithText (juce::String (gen));
+        destino.getSiblingFile ("versao.txt").replaceWithText (tag.trimCharactersAtStart ("vV"));
+
+        anotar (T ("launcher atualizado pra geração ") + juce::String (gen) + ": reabrindo");
+        emitir ("launcherAtualizado", gen);
+        if (! destino.startAsProcess ("--atualizado" + argumentosDeTeste()))
+            return falhou (T ("não deu pra abrir o launcher novo"));
+        juce::Timer::callAfterDelay (300, [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
+    }
+
+    // ----- progresso e fim do download -----
     void progress (juce::URL::DownloadTask*, juce::int64 feito, juce::int64 total) override
     {
         juce::Component::SafePointer<LauncherComponent> eu (this);
         auto tag = baixando;
-        juce::MessageManager::callAsync ([eu, tag, feito, total]
+        const bool doLauncher = baixandoLauncher;
+        juce::MessageManager::callAsync ([eu, tag, feito, total, doLauncher]
         {
             if (eu == nullptr)
                 return;
@@ -324,6 +553,7 @@ private:
             o->setProperty ("tag", tag);
             o->setProperty ("feito", feito);
             o->setProperty ("total", total);
+            o->setProperty ("launcher", doLauncher);
             eu->emitir ("progresso", juce::var (o));
         });
     }
@@ -332,7 +562,15 @@ private:
     {
         ok = ok && ! task->hadError() && task->statusCode() < 400;
         juce::Component::SafePointer<LauncherComponent> eu (this);
-        juce::MessageManager::callAsync ([eu, ok] { if (eu != nullptr) eu->terminarInstalacao (ok); });
+        juce::MessageManager::callAsync ([eu, ok]
+        {
+            if (eu == nullptr)
+                return;
+            if (eu->baixandoLauncher)
+                eu->instalarLauncherNovo (ok);
+            else
+                eu->terminarInstalacao (ok);
+        });
     }
 
     void terminarInstalacao (bool ok)
@@ -342,9 +580,13 @@ private:
         download.reset();
         emitir ("progresso", juce::var());
 
+        if (tag.isEmpty())   // cancelado
+            return;
+
         if (! ok || ! zip.existsAsFile())
         {
-            emitir ("erro", T ("O download não terminou. Confira a internet e tente de novo."));
+            anotar ("download do PowerLoop " + tag + T (" não terminou"));
+            emitirErro ("download-interrompido", tag);
             return;
         }
 
@@ -362,7 +604,8 @@ private:
         if (resultado.failed() || achados.isEmpty())
         {
             temp.deleteRecursively();
-            emitir ("erro", T ("O arquivo baixado não tem o PowerLoop dentro."));
+            anotar ("o arquivo do PowerLoop " + tag + " veio sem o programa");
+            emitirErro ("arquivo-invalido", tag);
             return;
         }
 
@@ -373,6 +616,8 @@ private:
         temp.deleteRecursively();
 
         arquivoAtual().replaceWithText (tag);
+        anotar ("instalou o PowerLoop " + tag);
+        limparVersoes (tag);
         emitir ("instalado", tag);
         enviarEstado();
     }
@@ -380,6 +625,8 @@ private:
     juce::WebBrowserComponent browser { opcoes() };
     std::unique_ptr<juce::URL::DownloadTask> download;
     juce::String baixando;
+    bool baixandoLauncher = false;
+    int geracaoBaixando = 0;
     juce::File zip;
     std::thread busca;
     std::atomic<bool> buscando { false };
@@ -393,11 +640,20 @@ class LauncherApplication : public juce::JUCEApplication
 public:
     const juce::String getApplicationName() override    { return JUCE_APPLICATION_NAME_STRING; }
     const juce::String getApplicationVersion() override { return POWERLOOP_VERSAO; }
-    bool moreThanOneInstanceAllowed() override          { return false; }
 
-    void initialise (const juce::String& args) override
+    // só um launcher aberto; no teste, e logo depois de se atualizar (o velho ainda está fechando), pode ter dois
+    bool moreThanOneInstanceAllowed() override
     {
-        instalarLauncher (args.contains ("--instalar"));
+        const auto linha = getCommandLineParameters();
+        return linha.contains ("--pasta") || linha.contains ("--atualizado");
+    }
+
+    void initialise (const juce::String& linha) override
+    {
+        lerArgumentos (linha);
+        anotar ("abriu" + juce::String (args().atualizado ? " (depois de se atualizar)" : "") + juce::String (modoTeste() ? " [teste]" : ""));
+        instalarLauncher();
+        limparVersoes (versaoAtual());
         janela.reset (new Janela (getApplicationName()));
     }
 
@@ -420,6 +676,8 @@ private:
             setContentOwned (new LauncherComponent(), true);
             setResizable (false, false);
             centreWithSize (getWidth(), getHeight());
+            if (args().foraDaTela)
+                setTopLeftPosition (-6000, -6000);   // teste: roda sem aparecer na tela
             setVisible (true);
             barraEscura (getWindowHandle());
         }
