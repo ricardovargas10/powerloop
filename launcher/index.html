@@ -95,11 +95,16 @@
   .eng-menu button:hover, .eng-menu button:focus-visible { background: #2c3038; outline: none; }
   .versao { font-size: 12px; color: var(--muted); margin-top: 10px; }
 
-  .prog { margin-top: 8px; }
-  .prog .trilho { height: 8px; background: #08090b; border: 1px solid #23262b; border-radius: 6px; overflow: hidden; }
+  /* tela de download: título, porcentagem, barra, quanto baixou e Cancelar */
+  .prog { margin-top: 8px; padding: 12px 14px; background: rgba(13,14,16,.88); border: 1px solid #2a2e35; border-radius: 8px; }
+  .prog-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .prog-tit { font-family: var(--fb); font-weight: 700; font-size: 14px; color: var(--text); }
+  .prog-pct { font-family: var(--fb); font-weight: 700; font-size: 22px; line-height: 1; color: var(--acento); }
+  .prog .trilho { height: 6px; margin-top: 10px; background: #08090b; border: 1px solid #23262b; border-radius: 6px; overflow: hidden; }
   .prog .cheio { height: 100%; width: 0; background: linear-gradient(90deg, var(--roxo), var(--acento)); transition: width .2s; }
-  .prog .t { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .prog a { color: var(--muted); cursor: pointer; text-decoration: underline; }
+  .prog .t { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .prog-cancelar { font-family: var(--fr); font-size: 12px; color: var(--text); background: #1d2025; border: 1px solid #3a3e46; border-radius: 5px; padding: 4px 10px; cursor: pointer; }
+  .prog-cancelar:hover { border-color: var(--acento); }
 
   .btn { font-family: var(--fb); font-weight: 700; font-size: 12px; text-transform: uppercase; color: var(--text); background: #0e0f12; border: 1px solid #2c3037; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
   .btn:hover { border-color: var(--acento); }
@@ -148,13 +153,13 @@
         <div class="eng-menu" id="engMenu" role="menu" hidden>
           <button role="menuitem" id="mVerificar" data-t="menuVerificar"></button>
           <button role="menuitem" id="mPasta" data-t="menuPasta"></button>
-          <button role="menuitem" id="mGithub" data-t="menuHistorico"></button>
         </div>
       </div>
     </div>
     <div class="prog" id="prog" hidden>
+      <div class="prog-topo"><span class="prog-tit" id="progTit"></span><span class="prog-pct" id="progPct"></span></div>
       <div class="trilho"><div class="cheio" id="cheio"></div></div>
-      <div class="t"><span id="progTxt"></span><a id="btnCancelar" data-t="cancelar"></a></div>
+      <div class="t"><span id="progTxt"></span><button class="prog-cancelar" id="btnCancelar" data-t="cancelar"></button></div>
     </div>
     <div class="versao" id="versao"></div>
   </div>
@@ -184,7 +189,6 @@
     fechar: "Fechar",
     menuVerificar: "Verificar atualizações",
     menuPasta: "Abrir pasta de instalação",
-    menuHistorico: "Histórico de versões",
     cancelar: "Cancelar",
     maisTarde: "Mais tarde",
     canais: {
@@ -201,11 +205,12 @@
     },
     notas: { titulo: v => "Versão " + v, data: d => "publicada em " + d, vazia: "Sem notas nesta versão." },
     progresso: {
-      baixando: v => "Baixando PowerLoop " + v + "…",
-      baixandoParcial: (v, feito, total) => "Baixando PowerLoop " + v + ": " + feito + (total ? " de " + total : ""),
-      launcher: "Atualizando o launcher…",
-      launcherParcial: (feito, total) => "Atualizando o launcher: " + feito + (total ? " de " + total : ""),
+      atualizacao: "Baixando atualização",
+      instalacao: "Instalando o PowerLoop",
+      launcher: "Atualizando o launcher",
       reiniciando: "Reiniciando o launcher…",
+      preparando: v => (v ? "PowerLoop " + v + " · " : "") + "Preparando o download…",
+      andamento: (v, feito, total) => (v ? "PowerLoop " + v + " · " : "") + feito + (total ? " de " + total : ""),
     },
     aviso: {
       launcherAtualizando: { tit: "Atualizando o launcher", sub: "O launcher será reiniciado em instantes." },
@@ -361,7 +366,7 @@
       if (l && !estado.dev) {
         atualizandoLauncher = true;
         cmd("anotar", "launcher novo encontrado: geração " + l.geracao + " na " + l.tag);
-        mostrarProgresso(TEXTOS.progresso.launcher);
+        mostrarProgresso(TEXTOS.progresso.launcher, TEXTOS.progresso.preparando(""));
         cmd("atualizarLauncher", { url: l.launcherUrl, geracao: l.geracao, tag: l.tag });
         render();
         return;
@@ -445,7 +450,10 @@
     $("avisoNao").hidden = !podeAdiar;
   }
 
-  function mostrarProgresso(texto) { $("prog").hidden = false; $("cheio").style.width = "0%"; $("progTxt").textContent = texto; }
+  function mostrarProgresso(titulo, texto) {
+    $("prog").hidden = false; $("cheio").style.width = "0%";
+    $("progTit").textContent = titulo; $("progPct").textContent = ""; $("progTxt").textContent = texto;
+  }
 
   // ----- lista de canais (abre para cima) -----
   const vBtn = $("vselBtn"), vPanel = $("vselPanel");
@@ -493,7 +501,6 @@
   });
   $("mVerificar").onclick = () => { fecharEng(); verificar(); };
   $("mPasta").onclick = () => { fecharEng(); cmd("pasta"); };
-  $("mGithub").onclick = () => { fecharEng(); cmd("github"); };
   document.addEventListener("mousedown", e => { if (!e.target.closest("#vsel")) fecharLista(false); if (!e.target.closest(".engrenagem")) fecharEng(); });
 
   // ----- notas completas -----
@@ -511,7 +518,7 @@
   function baixar(v, abrir) {
     if (baixandoTag || !v || !v.url) return;
     baixandoTag = v.tag; abrirDepois = abrir ? v.tag : ""; concluido = null;
-    mostrarProgresso(TEXTOS.progresso.baixando(nome(v.tag)));
+    mostrarProgresso(estado.atual ? TEXTOS.progresso.atualizacao : TEXTOS.progresso.instalacao, TEXTOS.progresso.preparando(nome(v.tag)));
     cmd("instalar", { tag: v.tag, url: v.url, perfil: escolha });
     render();
   }
@@ -542,7 +549,8 @@
       if (!d) return;
       const pct = d.total > 0 ? d.feito / d.total * 100 : 0, P = TEXTOS.progresso, total = d.total > 0 ? mb(d.total) : "";
       $("cheio").style.width = pct.toFixed(1) + "%";
-      $("progTxt").textContent = d.launcher ? P.launcherParcial(mb(d.feito), total) : P.baixandoParcial(nome(d.tag), mb(d.feito), total);
+      $("progPct").textContent = d.total > 0 ? Math.floor(pct) + "%" : "";
+      $("progTxt").textContent = P.andamento(d.launcher ? "" : nome(d.tag), mb(d.feito), total);
     });
     JB.addEventListener("instalado", tag => {
       const abrirJa = abrirDepois === tag;
@@ -550,7 +558,7 @@
       fimDownload();
       if (abrirJa) abrir(tag);
     });
-    JB.addEventListener("launcherAtualizado", () => { $("progTxt").textContent = TEXTOS.progresso.reiniciando; });
+    JB.addEventListener("launcherAtualizado", () => { $("cheio").style.width = "100%"; $("progPct").textContent = "100%"; $("progTxt").textContent = TEXTOS.progresso.reiniciando; });
     JB.addEventListener("launcherErro", () => { atualizandoLauncher = false; $("prog").hidden = true; render(); automatico(); });
     JB.addEventListener("erro", e => { fimDownload(); erroBusca = e; concluido = null; render(); });
     render();

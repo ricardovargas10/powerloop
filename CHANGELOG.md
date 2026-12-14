@@ -13,6 +13,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.4] - 2026-12-14
+
+### Alterado
+- **Nova tela de download no launcher**: exibe a operação em andamento (Baixando atualização, Instalando o PowerLoop ou Atualizando o launcher), o progresso em porcentagem, o volume baixado em relação ao total e o botão Cancelar.
+- **Menu do launcher simplificado**: reúne apenas Verificar atualizações e Abrir pasta de instalação. O histórico completo de versões continua disponível em Ver tudo.
+
 ## [0.2.3] - 2026-12-14
 
 ### Corrigido
@@ -85,7 +91,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.3...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/ricardovargas10/powerloop/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/ricardovargas10/powerloop/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.2...v0.2.1
