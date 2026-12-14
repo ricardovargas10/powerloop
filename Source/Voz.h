@@ -7,31 +7,6 @@
 
 namespace efx
 {
-    // Compressor simples (segura os picos e sobe o resto)
-    struct Compressor
-    {
-        float env = 0, att = 0.01f, rel = 0.0005f, thrDb = -20, ratio = 3, makeup = 1;
-
-        void prepare (double fs, float attackMs = 5, float releaseMs = 120)
-        {
-            att = (float) (1.0 - std::exp (-1.0 / (attackMs * 0.001 * fs)));
-            rel = (float) (1.0 - std::exp (-1.0 / (releaseMs * 0.001 * fs)));
-            env = 0;
-        }
-
-        void setup (float thresholdDb, float r, float makeupDb) { thrDb = thresholdDb; ratio = juce::jmax (1.0f, r); makeup = dbToGain (makeupDb); }
-
-        float process (float x) noexcept
-        {
-            const float a = std::abs (x);
-            env += (a - env) * (a > env ? att : rel);
-            const float db = 20.0f * std::log10 (env + 1.0e-9f);
-            const float over = db - thrDb;
-            const float g = over > 0 ? dbToGain (-over * (1.0f - 1.0f / ratio)) : 1.0f;
-            return x * g * makeup;
-        }
-    };
-
     // Muda a altura (duas leituras que se cruzam numa memória curta)
     struct PitchShift
     {

@@ -193,9 +193,106 @@ namespace efx
 
     // Curvas de saturação
     inline float softClip (float x, float bias) noexcept { return std::tanh (x + bias) - std::tanh (bias); }
+
+    // Compressor simples (segura os picos e sobe o resto)
+    struct Compressor
+    {
+        float env = 0, att = 0.01f, rel = 0.0005f, thrDb = -20, ratio = 3, makeup = 1;
+        double fs = 48000;
+
+        void prepare (double sr, float attackMs = 5, float releaseMs = 120) { fs = sr; setTimes (attackMs, releaseMs); env = 0; }
+
+        void setTimes (float attackMs, float releaseMs)
+        {
+            att = (float) (1.0 - std::exp (-1.0 / (juce::jmax (0.1f, attackMs) * 0.001 * fs)));
+            rel = (float) (1.0 - std::exp (-1.0 / (juce::jmax (1.0f, releaseMs) * 0.001 * fs)));
+        }
+
+        void setup (float thresholdDb, float r, float makeupDb) { thrDb = thresholdDb; ratio = juce::jmax (1.0f, r); makeup = dbToGain (makeupDb); }
+
+        float process (float x) noexcept
+        {
+            const float a = std::abs (x);
+            env += (a - env) * (a > env ? att : rel);
+            const float db = 20.0f * std::log10 (env + 1.0e-9f);
+            const float over = db - thrDb;
+            const float g = over > 0 ? dbToGain (-over * (1.0f - 1.0f / ratio)) : 1.0f;
+            return x * g * makeup;
+        }
+    };
+
+    // Filtro de estado variável: dá o passa-faixa e o passa-baixa juntos, e aguenta mexer na frequência o tempo todo
+    struct Svf
+    {
+        float ic1 = 0, ic2 = 0, g = 0.1f, k = 0.5f;
+
+        void setup (double fs, double f, double q)
+        {
+            g = (float) std::tan (juce::MathConstants<double>::pi * juce::jmin (f, fs * 0.45) / fs);
+            k = (float) (1.0 / q);
+        }
+
+        void reset() noexcept { ic1 = ic2 = 0; }
+
+        // bp sai normalizado (pico 1 na frequência central)
+        void process (float x, float& lp, float& bp) noexcept
+        {
+            const float a1 = 1.0f / (1.0f + g * (g + k));
+            const float v3 = x - ic2;
+            const float v1 = a1 * ic1 + g * a1 * v3;
+            const float v2 = ic2 + g * v1;
+            ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2;
+            lp = v2; bp = v1 * k;
+        }
+    };
+
+    // Wah wah: um filtro com ressonância que passeia entre o grave e o agudo.
+    // Automático: abre com a força da palhetada. Parado: fica na posição escolhida.
+    struct WahWah
+    {
+        Svf f;
+        double fs = 48000;
+        float env = 0, att = 0.1f, rel = 0.001f, glide = 0.01f, pos = 0.4f;
+        float base = 0.4f, sens = 0.6f, q = 4.0f;
+        bool automatico = true;
+        int cnt = 0;
+
+        void prepare (double sr)
+        {
+            fs = sr;
+            att = (float) (1.0 - std::exp (-1.0 / (0.003 * fs)));
+            rel = (float) (1.0 - std::exp (-1.0 / (0.18 * fs)));
+            glide = (float) (1.0 - std::exp (-1.0 / (0.010 * fs)));
+            f.reset(); env = 0; pos = base; cnt = 0;
+            ajusta();
+        }
+
+        void ajusta() { f.setup (fs, 380.0 * std::pow (2300.0 / 380.0, (double) pos), q); }
+
+        float process (float x) noexcept
+        {
+            const float a = std::abs (x);
+            env += (a - env) * (a > env ? att : rel);
+
+            float alvo = base;
+            if (automatico)
+            {
+                const float db = 20.0f * std::log10 (env + 1.0e-6f);
+                const float forca = juce::jlimit (0.0f, 1.0f, (db + 46.0f) / 30.0f);   // nota fraca → forte
+                alvo = juce::jlimit (0.0f, 1.0f, base + forca * sens);
+            }
+            pos += (alvo - pos) * glide;
+            if ((++cnt & 15) == 0) ajusta();
+
+            float lp, bp;
+            f.process (x, lp, bp);
+            return bp * 3.4f + lp * 0.17f;
+        }
+    };
 }
 
-// Corrente completa da guitarra: gate → (baixo) → distorção → amp → caixa → delay → reverb
+// Corrente completa da guitarra:
+// gate → (baixo) → wah wah → compressor → fuzz → distorção solo → distorção → amp → caixa → delay → reverb
 class GuitarChain
 {
 public:
@@ -207,6 +304,10 @@ public:
         revOn, revTamanho, revTom, revMix,
         ampOn, ampCanal, ampGanho, ampGrave, ampMedio, ampAgudo, ampPresenca, ampVolume,
         modoBaixo, bpm,
+        wahOn, wahModo, wahPosicao, wahSens, wahIntens,
+        compOn, compSust, compAtaque, compNivel,
+        fuzzOn, fuzzSust, fuzzTom, fuzzVolume,
+        soloOn, soloModo, soloDrive, soloTom, soloNivel,
         numParams
     };
 
@@ -218,7 +319,11 @@ public:
             "delay.on", "delay.tempo", "delay.rep", "delay.mix",
             "rev.on", "rev.tamanho", "rev.tom", "rev.mix",
             "amp.on", "amp.canal", "amp.ganho", "amp.grave", "amp.medio", "amp.agudo", "amp.presenca", "amp.volume",
-            "modo.baixo", "bpm"
+            "modo.baixo", "bpm",
+            "wah.on", "wah.modo", "wah.posicao", "wah.sens", "wah.intens",
+            "comp.on", "comp.sust", "comp.ataque", "comp.nivel",
+            "fuzz.on", "fuzz.sust", "fuzz.tom", "fuzz.volume",
+            "solo.on", "solo.modo", "solo.drive", "solo.tom", "solo.nivel"
         };
 
         for (int i = 0; i < numParams; ++i)
@@ -230,7 +335,11 @@ public:
     GuitarChain()
     {
         const float defaults[numParams] = { 1, 45, 30,   1, 65, 50, 70,   1, 62, 40, 25,   1, 55, 45, 30,
-                                            1, 0, 62, 55, 48, 60, 40, 70,   0, 92 };   // amp sempre limpo (canal 0)
+                                            1, 0, 62, 55, 48, 60, 40, 70,   0, 92,     // amp sempre limpo (canal 0)
+                                            0, 0, 35, 60, 50,                         // wah wah (desligado)
+                                            0, 55, 30, 50,                            // compressor
+                                            0, 60, 45, 55,                            // fuzz
+                                            0, 0, 55, 55, 55 };                       // distorção solo
         for (int i = 0; i < numParams; ++i) p[i].store (defaults[i]);
     }
 
@@ -260,7 +369,10 @@ public:
         reverb.setSampleRate (fs);
         reverb.reset();
 
-        for (auto* f : { &fGate, &fDist, &fDelay, &fRev, &fAmp, &fAmpPre, &fBass }) f->prepare (fs);
+        wah.prepare (fs);
+        comp.prepare (fs, 10, 150);
+        for (auto* f : { &fGate, &fDist, &fDelay, &fRev, &fAmp, &fAmpPre, &fBass, &fWah, &fComp, &fFuzz, &fSolo }) f->prepare (fs);
+        fWah.value = p[wahOn] > 0.5f; fComp.value = p[compOn] > 0.5f; fFuzz.value = p[fuzzOn] > 0.5f; fSolo.value = p[soloOn] > 0.5f;
         fGate.value = p[gateOn] > 0.5f; fDist.value = p[distOn] > 0.5f; fAmp.value = fAmpPre.value = p[ampOn] > 0.5f;
         fBass.value = p[modoBaixo] > 0.5f; fDelay.value = p[delayOn] > 0.5f; fRev.value = p[revOn] > 0.5f;
 
@@ -296,6 +408,14 @@ public:
                 octaveWarm = b > 0;
             }
 
+            // wah wah
+            const float wv = fWah.next (p[wahOn] > 0.5f);
+            if (wv > 0) { const float w = wah.process (s); s += (w - s) * wv; }
+
+            // compressor
+            const float cv = fComp.next (p[compOn] > 0.5f);
+            if (cv > 0) { const float c = comp.process (s); s += (c - s) * cv; }
+
             x[i] = s;
         }
 
@@ -305,10 +425,35 @@ public:
         float* u = up.getChannelPointer (0);
         const int un = (int) up.getNumSamples();
         const bool distWanted = p[distOn] > 0.5f, ampWanted = p[ampOn] > 0.5f;
+        const bool fuzzWanted = p[fuzzOn] > 0.5f, soloWanted = p[soloOn] > 0.5f;
 
         for (int i = 0; i < un; ++i)
         {
             float s = u[i];
+
+            // fuzz: dois estágios bem saturados e o tom que tira o meio
+            const float fz = osFade (fFuzz, fFuzzOs, i, fuzzWanted);
+            if (fz > 0)
+            {
+                float w = std::tanh (fzHp1.process (s) * fuzzGain);
+                w = std::tanh (fzHp2.process (fzLp1.process (w)) * 6.0f);
+                w = fzLp2.process (w);
+                const float grave = fzTomLp.process (w), agudo = fzTomHp.process (w);
+                w = (grave * (1.0f - fuzzTomMix) + agudo * fuzzTomMix * 1.5f) * fuzzVol;
+                s += (w - s) * fz;
+            }
+
+            // distorção solo: chave "Solo" realça o meio pro solo aparecer
+            const float so = osFade (fSolo, fSoloOs, i, soloWanted);
+            if (so > 0)
+            {
+                float w = soHp.process (s);
+                if (soloMeio) w = soMid.process (w);
+                w *= soloGain;
+                w = w > 0 ? std::tanh (w) : std::tanh (w * 0.85f) / 0.85f;   // um pouco diferente em cima e embaixo
+                w = soLp2.process (soLp.process (w)) * soloLevel;
+                s += (w - s) * so;
+            }
 
             // pedal de distorção
             const float d = distFadeAt (i, distWanted);
@@ -373,11 +518,13 @@ public:
 private:
     // os fades da parte 4x andam a cada 4 amostras
     float distFadeAt (int i, bool on) { if ((i & 3) == 0) fDistOs = fDist.next (on); return fDistOs; }
+    static float osFade (efx::Fade& f, float& held, int i, bool on) { if ((i & 3) == 0) held = f.next (on); return held; }
     float ampFadeAt (int i, bool on)  { if ((i & 3) == 0) fAmpOs = fAmpPre.next (on); return fAmpOs; }
 
     std::vector<efx::Biquad*> allFilters()
     {
-        std::vector<efx::Biquad*> v { &distHp, &distLp, &distLp2, &preHp, &stageHp, &dcBlock, &bassF, &midF, &trebleF, &presF };
+        std::vector<efx::Biquad*> v { &distHp, &distLp, &distLp2, &preHp, &stageHp, &dcBlock, &bassF, &midF, &trebleF, &presF,
+                                      &fzHp1, &fzLp1, &fzHp2, &fzLp2, &fzTomLp, &fzTomHp, &soHp, &soMid, &soLp, &soLp2 };
         for (auto& c : cab) v.push_back (&c);
         return v;
     }
@@ -396,6 +543,39 @@ private:
         const double tone = 800.0 * std::pow (10.0, v (distTom) / 100.0 * 1.0);
         distLp.lowPass (osFs, tone); distLp2.lowPass (osFs, tone * 1.5);
         distLevel = efx::dbToGain (-38.0f + v (distNivel) * 0.32f);
+
+        // wah wah
+        wah.automatico = v (wahModo) < 0.5f;
+        wah.base = v (wahPosicao) / 100.0f;
+        wah.sens = v (wahSens) / 100.0f * 0.9f;
+        wah.q = 2.0f + v (wahIntens) / 100.0f * 7.0f;
+
+        // compressor: sustentação = quanto segura; ataque lento deixa a palhetada passar
+        {
+            const float sust = v (compSust) / 100.0f;
+            const float thr = -18.0f - sust * 30.0f, ratio = 3.0f + sust * 7.0f;
+            const float ref = -30.0f;   // nível típico da guitarra na placa do PC
+            const float repoe = ref > thr ? (ref - thr) * (1.0f - 1.0f / ratio) : 0.0f;
+            comp.setup (thr, ratio, repoe + (v (compNivel) - 50.0f) * 0.24f);
+            comp.setTimes (1.0f + v (compAtaque) / 100.0f * 39.0f, 160.0f);
+        }
+
+        // fuzz
+        fzHp1.highPass (osFs, 90); fzLp1.lowPass (osFs, 6000);
+        fzHp2.highPass (osFs, 110); fzLp2.lowPass (osFs, 5500);
+        fzTomLp.lowPass (osFs, 650); fzTomHp.highPass (osFs, 1200);
+        fuzzGain = efx::dbToGain (18.0f + v (fuzzSust) * 0.3f);
+        fuzzTomMix = v (fuzzTom) / 100.0f;
+        fuzzVol = efx::dbToGain (-41.0f + v (fuzzVolume) * 0.36f);
+
+        // distorção solo
+        soloMeio = v (soloModo) > 0.5f;
+        soHp.highPass (osFs, 100);
+        soMid.peak (osFs, 900, 0.9, 9);
+        soloGain = efx::dbToGain (16.0f + v (soloDrive) * 0.36f + (soloMeio ? 3.0f : 0.0f));
+        const double soTom = 1400.0 * std::pow (5.0, v (soloTom) / 100.0);
+        soLp.lowPass (osFs, soTom); soLp2.lowPass (osFs, soTom * 1.6);
+        soloLevel = efx::dbToGain (-41.0f + v (soloNivel) * 0.34f - (soloMeio ? 2.0f : 0.0f));
 
         // amplificador
         bassMode = v (modoBaixo) > 0.5f;
@@ -460,12 +640,17 @@ private:
     efx::OctaveDown octave;
     efx::Delay delay;
     juce::Reverb reverb;
-    efx::Fade fGate, fDist, fDelay, fRev, fAmp, fAmpPre, fBass;
-    float fDistOs = 0, fAmpOs = 0;
+    efx::Fade fGate, fDist, fDelay, fRev, fAmp, fAmpPre, fBass, fWah, fComp, fFuzz, fSolo;
+    float fDistOs = 0, fAmpOs = 0, fFuzzOs = 0, fSoloOs = 0;
+    efx::WahWah wah;
+    efx::Compressor comp;
     bool octaveWarm = false, bassMode = false;
 
     efx::Biquad distHp, distLp, distLp2, preHp, stageHp, dcBlock, bassF, midF, trebleF, presF, cab[6];
     float distGain = 1, distLevel = 1, preGain = 1, preMakeup = 1, bias = 0.2f, ampVol = 1;
+    efx::Biquad fzHp1, fzLp1, fzHp2, fzLp2, fzTomLp, fzTomHp, soHp, soMid, soLp, soLp2;
+    float fuzzGain = 1, fuzzTomMix = 0.5f, fuzzVol = 1, soloGain = 1, soloLevel = 1;
+    bool soloMeio = false;
     float delayFeedback = 0.3f, delayWet = 0.25f, revWet = 0.3f;
     int channel = 1;
 };

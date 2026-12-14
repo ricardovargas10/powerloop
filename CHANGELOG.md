@@ -12,6 +12,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.1] - 2026-12-14
+
+### Novo (1º lote de pedais)
+- **Wah Wah**: abre e fecha o som. "Automático" abre com a força da palhetada; "Parado" fica na posição escolhida. Botões: Posição, Abertura e Intensidade.
+- **Compressor**: deixa o som limpo mais firme e com mais sustentação. Botões: Sustentação, Ataque e Nível.
+- **Fuzz**: distorção grossa. Botões: Sustentação, Tom e Volume.
+- **Distorção Solo**: pra riff e solo, com a chave "Solo" que realça o meio do som. Botões: Drive, Tom e Nível.
+- Os pedais agora ficam em duas fileiras de 4, na ordem em que o som passa por eles. Os novos começam desligados.
+
 ## [0.1.2] - 2026-12-14
 
 ### Corrigido
@@ -55,7 +64,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.1.2...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.2...v0.2.1
 [0.1.2]: https://github.com/ricardovargas10/powerloop/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ricardovargas10/powerloop/releases/tag/v0.1.0

@@ -486,7 +486,16 @@ public:
             { "6-crunch-sem-pedais", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 } } },
             { "7-distorcido-sem-pedais", { { "amp.canal", 2 }, { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 } } },
             { "5-tudo-desligado", { { "amp.on", 0 }, { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "gate.on", 0 } } },
+            // pedais novos (0.2.1), sozinhos com o amp limpo
+            { "p1-wah-automatico", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "wah.on", 1 } } },
+            { "p2-wah-parado", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "wah.on", 1 }, { "wah.modo", 1 }, { "wah.posicao", 70 } } },
+            { "p3-compressor", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "comp.on", 1 } } },
+            { "p4-fuzz", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "fuzz.on", 1 } } },
+            { "p5-distorcao-solo", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "solo.on", 1 } } },
+            { "p6-distorcao-solo-chave-solo", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "solo.on", 1 }, { "solo.modo", 1 } } },
+            { "p7-tudo-junto-no-max", { { "wah.on", 1 }, { "wah.intens", 100 }, { "comp.on", 1 }, { "comp.sust", 100 }, { "fuzz.on", 1 }, { "fuzz.sust", 100 }, { "solo.on", 1 }, { "solo.drive", 100 }, { "solo.modo", 1 } } },
         };
+        juce::String logPedais;
 
         for (auto& c : cases)
         {
@@ -498,6 +507,10 @@ public:
             for (int s = 0; s < n; s += block)
                 chain->process (dry.data() + s, out.getWritePointer (0, s), out.getWritePointer (1, s), juce::jmin (block, n - s));
 
+            bool finito = true;
+            for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < n; ++i) if (! std::isfinite (out.getSample (ch, i))) finito = false;
+            logPedais << c.name << ": pico=" << out.getMagnitude (0, 0, n) << " rms=" << out.getRMSLevel (0, 0, n) << (finito ? "" : " NAN!") << "\n";
+
             auto file = folder.getChildFile (juce::String (c.name) + ".wav");
             file.deleteFile();
             juce::WavAudioFormat wav;
@@ -508,6 +521,8 @@ public:
                     w->writeFromAudioSampleBuffer (out, 0, n);
                 }
         }
+
+        folder.getChildFile ("13-pedais.txt").replaceWithText (logPedais);
 
         // loop station: grava 2 s (Rec → Rec) e confere se volta igual, recomeçando sozinho
         {

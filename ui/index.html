@@ -363,13 +363,20 @@
   .add-track:hover { background: rgba(199,162,255,.08); }
 
   /* ---------- pedais ---------- */
-  .pedals { display: flex; gap: 22px; }
+  .pedals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
   .pedals .pedal { flex: 1; display: flex; flex-direction: column; }
   .pedals .pedal .fs-box { margin-top: auto; padding-top: 16px; }
   .p-gate  { --c1: #3c4046; --c2: #15171a; --accent: #b8f25c; }
   .p-dist  { --c1: #7a3410; --c2: #3a1505; --accent: #ff9442; }
   .p-delay { --c1: #1d5a2e; --c2: #0a2612; --accent: #6ee38a; }
   .p-rev   { --c1: #0f5560; --c2: #062a31; --accent: #5be0ea; }
+  .p-wah   { --c1: #5c1a4a; --c2: #26081e; --accent: #ff6ec7; }
+  .p-comp  { --c1: #1f3f73; --c2: #0b1a33; --accent: #7fb2ff; }
+  .p-fuzz  { --c1: #6b1630; --c2: #2a0612; --accent: #ff5c7a; }
+  .p-solo  { --c1: #7a5a08; --c2: #332402; --accent: #ffd04a; }
+  .p-seg { align-self: flex-start; margin: -4px 0 14px; }
+  .p-seg button { font-size: 10px; padding: 5px 10px; }
+  .pedal .p-seg button.on { background: var(--accent); color: #141414; }
   .sync { display: inline-flex; align-items: center; gap: 6px; font-family: var(--fb); font-weight: 700; font-size: 10px; text-transform: uppercase; color: var(--accent); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); border-radius: 5px; padding: 4px 8px; margin: -4px 0 12px; }
 
   /* ---------- amplificador ---------- */
@@ -559,6 +566,68 @@
         <div class="knobs c2">
           <div class="knob" data-label="Limite" data-value="45" data-p="gate.limite" data-min="-80" data-max="0" data-suffix=" dB"></div>
           <div class="knob" data-label="Soltura" data-value="30" data-p="gate.soltura" data-min="20" data-max="300" data-suffix=" ms"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-wah off" data-p="wah.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Wah Wah</div><div class="p-sub">Abre e fecha o som</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="seg p-seg" data-group data-p="wah.modo" title="Automático: abre com a força da palhetada · Parado: fica na posição escolhida"><button class="on">Automático</button><button>Parado</button></div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Posição" data-value="35" data-p="wah.posicao"></div>
+          <div class="knob" data-label="Abertura" data-value="60" data-p="wah.sens"></div>
+          <div class="knob" data-label="Intensidade" data-value="50" data-p="wah.intens"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-comp off" data-p="comp.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Compressor</div><div class="p-sub">Som limpo mais firme</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Sustentação" data-value="55" data-p="comp.sust"></div>
+          <div class="knob" data-label="Ataque" data-value="30" data-p="comp.ataque"></div>
+          <div class="knob" data-label="Nível" data-value="50" data-p="comp.nivel"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-fuzz off" data-p="fuzz.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Fuzz</div><div class="p-sub">Distorção grossa</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Sustentação" data-value="60" data-p="fuzz.sust"></div>
+          <div class="knob" data-label="Tom" data-value="45" data-p="fuzz.tom"></div>
+          <div class="knob" data-label="Volume" data-value="55" data-p="fuzz.volume"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-solo off" data-p="solo.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Distorção Solo</div><div class="p-sub">Pra riff e solo</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="seg p-seg" data-group data-p="solo.modo" title="Solo: realça o meio do som pro solo aparecer mais"><button class="on">Normal</button><button>Solo</button></div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Drive" data-value="55" data-p="solo.drive"></div>
+          <div class="knob" data-label="Tom" data-value="55" data-p="solo.tom"></div>
+          <div class="knob" data-label="Nível" data-value="55" data-p="solo.nivel"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
@@ -1405,6 +1474,7 @@
   }));
 
   // ----- grupos de escolha (segmentos e chips) -----
+  const enviarGrupoPedal = g => cmd("param", { id: g.dataset.p, v: Math.max(0, [...g.querySelectorAll("button")].findIndex(x => x.classList.contains("on"))) });
   const enviarGrupoVoz = g => {
     const i = Math.max(0, [...g.querySelectorAll(".chip")].findIndex(x => x.classList.contains("on")));
     cmd("param", { id: g.dataset.s, v: i });
@@ -1416,8 +1486,10 @@
       g.querySelectorAll("button, .chip").forEach(x => { x.classList.remove("on"); const l = x.querySelector(".led"); if (l) l.classList.remove("lit"); });
       b.classList.add("on"); const l = b.querySelector(".led"); if (l) l.classList.add("lit");
       if (g.dataset.s && g.dataset.s.startsWith("voz.")) enviarGrupoVoz(g);
+      if (g.dataset.p) enviarGrupoPedal(g);
     }));
     if (g.dataset.s && g.dataset.s.startsWith("voz.")) enviarGrupoVoz(g);
+    if (g.dataset.p) enviarGrupoPedal(g);
   });
 
   // voz: mudo e ouvir no fone
@@ -1637,6 +1709,7 @@
     st.pedais["amp.on"] = ampHead2.classList.contains("on");
     st.pedais["voz.on"] = voiceEl.classList.contains("on");
     document.querySelectorAll("[data-group][data-s]").forEach(g => st.grupos[g.dataset.s] = idxOn(`[data-s="${g.dataset.s}"] .chip`));
+    document.querySelectorAll("[data-group][data-p]").forEach(g => st.grupos[g.dataset.p] = idxOn(`[data-group][data-p="${g.dataset.p}"] button`));
     return st;
   }
   function clickIndex(sel, i) { const b = document.querySelectorAll(sel)[i]; if (b && !b.classList.contains("on")) b.click(); }
@@ -1656,7 +1729,10 @@
     const g = st.grupos || {};
     if (g.bateriaModo !== undefined) clickIndex("#drMode button", g.bateriaModo);
     if (g.bateriaEstilo !== undefined) clickIndex("#drStyles .chip", g.bateriaEstilo);
-    Object.entries(g).forEach(([key, i]) => { if (key.startsWith("voz.")) clickIndex(`[data-s="${key}"] .chip`, i); });
+    Object.entries(g).forEach(([key, i]) => {
+      if (key.startsWith("voz.")) clickIndex(`[data-s="${key}"] .chip`, i);
+      else if (document.querySelector(`[data-group][data-p="${key}"]`)) clickIndex(`[data-group][data-p="${key}"] button`, i);
+    });
     if (Array.isArray(st.padrao)) { st.padrao.forEach((row, li) => [...row].forEach((b, si) => cells[li] && cells[li][si] && cells[li][si].classList.toggle("hit", b === "1"))); sendPattern(); }
     if (st.bpm) setBpm(st.bpm);
   }
