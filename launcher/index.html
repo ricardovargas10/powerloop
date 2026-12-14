@@ -211,6 +211,8 @@
       launcherAtualizando: { tit: "Atualizando o launcher", sub: "O launcher será reiniciado em instantes." },
       launcherAtualizado:  { tit: "Launcher atualizado", sub: "Você está usando a versão mais recente do launcher." },
       instalacaoInicial:   { tit: "Instalação inicial", sub: "Baixando a versão mais recente do PowerLoop." },
+      instalacaoCanal:     { tit: canal => "Configurando o canal " + canal, sub: v => `Baixando o PowerLoop ${v}. A versão do outro canal permanece instalada.` },
+      canalVazio:          { tit: canal => "Canal " + canal + " não instalado", sub: v => `Clique em Instalar para baixar o PowerLoop ${v}. A versão do outro canal permanece instalada.` },
       instalado:           { tit: "Instalação concluída", sub: v => "PowerLoop " + v + " pronto para uso." },
       // aviso de versão nova: cada canal tem a sua comunicação
       disponivelRelease:   { tit: "Atualização disponível", sub: (atual, nova) => `O PowerLoop ${nova} está disponível. Confira as novidades nas notas da versão.` },
@@ -243,7 +245,8 @@
   // LÓGICA
   // =====================================================================
   const JB = window.__JUCE__ && window.__JUCE__.backend;
-  const cmd = (acao, valor) => { if (JB) JB.emitEvent("comando", { acao, valor }); };
+  let simular = null;   // só na prévia fora do programa
+  const cmd = (acao, valor) => { if (JB) JB.emitEvent("comando", { acao, valor }); else if (simular) simular(acao, valor); };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const quando = iso => iso ? new Date(iso).toLocaleDateString("pt-BR") : "";
@@ -284,9 +287,13 @@
   }
 
   // estado: o que veio do launcher e o que a pessoa escolheu
-  let estado = { instaladas: [], atual: "", escolha: "estavel", geracao: 0, dev: false }, versoes = [], buscou = false, erroBusca = null;
+  let estado = { instaladas: [], atuais: {}, atual: "", escolha: "estavel", geracao: 0, dev: false }, versoes = [], buscou = false, erroBusca = null;
   let escolha = "estavel", maisTarde = false, baixandoTag = "", abrirDepois = "", concluido = null;
-  let launcherTentado = false, atualizandoLauncher = false, primeiraFeita = false;
+  let launcherTentado = false, atualizandoLauncher = false, primeiraFeita = {};
+  // Release e Pre-release são dois perfis: cada um tem a sua versão instalada e as duas ficam no PC.
+  // Trocar de canal só troca qual delas abre (nada é desinstalado). estado.atual = a versão do canal escolhido.
+  const sincronizar = () => { estado.atuais = estado.atuais || {}; estado.atual = estado.atuais[escolha] || ""; };
+  function definirPerfil(perfil, tag) { estado.atuais[perfil] = tag; cmd("perfil", { perfil, tag }); sincronizar(); }
 
   const instalada = tag => estado.instaladas.includes(tag);
   const ordenadas = () => versoes.filter(v => v.url).sort((a, b) => compara(b.tag, a.tag));
@@ -333,12 +340,13 @@
   // qual aviso aparece agora (só a situação; o texto vem do TEXTOS)
   function situacao() {
     if (atualizandoLauncher) return "launcherAtualizando";
-    if (baixandoTag && !estado.atual) return "instalacaoInicial";
+    if (baixandoTag && !estado.atual) return estado.instaladas.length ? "instalacaoCanal" : "instalacaoInicial";
     if (baixandoTag) return "";
     if (concluido) return concluido.tipo;
     if (obrigatorio()) return "obrigatorio";
     if (abaixoDaMinima() && !maisTarde && destinoMinimo()) return "prazo";
     if (temNova() && !maisTarde) return escolha === "teste" ? "disponivelPre" : "disponivelRelease";
+    if (!estado.atual && estado.instaladas.length && maisNova() && !instalada(maisNova().tag)) return "canalVazio";
     if (erroBusca && !estado.atual) return "semConexaoInicial";
     if (erroBusca) return "semVerificar";
     return "";
@@ -359,16 +367,30 @@
         return;
       }
     }
-    if (!estado.atual && !primeiraFeita) {
-      const a = maisNova();
-      if (a) { primeiraFeita = true; cmd("anotar", "primeira instalação neste PC: " + a.tag); baixar(a, false); }
+    sincronizar();
+    // o launcher antigo guardava uma pre-release como versão única: ela passa pro perfil Pre-release
+    if (estado.atuais.estavel && ehPre(estado.atuais.estavel)) {
+      if (!estado.atuais.teste) definirPerfil("teste", estado.atuais.estavel);
+      definirPerfil("estavel", "");
     }
+    // canal sem versão: se ela já está no PC (pelo outro canal), só passa a usar; baixar é sempre com o clique
+    // da pessoa. A única instalação automática é a primeira do PC (nenhuma versão instalada).
+    if (!estado.atual && !primeiraFeita[escolha]) {
+      const a = maisNova();
+      if (a) {
+        primeiraFeita[escolha] = true;
+        if (instalada(a.tag)) definirPerfil(escolha, a.tag);
+        else if (!estado.instaladas.length) { cmd("anotar", "primeira instalação neste PC: " + a.tag); baixar(a, false); }
+      }
+    }
+    render();
   }
 
   // =====================================================================
   // TELA (design): só desenha o estado acima
   // =====================================================================
   function render() {
+    sincronizar();
     const C = TEXTOS.card;
     const cards = $("cards");
     cards.innerHTML = "";
@@ -414,7 +436,9 @@
     const podeAdiar = sit === "prazo" || sit === "disponivelRelease" || sit === "disponivelPre";
     if (["obrigatorio", "semConexaoInicial", "semVerificar"].includes(sit)) aviso.classList.add("erro");
     if (sit === "instalado" || sit === "launcherAtualizado") aviso.classList.add("ok");
-    $("avisoTit").textContent = typeof t.tit === "function" ? t.tit(erroBusca && erroBusca.codigo) : t.tit; $("avisoSub").textContent = sub;
+    const doCanalEscolhido = sit === "instalacaoCanal" || sit === "canalVazio";
+    $("avisoTit").textContent = typeof t.tit !== "function" ? t.tit : doCanalEscolhido ? t.tit(TEXTOS.canais[escolha].nome) : t.tit(erroBusca && erroBusca.codigo);
+    $("avisoSub").textContent = sit === "instalacaoCanal" ? t.sub(nome(baixandoTag)) : sit === "canalVazio" ? t.sub(nova) : sub;
     $("avisoSim").hidden = !acao;
     if (acao === "atualizar") { $("avisoSim").textContent = A.atualizar; $("avisoSim").onclick = () => baixar(novo, false); }
     if (acao === "tentar") { $("avisoSim").textContent = A.tentarNovamente; $("avisoSim").onclick = verificar; }
@@ -488,7 +512,7 @@
     if (baixandoTag || !v || !v.url) return;
     baixandoTag = v.tag; abrirDepois = abrir ? v.tag : ""; concluido = null;
     mostrarProgresso(TEXTOS.progresso.baixando(nome(v.tag)));
-    cmd("instalar", { tag: v.tag, url: v.url });
+    cmd("instalar", { tag: v.tag, url: v.url, perfil: escolha });
     render();
   }
   function abrir(tag) { $("btnAbrir").disabled = true; $("btnAbrir").textContent = TEXTOS.botao.abrindo; cmd("abrir", tag); }
@@ -539,9 +563,18 @@
     const min = q.get("minima") ? "\n<!-- minima: " + q.get("minima") + (q.get("data") ? " " + q.get("data") : "") + " -->" : "";
     versoes = q.get("offline") ? [] : [rel("v0.9.2", true), rel("v0.9.1", true), rel("v0.8.7", false, min), rel("v0.8.6", true), rel("v0.7.5"), rel("v0.6.4")];
     if (q.get("offline")) erroBusca = { codigo: "sem-conexao" };
-    const atual = q.get("atual") || "";
+    const atuais = { estavel: q.get("release") || q.get("atual") || "", teste: q.get("pre") || "" };
     escolha = q.get("canal") === "teste" ? "teste" : "estavel";
-    estado = { instaladas: atual ? [atual] : [], atual, geracao: 2, dev: true };
+    estado = { instaladas: [atuais.estavel, atuais.teste].filter(Boolean), atuais, geracao: 9, dev: true };
+    simular = (acao, valor) => {
+      if (acao === "perfil") return;
+      if (acao === "instalar") setTimeout(() => {
+        if (!estado.instaladas.includes(valor.tag)) estado.instaladas.push(valor.tag);
+        estado.atuais[valor.perfil] = valor.tag;
+        maisTarde = false; concluido = { tipo: "instalado", versao: nome(valor.tag) }; fimDownload();
+      }, 1500);
+    };
+    window.previa = () => ({ escolha, atuais: { ...estado.atuais }, instaladas: [...estado.instaladas], botao: $("btnAbrir").textContent, rodape: $("versao").textContent, aviso: $("aviso").hidden ? "" : $("avisoTit").textContent + " | " + $("avisoSub").textContent });
     buscou = true; render(); automatico();
   }
 </script>

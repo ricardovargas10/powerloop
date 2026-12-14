@@ -67,7 +67,8 @@ namespace
                            : juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("PowerLoop");
     }
     juce::File pastaVersoes()  { auto f = pastaBase().getChildFile ("versoes"); f.createDirectory(); return f; }
-    juce::File arquivoAtual()  { return pastaBase().getChildFile ("atual.txt"); }
+    // Release e Pre-release são dois perfis: cada um guarda a sua versão (atual.txt e atual-pre.txt) e as duas ficam no PC
+    juce::File arquivoAtual (const juce::String& perfil) { return pastaBase().getChildFile (perfil == "teste" ? "atual-pre.txt" : "atual.txt"); }
     juce::File exeDa (const juce::String& tag) { return pastaVersoes().getChildFile (juce::File::createLegalFileName (tag)).getChildFile ("PowerLoop.exe"); }
     juce::File arquivoEscolha() { return pastaBase().getChildFile ("escolha.txt"); }
 
@@ -149,9 +150,11 @@ namespace
         atalho (menu);
     }
 
-    juce::String versaoAtual()
+    juce::String perfilEscolhido() { return arquivoEscolha().loadFileAsString().trim() == "teste" ? "teste" : "estavel"; }
+
+    juce::String versaoAtual (const juce::String& perfil)
     {
-        auto tag = arquivoAtual().loadFileAsString().trim();
+        auto tag = arquivoAtual (perfil).loadFileAsString().trim();
         return tag.isNotEmpty() && exeDa (tag).existsAsFile() ? tag : juce::String();
     }
 
@@ -164,14 +167,18 @@ namespace
         return tags;
     }
 
-    // no PC fica só a versão em uso; uma pasta que não deu pra apagar (app aberto) sai na próxima vez
-    void limparVersoes (const juce::String& manter)
+    // no PC fica a versão de cada perfil (Release e Pre-release); só a versão antiga do mesmo perfil sai.
+    // Uma pasta que não deu pra apagar (app aberto) sai na próxima vez.
+    void limparVersoes()
     {
+        juce::StringArray manter;
+        for (auto perfil : { "estavel", "teste" })
+            if (auto tag = versaoAtual (perfil); tag.isNotEmpty())
+                manter.addIfNotAlreadyThere (juce::File::createLegalFileName (tag));
         if (manter.isEmpty())
             return;
-        const auto nomeManter = juce::File::createLegalFileName (manter);
         for (auto& d : pastaVersoes().findChildFiles (juce::File::findDirectories, false))
-            if (d.getFileName() != nomeManter)
+            if (! manter.contains (d.getFileName()))
                 anotar ((d.deleteRecursively() ? T ("apagou a versão antiga ") : T ("não deu pra apagar agora (está aberta?) ")) + d.getFileName());
     }
 
@@ -273,7 +280,10 @@ private:
         for (auto& t : versoesInstaladas())
             inst.add (t);
         o->setProperty ("instaladas", inst);
-        o->setProperty ("atual", versaoAtual());
+        auto* atuais = new juce::DynamicObject();
+        atuais->setProperty ("estavel", versaoAtual ("estavel"));
+        atuais->setProperty ("teste", versaoAtual ("teste"));
+        o->setProperty ("atuais", juce::var (atuais));
         o->setProperty ("launcher", POWERLOOP_VERSAO);
         o->setProperty ("geracao", geracao);
         o->setProperty ("dev", modoDev() && ! modoTeste());   // rodando da pasta do projeto: não se atualiza
@@ -292,7 +302,16 @@ private:
 
         if (acao == "pronto")          { enviarEstado(); verificar(); }
         else if (acao == "verificar")  verificar();
-        else if (acao == "instalar")   instalar (valor["tag"].toString(), valor["url"].toString());
+        else if (acao == "instalar")   instalar (valor["tag"].toString(), valor["url"].toString(), valor["perfil"].toString() == "teste" ? "teste" : "estavel");
+        else if (acao == "perfil")
+        {
+            const juce::String perfil = valor["perfil"].toString() == "teste" ? "teste" : "estavel";
+            const auto tag = valor["tag"].toString();
+            if (tag.isEmpty())                  arquivoAtual (perfil).deleteFile();
+            else if (exeDa (tag).existsAsFile()) arquivoAtual (perfil).replaceWithText (tag);
+            anotar ("perfil " + perfil + ": " + (tag.isEmpty() ? juce::String ("vazio") : tag));
+            enviarEstado();
+        }
         else if (acao == "atualizarLauncher") atualizarLauncher (valor["url"].toString(), (int) valor["geracao"], valor["tag"].toString());
         else if (acao == "cancelar")
         {
@@ -310,11 +329,11 @@ private:
         else if (acao == "anotar")     anotar ("tela: " + valor.toString());
         else if (acao == "abrir")
         {
-            auto tag = valor.toString().isNotEmpty() ? valor.toString() : versaoAtual();
+            auto tag = valor.toString().isNotEmpty() ? valor.toString() : versaoAtual (perfilEscolhido());
             auto exe = exeDa (tag);
             if (exe.existsAsFile() && exe.startAsProcess ("--launcher"))
             {
-                arquivoAtual().replaceWithText (tag);
+                arquivoAtual (perfilEscolhido()).replaceWithText (tag);
                 anotar ("abriu o PowerLoop " + tag);
                 // o launcher fecha quando o PowerLoop abre
                 juce::Timer::callAfterDelay (900, [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
@@ -440,12 +459,13 @@ private:
         return download != nullptr;
     }
 
-    void instalar (const juce::String& tag, const juce::String& url)
+    void instalar (const juce::String& tag, const juce::String& url, const juce::String& perfil)
     {
         if (download != nullptr || tag.isEmpty() || ! urlPermitida (url))
             return;
 
         baixando = tag;
+        perfilBaixando = perfil;
         baixandoLauncher = false;
         anotar ("baixando o PowerLoop " + tag);
         if (! comecarDownload (url, "PowerLoop-" + juce::File::createLegalFileName (tag) + ".zip"))
@@ -615,16 +635,16 @@ private:
             pastaExe.copyDirectoryTo (destino);
         temp.deleteRecursively();
 
-        arquivoAtual().replaceWithText (tag);
-        anotar ("instalou o PowerLoop " + tag);
-        limparVersoes (tag);
+        arquivoAtual (perfilBaixando).replaceWithText (tag);
+        anotar ("instalou o PowerLoop " + tag + " (perfil " + perfilBaixando + ")");
+        limparVersoes();
         emitir ("instalado", tag);
         enviarEstado();
     }
 
     juce::WebBrowserComponent browser { opcoes() };
     std::unique_ptr<juce::URL::DownloadTask> download;
-    juce::String baixando;
+    juce::String baixando, perfilBaixando { "estavel" };
     bool baixandoLauncher = false;
     int geracaoBaixando = 0;
     juce::File zip;
@@ -653,7 +673,7 @@ public:
         lerArgumentos (linha);
         anotar ("abriu" + juce::String (args().atualizado ? " (depois de se atualizar)" : "") + juce::String (modoTeste() ? " [teste]" : ""));
         instalarLauncher();
-        limparVersoes (versaoAtual());
+        limparVersoes();
         janela.reset (new Janela (getApplicationName()));
     }
 

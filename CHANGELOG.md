@@ -13,6 +13,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.3] - 2026-12-14
+
+### Corrigido
+- **Release e Pre-release instalados lado a lado**: cada canal mantém a sua própria versão do PowerLoop. Ao trocar de canal, o launcher abre a versão correspondente, sem desinstalar a outra. Se o canal ainda não tiver uma versão no computador, o launcher oferece a instalação.
+- Ao voltar do Pre-release para o Release, o launcher continuava abrindo a pre-release. Agora abre a versão Release.
+
 ## [0.2.2] - 2026-12-14
 
 ### Novo
@@ -79,7 +85,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.2...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/ricardovargas10/powerloop/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/ricardovargas10/powerloop/compare/v0.1.2...v0.2.1
 [0.1.2]: https://github.com/ricardovargas10/powerloop/compare/v0.1.1...v0.1.2
