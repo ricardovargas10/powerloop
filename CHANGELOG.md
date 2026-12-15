@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.8-2] - 2026-12-15
+
+### Alterado
+- **Afinador**: janela centralizada na tela.
+
 ## [0.2.8-1] - 2026-12-14
 
 ### Alterado
@@ -135,7 +140,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-1...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-2...HEAD
+[0.2.8-2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-1...v0.2.8-2
 [0.2.8-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8...v0.2.8-1
 [0.2.8]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7-1...v0.2.8
 [0.2.7-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7...v0.2.7-1
