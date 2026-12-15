@@ -112,7 +112,7 @@ public:
 
         // sincronia: sinc = presa à volta da base. Nas faixas presas (mascara), a janela [jIni, jIni + jLen) tem n voltas
         // e não muda; corte e aparar só silenciam. ancora = posição do relógio no começo da janela (a base tem 0).
-        bool sinc = false, mascara = false;
+        bool sinc = false, mascara = false, base = false;   // base: a faixa que define a volta
         int jIni = 0, jLen = 0, ancora = 0;
 
         int toca() const noexcept { return mascara ? jLen : length - aparado; }  // quanto toca de verdade
@@ -611,6 +611,40 @@ public:
         t->dirty = true;
     }
 
+    // Cortar na base: com faixas presas a ela, o corte passa a silenciar (a volta não muda); sozinha, volta a encurtar.
+    void prepararCorte (int id)
+    {
+        auto* t = find (id);
+        if (t == nullptr || t->cur == nullptr || ! t->cur->base || t->state == Empty || t->state == Rec || t->state == Count) return;
+        const bool presas = sincronizar.load() && outraSinc (*t);
+        Audio* a = t->cur.get();
+        if (presas && ! a->mascara)
+        {
+            std::unique_ptr<Audio> b;
+            if (a->numAparos > 0) b = assar (*a);   // emendas viram uma gravação contínua (fora da trava)
+            {
+                const juce::SpinLock::ScopedLockType sl (lock);
+                if (b != nullptr) { dispose (std::move (t->cur)); t->cur = std::move (b); a = t->cur.get(); }
+                a->mascara = true;
+                a->jIni = a->offset; a->jLen = a->length;
+                a->autoIni = a->jIni; a->autoFim = a->jIni + a->jLen;
+                if (t->pos >= a->toca()) t->pos = 0;
+                t->dirty = true;
+                recalculaCiclo();
+            }
+            emptyTrash();
+        }
+        else if (! presas && a->mascara)
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            a->mascara = false;
+            ajustaAparos (*a);
+            if (t->pos >= a->toca()) t->pos = 0;
+            t->dirty = true;
+            recalculaCiclo();
+        }
+    }
+
     // marcador de tempo: frac de 0 a 1 do trecho que toca. Tocando, pula para lá; parada, o próximo Play começa dali.
     void setPosicao (int id, double frac)
     {
@@ -781,8 +815,7 @@ public:
             f->setProperty ("estado", names[st]);
             f->setProperty ("instrumento", t->instrumento.load());
             // 0 independente, 1 presa à base, 2 base (3 = base com o corte travado: há faixas presas a ela)
-            f->setProperty ("sinc", t->cur == nullptr || st == Empty || ! t->cur->sinc ? 0
-                                  : t->cur->mascara ? 1 : (baseTravada (*t) ? 3 : 2));
+            f->setProperty ("sinc", t->cur == nullptr || st == Empty || ! t->cur->sinc ? 0 : t->cur->base ? 2 : 1);
             f->setProperty ("dur", len / fs);
             f->setProperty ("pos", len > 0 ? (double) t->posShared.load() / len : 0.0);
             f->setProperty ("seg", t->posShared.load() / fs);
@@ -950,7 +983,8 @@ public:
                     if (! ap.isEmpty()) o->setProperty ("aparos", ap);
                     if (t->cur->sinc)
                     {
-                        o->setProperty ("sinc", t->cur->mascara ? 1 : 2);
+                        o->setProperty ("sinc", t->cur->base ? 2 : 1);
+                        o->setProperty ("mascara", t->cur->mascara);
                         o->setProperty ("janIni", t->cur->jIni);
                         o->setProperty ("janLen", t->cur->jLen);
                         o->setProperty ("ancora", t->cur->ancora);
@@ -1019,7 +1053,8 @@ public:
                     if ((int) f["sinc"] > 0 && std::abs ((double) f["taxa"] - fs) < 1.0)
                     {
                         a->sinc = true;
-                        a->mascara = (int) f["sinc"] == 1;
+                        a->base = (int) f["sinc"] == 2;
+                        a->mascara = f["mascara"].isVoid() ? ! a->base : (bool) f["mascara"];
                         a->jIni = (int) f["janIni"]; a->jLen = (int) f["janLen"]; a->ancora = (int) f["ancora"];
                         if (a->mascara && a->jLen <= 0) a->sinc = a->mascara = false;
                     }
@@ -1086,14 +1121,17 @@ private:
         t.cur->total = juce::jmin (t.cur->capacity(), t.recOffset + t.written);
         t.tail = t.recOffset;          // e continua gravando esse pedacinho que ainda vai chegar
         if (t.tail == 0) t.writing = nullptr;
-        cortarSilencio (*t.cur, t.cur->offset, t.cur->offset + t.cur->length);
+        const int fimRec = t.cur->offset + t.cur->length;   // onde você apertou Rec para terminar
+        cortarSilencio (*t.cur, t.cur->offset, fimRec);
 
         Audio& a = *t.cur;
         if (sincronizar.load())
         {
             if (cicloLen <= 0 || ! outraSinc (t))
             {
-                a.sinc = true; a.ancora = 0;   // base: define a volta e o relógio recomeça junto com ela
+                // base: a volta vai do primeiro som até o Rec final (o silêncio do fim faz parte do tempo)
+                a.length = fimRec - a.offset; a.autoFim = fimRec;
+                a.sinc = a.base = true; a.ancora = 0;
                 relogio = 0;
             }
             else
@@ -1123,7 +1161,7 @@ private:
         for (auto& u : tracks)
             if (! u->hidden && u->state != Empty && u->cur != nullptr && u->cur->sinc)
             {
-                if (u->cur->mascara) presas = true;
+                if (! u->cur->base) presas = true;
                 else if (base == nullptr || u->id == baseId) base = u.get();
             }
         if (base != nullptr) { baseId = base->id; cicloLen = base->cur->toca(); }
@@ -1140,7 +1178,26 @@ private:
     // base com faixas presas a ela: o corte fica travado (mudar o tamanho tiraria as outras do tempo)
     bool baseTravada (const Track& t) const
     {
-        return sincronizar.load() && t.cur != nullptr && t.cur->sinc && ! t.cur->mascara && outraSinc (t);
+        return sincronizar.load() && t.cur != nullptr && t.cur->base && ! t.cur->mascara && outraSinc (t);
+    }
+
+    // a parte que toca (sem as regiões aparadas) numa gravação nova, com a mesma rampa das emendas
+    std::unique_ptr<Audio> assar (const Audio& a) const
+    {
+        const int n = a.toca();
+        auto b = std::make_unique<Audio>();
+        while (b->capacity() < n + 1 && b->addChunk()) {}
+        const int lim = juce::jmin (n, b->capacity());
+        for (int p = 0; p < lim; ++p)
+        {
+            int d = 0;
+            const int k = a.amostraDe (p, d);
+            const float g = d < fadeIn ? (float) d / (float) fadeIn : 1.0f;
+            b->write (p, k < a.total ? a.l (k) * g : 0.0f, k < a.total ? a.r (k) * g : 0.0f);
+        }
+        b->total = lim; b->offset = 0; b->length = lim; b->autoIni = 0; b->autoFim = lim;
+        b->sinc = b->base = true; b->ancora = a.ancora;
+        return b;
     }
 
     int noRelogio (const Audio& a) const noexcept

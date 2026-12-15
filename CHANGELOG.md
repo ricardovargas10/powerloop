@@ -13,6 +13,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.10-1] - 2026-12-15
+
+### Corrigido
+- Botão Cortar sem resposta em faixas tocando ou paradas: o clique era tratado como movimento do marcador de tempo.
+- Faixa base: a volta vai do primeiro som até o Rec final. O silêncio do fim deixa de ser removido e passa a contar no tempo.
+
+### Alterado
+- Cortar e Aparar disponíveis na faixa base com faixas sincronizadas: silenciam o trecho, sem alterar a volta.
+
 ## [0.2.10] - 2026-12-15
 
 ### Novo
@@ -177,7 +186,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-1...HEAD
+[0.2.10-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10...v0.2.10-1
 [0.2.10]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9-1...v0.2.10
 [0.2.9-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9...v0.2.9-1
 [0.2.9]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-2...v0.2.9

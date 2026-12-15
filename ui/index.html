@@ -1307,7 +1307,7 @@
     t._vista = { a: 0, b: 1 };
     t._det = null;
     t.querySelector(".b-cut").addEventListener("click", () => {
-      if (t._sinc === 3) { showToast(TXT_SINC.baseTravada); return; }
+      if (t._sinc === 2) cmd("faixa.prepararCorte", { id });   // base: com faixas presas, o corte silencia sem mudar a volta
       t.classList.add("cortando"); vistaInicial(t); renderOnda(t); pedirDet(t); t.querySelector(".w-ini").focus();
     });
     t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); renderOnda(t); });
@@ -1406,7 +1406,8 @@
     });
     // marcador de tempo: fora do corte, clique ou arraste na onda; no corte, arraste o próprio marcador
     w.addEventListener("pointerdown", e => {
-      if (t._marcador == null || (t.classList.contains("cortando") && !e.target.closest(".playhead"))) return;
+      if (t._marcador == null || e.target.closest("button, .w-tools, .w-alca, .w-aparo-x")) return;
+      if (t.classList.contains("cortando") && !e.target.closest(".playhead")) return;
       e.preventDefault(); w.setPointerCapture(e.pointerId); t._marcadorPreso = true;
       const ph = t.querySelector(".playhead"), mv = ev => { if (ph) { ph.style.display = ""; ph.style.left = (xNaOnda(w, ev) * 100) + "%"; } };
       mv(e);
@@ -1784,9 +1785,8 @@
   // ----- loop: sincronia das faixas -----
   const TXT_SINC = {
     on: "Faixas sincronizadas", off: "Faixas independentes", base: "Base",
-    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base e define a volta; as demais seguem o tempo dela.",
-    ajudaOff: "Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar.",
-    baseTravada: "Corte indisponível na faixa base enquanto houver faixas sincronizadas a ela"
+    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base: a volta vai do primeiro som até o Rec final. As demais seguem o tempo dela.",
+    ajudaOff: "Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar."
   };
   const btnSinc = document.getElementById("btnSinc");
   let sincronizar = true;
@@ -2126,7 +2126,6 @@
           : f.estado === "gravando" ? "Gravando " + fmt(f.gravado)
           : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(f.dur) + (f.sinc >= 2 ? " · " + TXT_SINC.base : "") : labels[f.estado];
         t._sinc = f.sinc || 0;
-        if (t._sinc === 3 && t.classList.contains("cortando")) { t.classList.remove("cortando"); renderOnda(t); }
         const ph = t.querySelector(".playhead");
         if (ph) {
           const c = t._corte, v = t._vista, cortando = t.classList.contains("cortando") && c && v;

@@ -193,6 +193,7 @@ private:
         else if (action == "faixa.corte")       g.setTrim (id, (double) value["ini"], (double) value["fim"]);
         else if (action == "faixa.corteAuto")   g.autoTrim (id);
         else if (action == "faixa.aparar")      g.setAparos (id, value["regioes"]);
+        else if (action == "faixa.prepararCorte") g.prepararCorte (id);
         else if (action == "faixa.posicao")     g.setPosicao (id, (double) value["pos"]);
         else if (action == "faixa.instrumento") g.setInstrument (id, (int) value["v"]);
         else if (action == "faixa.detalhe")     g.pedirDetalhe (id, (double) value["de"], (double) value["ate"]);
@@ -882,7 +883,10 @@ public:
             g->setMuted (1, true);
             log << "entradas da faixa 2 (s na volta): " << inicios (B, 3) << "\n";
             g->setTrim (1, 0.1, 0.9);
-            log << "corte na base com faixa presa (nao aplica): dur=" << (double) faixa (0, "dur") << "\n";
+            log << "corte na base sem preparar (nao aplica): dur=" << (double) faixa (0, "dur") << "\n";
+            g->prepararCorte (1); g->setTrim (1, 0.1, 0.9);
+            log << "corte na base com faixa presa (silencia): dur=" << (double) faixa (0, "dur") << " sinc=" << faixa (0, "sinc").toString() << "\n";
+            g->autoTrim (1);
             g->stopAll(); rodar (20 * block, nullptr, nullptr);
             g->playAll(); const int64_t P3 = agora;
             log << "parar tudo e tocar faixas: " << inicios (P3, 2) << "\n";
@@ -902,6 +906,17 @@ public:
             g->setSincronizar (false);
             g->addTrack (4); g->pressRec (4); rodar (50 * block, [&] (int64_t t) { return seno (t, 330); }, nullptr); g->pressRec (4);
             log << "independentes: faixa 4 dur=" << (double) faixa (3, "dur") << " sinc=" << faixa (3, "sinc").toString() << "\n";
+            // base com pausa no fim: a volta vai até o Rec final (não corta o silêncio do fim)
+            {
+                auto g2 = std::make_unique<Groove>();
+                g2->prepare (fs, 960); g2->addTrack (1);
+                juce::AudioBuffer<float> io2 (2, block);
+                auto rodar2 = [&] (int blocos, int comSom) { for (int b = 0; b < blocos; ++b) {
+                    for (int i = 0; i < block; ++i) { const float x = b < comSom ? seno ((int64_t) (b * block + i), 220) : 0.0f; io2.setSample (0, i, x); io2.setSample (1, i, x); }
+                    g2->service(); g2->process (io2.getWritePointer (0), io2.getWritePointer (1), nullptr, nullptr, block); } };
+                g2->pressRec (1); rodar2 (100, 60); g2->pressRec (1); rodar2 (4, 0);
+                log << "base com 0,4 s de pausa no fim: dur=" << (double) g2->describe()["faixas"][0]["dur"] << " s (esperado 1)\n";
+            }
             folder.getChildFile ("17-sincronia.txt").replaceWithText (log);
         }
 
