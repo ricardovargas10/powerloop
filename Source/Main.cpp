@@ -173,6 +173,7 @@ private:
         else if (action == "bateria.virada")    g.requestFill();
         else if (action == "bateria.tocar")     g.setDrums (! g.drumsRunning());
         else if (action == "loop.contagem")     g.setCountIn ((bool) value);
+        else if (action == "loop.sincronizar")  g.setSincronizar ((bool) value);
         else if (action == "loop.pararTudo")    g.stopAll();
         else if (action == "loop.tocarTudo")    g.playAll();
         else if (action == "loop.desfazer")
@@ -819,6 +820,89 @@ public:
             g->pressRec (1);
             txt << " | violao + gravar voz -> atual=" << g->instrumentoAtual() << "\n";
             folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
+        }
+
+        // sincronia (0.2.10): base de 200 blocos; faixa 2 entra 0,8 s depois do Rec e toca 1 volta; tem que repetir no mesmo ponto
+        {
+            auto g = std::make_unique<Groove>();
+            g->prepare (fs, 960);
+            for (int id = 1; id <= 3; ++id) g->addTrack (id);
+            juce::AudioBuffer<float> io (2, block);
+            juce::String log;
+            int64_t agora = 0;
+            const int W1 = 200 * block, lat = 960;
+            auto rodar = [&] (int amostras, std::function<float (int64_t)> entrada, std::vector<float>* saida)
+            {
+                for (int s = 0; s < amostras; s += block)
+                {
+                    for (int i = 0; i < block; ++i) { const float x = entrada ? entrada (agora + i) : 0.0f; io.setSample (0, i, x); io.setSample (1, i, x); }
+                    g->service();
+                    g->process (io.getWritePointer (0), io.getWritePointer (1), nullptr, nullptr, block);
+                    if (saida != nullptr) for (int i = 0; i < block; ++i) saida->push_back (io.getSample (0, i));
+                    agora += block;
+                }
+            };
+            auto seno = [&fs] (int64_t t, double hz) { return (float) (0.5 * std::sin (2.0 * juce::MathConstants<double>::pi * hz * (double) t / fs)); };
+            auto faixa = [&g] (int i, const char* p) { return g->describe()["faixas"][i][p]; };
+            // base: 220 Hz o tempo todo (o que chega tem o atraso "lat")
+            const int64_t P1 = agora;
+            g->pressRec (1);
+            rodar (W1, [&] (int64_t t) { return t >= P1 ? seno (t, 220) : 0.0f; }, nullptr);
+            g->pressRec (1);
+            const int64_t B = agora;   // relógio = 0 aqui
+            rodar (lat, [&] (int64_t t) { return seno (t, 220); }, nullptr);
+            const double L = (double) faixa (0, "dur");
+            log << "base: dur=" << L << " s (esperado " << W1 / fs << ") sinc=" << faixa (0, "sinc").toString() << "\n";
+            // faixa 2: Rec, 0,8 s de silêncio, 1 volta de 880 Hz, para 0,1 s depois
+            rodar (14 * block, nullptr, nullptr);
+            const int64_t P2 = agora, D0 = (int64_t) (0.8 * fs);
+            g->pressRec (2);
+            auto entrada2 = [&] (int64_t t) { const int64_t tp = t - lat; return tp >= P2 + D0 && tp < P2 + D0 + (int64_t) (0.6 * W1) ? seno (t, 880) : 0.0f; };   // 60% da volta: sobra silêncio pra medir
+            rodar ((int) (D0 + W1 + (int64_t) (0.1 * fs)), entrada2, nullptr);
+            g->pressRec (2);
+            rodar (2 * lat, entrada2, nullptr);
+            const int64_t fase = (P2 + D0 - B) % W1;
+            log << "faixa 2: dur=" << (double) faixa (1, "dur") << " s sinc=" << faixa (1, "sinc").toString() << " base agora sinc=" << faixa (0, "sinc").toString()
+                << " | entrada esperada na volta: " << fase / fs << " s\n";
+            // só a faixa 2 tocando (base muda): mede onde o som começa em cada volta
+            auto inicios = [&] (int64_t zero, int voltas)
+            {
+                std::vector<float> out;
+                const int64_t t0 = agora;
+                rodar (voltas * W1, nullptr, &out);
+                juce::String r;
+                int quieto = 99999;
+                for (size_t i = 0; i < out.size(); ++i)
+                {
+                    if (std::abs (out[i]) > 0.1f) { if (quieto > (int) (0.2 * fs)) r << juce::String ((double) (((t0 + (int64_t) i - zero) % W1 + W1) % W1) / fs, 3) << " "; quieto = 0; }
+                    else ++quieto;
+                }
+                return r;
+            };
+            g->setMuted (1, true);
+            log << "entradas da faixa 2 (s na volta): " << inicios (B, 3) << "\n";
+            g->setTrim (1, 0.1, 0.9);
+            log << "corte na base com faixa presa (nao aplica): dur=" << (double) faixa (0, "dur") << "\n";
+            g->stopAll(); rodar (20 * block, nullptr, nullptr);
+            g->playAll(); const int64_t P3 = agora;
+            log << "parar tudo e tocar faixas: " << inicios (P3, 2) << "\n";
+            g->pressPlay (2); rodar (30 * block, nullptr, nullptr); g->pressPlay (2);
+            log << "play na faixa 2 no meio da volta: " << inicios (P3, 2) << "\n";
+            const int antes = ((int) ((double) faixa (0, "pos") * W1) - (int) ((double) faixa (1, "pos") * W1) + W1) % W1;
+            g->setPosicao (2, 0.5); rodar (4 * block, nullptr, nullptr);
+            const int depois = ((int) ((double) faixa (0, "pos") * W1) - (int) ((double) faixa (1, "pos") * W1) + W1) % W1;
+            log << "marcador movido: distancia base-faixa 2 antes=" << antes << " depois=" << depois << " | entradas: " << inicios (P3, 1) << "(muda o zero)\n";
+            // faixa 3: som de 2 voltas → 2 voltas
+            const int64_t P4 = agora;
+            g->pressRec (3);
+            auto entrada3 = [&] (int64_t t) { const int64_t tp = t - lat; return tp >= P4 + 4800 && tp < P4 + 4800 + 2 * W1 ? seno (t, 440) : 0.0f; };
+            rodar (2 * W1 + 9600, entrada3, nullptr);
+            g->pressRec (3);
+            log << "faixa 3 (2 voltas de som): dur=" << (double) faixa (2, "dur") << " s (esperado " << 2.0 * W1 / fs << ")\n";
+            g->setSincronizar (false);
+            g->addTrack (4); g->pressRec (4); rodar (50 * block, [&] (int64_t t) { return seno (t, 330); }, nullptr); g->pressRec (4);
+            log << "independentes: faixa 4 dur=" << (double) faixa (3, "dur") << " sinc=" << faixa (3, "sinc").toString() << "\n";
+            folder.getChildFile ("17-sincronia.txt").replaceWithText (log);
         }
 
         // atalhos globais (0.2.9): conversão das teclas e um atalho de verdade disparado pelo Windows

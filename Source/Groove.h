@@ -4,8 +4,10 @@
 #include "Efeitos.h"
 
 // Bateria e loop station.
-// A bateria tem o próprio liga/desliga. As faixas do loop são independentes da bateria e entre si:
-// cada faixa começa a gravar no Rec e termina no Rec (ou Play); o tamanho é o tempo que você tocou.
+// A bateria tem o próprio liga/desliga e não depende das faixas.
+// Sincronizadas (padrão): a primeira faixa gravada é a base e define a volta. As outras ficam presas a ela:
+// tamanho de 1, 2, 3… voltas, no mesmo passo (um relógio comum), e o silêncio antes da entrada é respeitado.
+// Independentes: cada faixa começa a gravar no Rec e termina no Rec (ou Play); o tamanho é o tempo que você tocou.
 
 // ---------- sons da bateria (sintetizados, sem arquivos) ----------
 class DrumSynth
@@ -108,7 +110,30 @@ public:
         int aparoIni[maxAparos] {}, aparoLen[maxAparos] {};   // regiões aparadas no meio, em ordem e sem sobrepor (a gravação continua inteira)
         int numAparos = 0, aparado = 0;                         // aparado = soma das regiões
 
-        int toca() const noexcept { return length - aparado; }  // quanto toca de verdade
+        // sincronia: sinc = presa à volta da base. Nas faixas presas (mascara), a janela [jIni, jIni + jLen) tem n voltas
+        // e não muda; corte e aparar só silenciam. ancora = posição do relógio no começo da janela (a base tem 0).
+        bool sinc = false, mascara = false;
+        int jIni = 0, jLen = 0, ancora = 0;
+
+        int toca() const noexcept { return mascara ? jLen : length - aparado; }  // quanto toca de verdade
+        int vista() const noexcept { return std::max ({ total, offset + length, mascara ? jIni + jLen : 0 }); }   // o que a tela mostra
+
+        // faixa presa: 1 = toca, 0 = silenciado (fora do corte ou numa região aparada), com rampa curta nas bordas
+        float abre (int k, int fade) const noexcept
+        {
+            const int a0 = offset, a1 = offset + length;
+            if (k < a0 || k >= a1) return 0.0f;
+            int d = 1 << 30;
+            if (a0 > jIni) d = std::min (d, k - a0);
+            if (a1 < jIni + jLen) d = std::min (d, a1 - k);
+            for (int i = 0; i < numAparos; ++i)
+            {
+                const int r0 = aparoIni[i], r1 = r0 + aparoLen[i];
+                if (k >= r0 && k < r1) return 0.0f;
+                d = std::min (d, k < r0 ? r0 - k : k - r1);
+            }
+            return d >= fade ? 1.0f : (float) d / (float) fade;
+        }
 
         // posição na faixa → amostra da gravação, pulando as regiões aparadas; dist = distância até a emenda mais perto
         int amostraDe (int pos, int& dist) const noexcept
@@ -170,6 +195,8 @@ public:
         int pos = 0, written = 0, tail = 0, countPos = 0, recOffset = 0;
         int salto = -1, saindo = 0, entrando = 1 << 30;   // marcador movido na tela: abaixa, pula e volta (sem estalo)
         bool retomar = false;                           // marcador movido com a faixa parada: o próximo Play sai dali
+        bool alinhar = false, saltoSinc = false;        // faixa presa: entra (ou volta) no ponto em que o relógio está
+        int64_t recRelogio = 0;                         // relógio no começo da gravação
         float gainNow = 0.0f;
     };
 
@@ -200,6 +227,30 @@ public:
         const juce::GenericScopedTryLock<juce::SpinLock> sl (lock);
         if (! sl.isLocked())
             return;
+
+        // relógio da volta: anda enquanto uma faixa presa toca ou alguma grava; parado, recomeça na próxima vez
+        bool ativo = false;
+        if (cicloLen > 0)
+            for (auto& tp : tracks)
+            {
+                const int st = tp->state.load (std::memory_order_relaxed);
+                if (! tp->hidden.load (std::memory_order_relaxed)
+                    && (st == Rec || st == Count || (st == Play && tp->cur != nullptr && tp->cur->sinc)))
+                    ativo = true;
+            }
+        if (ativo && ! transporte) { relogio = relogioInicio; relogioInicio = 0; }
+        transporte = ativo;
+        for (auto& tp : tracks)
+            if (tp->alinhar)
+            {
+                tp->alinhar = false;
+                const Audio* a = tp->cur.get();
+                if (a != nullptr && a->sinc && a->toca() > 0)
+                {
+                    tp->pos = noRelogio (*a);
+                    if (tp->pos > 0) tp->entrando = 0;   // entrou no meio: rampa curta, sem estalo
+                }
+            }
 
         const float dv = drumVolume.load();
         const bool drumsRunning = drumsOn.load (std::memory_order_relaxed);
@@ -253,6 +304,7 @@ public:
                     {
                         if (t.written < w->capacity())
                         {
+                            if (t.written == 0 && st == Rec) t.recRelogio = relogio;
                             if (t.instrumento.load (std::memory_order_relaxed) >= 2)
                                 w->write (t.written++, micL != nullptr ? micL[i] : 0.0f, micR != nullptr ? micR[i] : 0.0f);
                             else
@@ -273,24 +325,36 @@ public:
 
                     if (st == Play || t.gainNow > 1.0e-5f)
                     {
-                        int dist = 0;
-                        const int len = a->toca(), k = a->amostraDe (t.pos, dist);
+                        int dist = 1 << 30;
+                        const int len = a->toca();
+                        const int k = a->mascara ? a->jIni + t.pos : a->amostraDe (t.pos, dist);
                         float g = t.gainNow;
-                        if (t.salto >= 0)
+                        if (a->mascara) g *= a->abre (k, fadeIn);
+                        if (t.salto >= 0 || t.saltoSinc)
                         {
-                            if (t.saindo <= 0) { t.pos = juce::jlimit (0, len - 1, t.salto); t.salto = -1; t.entrando = 0; continue; }
+                            if (t.saindo <= 0)
+                            {
+                                t.pos = t.saltoSinc ? noRelogio (*a) : juce::jlimit (0, len - 1, t.salto);
+                                t.salto = -1; t.saltoSinc = false; t.entrando = 0;
+                                continue;
+                            }
                             g *= (float) t.saindo-- / (float) fadeIn;
                         }
                         if (t.entrando < fadeIn) g *= (float) t.entrando++ / (float) fadeIn;
                         if (t.pos < fadeIn)                g *= (float) t.pos / (float) fadeIn;
                         else if (len - t.pos <= fadeOut)   g *= (float) (len - t.pos) / (float) fadeOut;
                         if (dist < fadeIn) g *= (float) dist / (float) fadeIn;   // emenda das regiões aparadas: sem estalo
-                        addL += a->l (k) * g;
-                        addR += a->r (k) * g;
+                        if (k < a->total)   // faixa presa que parou antes do fim da volta: o resto é silêncio
+                        {
+                            addL += a->l (k) * g;
+                            addR += a->r (k) * g;
+                        }
                         if (++t.pos >= len) t.pos = 0;   // acabou o som: recomeça
                     }
                 }
             }
+
+            if (transporte) ++relogio;
 
             const float d = drums.renderDrums() * dv + drums.renderClick() * 0.8f;
             L[i] = liveL + addL + d;
@@ -347,6 +411,7 @@ public:
     void setDrumVolume (float v0to100)    { const float g = v0to100 / 100.0f; drumVolume.store (g * g * 1.2f); }
     void setPattern (int lane, int mask)  { if (lane >= 0 && lane < 3) pattern[lane].store ((uint16_t) mask); }
     void setCountIn (bool on)             { countIn.store (on); }
+    void setSincronizar (bool on)         { sincronizar.store (on); }
     void setMicLatency (int samples)      { micLatency = juce::jmax (0, samples); }
     int instrumentoAtual() const          { return instAtual.load (std::memory_order_relaxed); }
 
@@ -394,6 +459,7 @@ public:
             const juce::SpinLock::ScopedLockType sl (lock);
             old.swap (tracks);
             tracks.reserve (64);
+            cicloLen = 0; baseId = 0; relogio = relogioInicio = 0;
         }
         lastUndoId = -1;
     }
@@ -420,6 +486,7 @@ public:
                     if (t->state == Play)       t->state = Stopped;
                 }
                 t->hidden = hide;
+                recalculaCiclo();
             }
             emptyTrash();
         }
@@ -432,6 +499,7 @@ public:
             const juce::SpinLock::ScopedLockType sl (lock);
             for (auto it = tracks.begin(); it != tracks.end(); ++it)
                 if ((*it)->id == id) { old = std::move (*it); tracks.erase (it); break; }
+            recalculaCiclo();
         }
         if (lastUndoId == id) lastUndoId = -1;
     }
@@ -484,7 +552,7 @@ public:
                 case Rec:     finalize (*t); break;
                 case Count:   cancel (*t); break;
                 case Play:    t->state = Stopped; break;
-                case Stopped: { const int p = t->pos; const bool r = t->retomar; startPlaying (*t); if (r && t->cur != nullptr && p < t->cur->toca()) t->pos = p; break; }
+                case Stopped: { const int p = t->pos; const bool r = t->retomar; startPlaying (*t); if (r && ! t->alinhar && t->cur != nullptr && p < t->cur->toca()) t->pos = p; break; }
                 default: break;
             }
         }
@@ -531,12 +599,14 @@ public:
         if (t == nullptr) return;
         const juce::SpinLock::ScopedLockType sl (lock);
         Audio* a = t->cur.get();
-        if (a == nullptr || a->total <= 0 || t->state == Empty || t->state == Rec || t->state == Count) return;
-        const int ml = juce::jmin (a->total, minLen());
-        int i0 = juce::jlimit (0, a->total - ml, (int) std::round (ini * a->total));
-        int i1 = juce::jlimit (i0 + ml, a->total, (int) std::round (fim * a->total));
+        if (a == nullptr || a->total <= 0 || t->state == Empty || t->state == Rec || t->state == Count || baseTravada (*t)) return;
+        const int V = a->vista(), j0 = a->mascara ? a->jIni : 0, j1 = a->mascara ? a->jIni + a->jLen : a->total;   // presa: o corte fica dentro da janela
+        const int ml = juce::jmin (j1 - j0, minLen());
+        int i0 = juce::jlimit (j0, j1 - ml, (int) std::round (ini * V));
+        int i1 = juce::jlimit (i0 + ml, j1, (int) std::round (fim * V));
         a->offset = i0; a->length = i1 - i0;
         ajustaAparos (*a);
+        recalculaCiclo();
         if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
     }
@@ -550,6 +620,22 @@ public:
         Audio* a = t->cur.get();
         if (a == nullptr || a->toca() <= 0) return;
         const int alvo = juce::jlimit (0, a->toca() - 1, (int) std::round (frac * a->toca()));
+        if (sincronizar.load() && a->sinc && cicloLen > 0)
+        {
+            // sincronizadas: o marcador é um só. Todas as faixas presas vão juntas para o novo ponto.
+            if (transporte)
+            {
+                relogio += alvo - noRelogio (*a);
+                for (auto& u : tracks)
+                    if (! u->hidden && u->state == Play && u->cur != nullptr && u->cur->sinc) { u->saltoSinc = true; u->saindo = fadeIn; }
+            }
+            else
+            {
+                relogioInicio = a->ancora + alvo;
+                if (t->state == Stopped) { t->pos = alvo; t->posShared.store (alvo); }
+            }
+            return;
+        }
         if (t->state == Play) { t->salto = alvo; t->saindo = fadeIn; }
         else if (t->state == Stopped) { t->pos = alvo; t->retomar = true; t->posShared.store (alvo); }
     }
@@ -561,16 +647,18 @@ public:
         if (t == nullptr) return;
         const juce::SpinLock::ScopedLockType sl (lock);
         Audio* a = t->cur.get();
-        if (a == nullptr || a->total <= 0 || t->state == Empty || t->state == Rec || t->state == Count) return;
+        if (a == nullptr || a->total <= 0 || t->state == Empty || t->state == Rec || t->state == Count || baseTravada (*t)) return;
+        const int V = a->vista();
         a->numAparos = 0;
         if (auto* arr = lista.getArray())
             for (auto& r : *arr)
                 if (a->numAparos < Audio::maxAparos && r.isArray() && r.size() >= 2)
                 {
-                    const int i0 = (int) std::round ((double) r[0] * a->total), i1 = (int) std::round ((double) r[1] * a->total);
+                    const int i0 = (int) std::round ((double) r[0] * V), i1 = (int) std::round ((double) r[1] * V);
                     if (i1 > i0) { a->aparoIni[a->numAparos] = i0; a->aparoLen[a->numAparos] = i1 - i0; ++a->numAparos; }
                 }
         ajustaAparos (*a);
+        recalculaCiclo();
         if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
     }
@@ -608,9 +696,10 @@ public:
         if (t == nullptr) return;
         const juce::SpinLock::ScopedLockType sl (lock);
         Audio* a = t->cur.get();
-        if (a == nullptr || a->autoFim <= a->autoIni || t->state == Empty || t->state == Rec || t->state == Count) return;
+        if (a == nullptr || a->autoFim <= a->autoIni || t->state == Empty || t->state == Rec || t->state == Count || baseTravada (*t)) return;
         a->offset = a->autoIni; a->length = a->autoFim - a->autoIni;
         ajustaAparos (*a);
+        recalculaCiclo();
         if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
     }
@@ -635,6 +724,7 @@ public:
                 }
                 t->state = Empty;
                 t->dirty = true;
+                recalculaCiclo();
             }
             emptyTrash();
         }
@@ -659,6 +749,7 @@ public:
             else                     t->state = Stopped;
 
             t->dirty = true;
+            recalculaCiclo();
         }
         emptyTrash();
         lastUndoId = -1;
@@ -676,6 +767,7 @@ public:
         o->setProperty ("tocando", anythingPlaying());
         o->setProperty ("podeDesfazer", lastUndoId >= 0);
         o->setProperty ("instrumento", instAtual.load());
+        o->setProperty ("sincronizar", sincronizar.load());
 
         static const char* names[] = { "vazia", "contagem", "gravando", "tocando", "parada" };
         juce::Array<juce::var> list;
@@ -688,6 +780,9 @@ public:
             f->setProperty ("id", t->id);
             f->setProperty ("estado", names[st]);
             f->setProperty ("instrumento", t->instrumento.load());
+            // 0 independente, 1 presa à base, 2 base (3 = base com o corte travado: há faixas presas a ela)
+            f->setProperty ("sinc", t->cur == nullptr || st == Empty || ! t->cur->sinc ? 0
+                                  : t->cur->mascara ? 1 : (baseTravada (*t) ? 3 : 2));
             f->setProperty ("dur", len / fs);
             f->setProperty ("pos", len > 0 ? (double) t->posShared.load() / len : 0.0);
             f->setProperty ("seg", t->posShared.load() / fs);
@@ -744,8 +839,17 @@ public:
                 else if (t->state != Empty && t->state != Count && t->cur != nullptr)
                 {
                     const Audio* a = t->cur.get();
-                    const int total = juce::jmax (a->total, a->offset + a->length);
-                    if (a->numAparos > 0)
+                    const int total = a->vista();
+                    if (a->mascara)
+                    {
+                        // faixa presa: a onda pequena mostra a janela inteira; o silenciado fica vazio
+                        auto pk = bins (a, a->jIni, a->jLen, a->total);
+                        for (int b = 0; b < numBins; ++b)
+                            if (a->abre (a->jIni + (int) ((int64_t) a->jLen * (2 * b + 1) / (2 * numBins)), 1) <= 0.0f) pk.set (b, 0.0);
+                        f->setProperty ("picos", pk);
+                        f->setProperty ("janela", juce::Array<juce::var> { (double) a->jIni / total, (double) (a->jIni + a->jLen) / total });
+                    }
+                    else if (a->numAparos > 0)
                     {
                         // a onda pequena mostra o que toca: as partes coladas, sem as regiões aparadas
                         juce::Array<juce::var> pk;
@@ -844,6 +948,14 @@ public:
                     for (int k = 0; k < t->cur->numAparos; ++k)
                         ap.add (juce::Array<juce::var> { t->cur->aparoIni[k] / fs, (t->cur->aparoIni[k] + t->cur->aparoLen[k]) / fs });
                     if (! ap.isEmpty()) o->setProperty ("aparos", ap);
+                    if (t->cur->sinc)
+                    {
+                        o->setProperty ("sinc", t->cur->mascara ? 1 : 2);
+                        o->setProperty ("janIni", t->cur->jIni);
+                        o->setProperty ("janLen", t->cur->jLen);
+                        o->setProperty ("ancora", t->cur->ancora);
+                        o->setProperty ("taxa", fs);
+                    }
                 }
 
             list.add (juce::var (o));
@@ -903,6 +1015,14 @@ public:
                     if (auto* ap = f["aparos"].getArray())
                         for (auto& r : *ap) if (r.isArray() && r.size() >= 2) lerAparo (r[0], r[1]);
                     if (! f["trechoIni"].isVoid()) lerAparo (f["trechoIni"], f["trechoFim"]);
+                    // sincronia (0.2.10): só vale na mesma taxa de amostragem em que foi gravado
+                    if ((int) f["sinc"] > 0 && std::abs ((double) f["taxa"] - fs) < 1.0)
+                    {
+                        a->sinc = true;
+                        a->mascara = (int) f["sinc"] == 1;
+                        a->jIni = (int) f["janIni"]; a->jLen = (int) f["janLen"]; a->ancora = (int) f["ancora"];
+                        if (a->mascara && a->jLen <= 0) a->sinc = a->mascara = false;
+                    }
                     ajustaAparos (*a);
                     t->cur = std::move (a);
                     t->state = Stopped;
@@ -922,6 +1042,8 @@ public:
             const juce::SpinLock::ScopedLockType sl (lock);
             fresh.swap (tracks);
             tracks.reserve (64);
+            cicloLen = 0; baseId = 0;
+            recalculaCiclo();
         }
         lastUndoId = -1;
 
@@ -965,8 +1087,66 @@ private:
         t.tail = t.recOffset;          // e continua gravando esse pedacinho que ainda vai chegar
         if (t.tail == 0) t.writing = nullptr;
         cortarSilencio (*t.cur, t.cur->offset, t.cur->offset + t.cur->length);
+
+        Audio& a = *t.cur;
+        if (sincronizar.load())
+        {
+            if (cicloLen <= 0 || ! outraSinc (t))
+            {
+                a.sinc = true; a.ancora = 0;   // base: define a volta e o relógio recomeça junto com ela
+                relogio = 0;
+            }
+            else
+            {
+                // presa: o som achado (sem o silêncio) dá o número de voltas; a janela começa no som e fica no relógio
+                const int s0 = a.offset, som = a.length;
+                const int maxN = juce::jmax (1, (((int) maxChunks << chunkBits) - s0) / cicloLen - 1);
+                const int n = juce::jlimit (1, maxN, (int) std::lround ((double) som / cicloLen));
+                a.sinc = a.mascara = true;
+                a.jIni = s0; a.jLen = n * cicloLen;
+                a.offset = a.autoIni = a.jIni; a.length = a.jLen; a.autoFim = a.jIni + a.jLen;
+                a.numAparos = 0; a.aparado = 0;
+                const int64_t c0 = t.recRelogio + (s0 - t.recOffset);   // relógio no começo da janela
+                a.ancora = (int) (((c0 % a.jLen) + a.jLen) % a.jLen);
+            }
+        }
         startPlaying (t);
+        recalculaCiclo();
         lastUndoId = t.id;
+    }
+
+    // a volta vem da base (a faixa sincronizada que não é presa); sem base, fica a das faixas presas que sobraram
+    void recalculaCiclo()
+    {
+        Track* base = nullptr;
+        bool presas = false;
+        for (auto& u : tracks)
+            if (! u->hidden && u->state != Empty && u->cur != nullptr && u->cur->sinc)
+            {
+                if (u->cur->mascara) presas = true;
+                else if (base == nullptr || u->id == baseId) base = u.get();
+            }
+        if (base != nullptr) { baseId = base->id; cicloLen = base->cur->toca(); }
+        else { baseId = 0; if (! presas) cicloLen = 0; }
+    }
+
+    bool outraSinc (const Track& t) const
+    {
+        for (auto& u : tracks)
+            if (u.get() != &t && ! u->hidden && u->state != Empty && u->cur != nullptr && u->cur->sinc) return true;
+        return false;
+    }
+
+    // base com faixas presas a ela: o corte fica travado (mudar o tamanho tiraria as outras do tempo)
+    bool baseTravada (const Track& t) const
+    {
+        return sincronizar.load() && t.cur != nullptr && t.cur->sinc && ! t.cur->mascara && outraSinc (t);
+    }
+
+    int noRelogio (const Audio& a) const noexcept
+    {
+        const int len = a.toca();
+        return len > 0 ? (int) (((relogio - a.ancora) % len + len) % len) : 0;
     }
 
     // Tira o silêncio do começo e do fim: a faixa fica só com o que foi tocado.
@@ -1024,7 +1204,8 @@ private:
     void startPlaying (Track& t)
     {
         t.pos = 0;
-        t.salto = -1; t.retomar = false; t.entrando = 1 << 30;
+        t.salto = -1; t.retomar = false; t.entrando = 1 << 30; t.saltoSinc = false;
+        t.alinhar = sincronizar.load() && t.cur != nullptr && t.cur->sinc && cicloLen > 0;
         t.gainNow = t.muted ? 0.0f : t.volume.load();
         t.state = Play;
         t.dirty = true;
@@ -1046,7 +1227,7 @@ private:
         if (writer == nullptr) return false;
 
         juce::AudioBuffer<float> buf (2, 8192);
-        const int total = juce::jmax (a.total, a.offset + a.length);
+        const int total = a.total;   // só o que foi gravado (a janela de uma faixa presa pode passar do fim: é silêncio)
         for (int done = 0; done < total; )
         {
             const int n = juce::jmin (8192, total - done);
@@ -1156,6 +1337,10 @@ private:
     double fs = 48000;
     float bpm = 92;
     int latency = 0, micLatency = 0, fadeIn = 144, fadeOut = 720;
+    std::atomic<bool> sincronizar { true };
+    int cicloLen = 0, baseId = 0;                  // a volta (amostras) e a faixa base
+    int64_t relogio = 0, relogioInicio = 0;        // relógio da volta (thread de áudio, ou com a trava)
+    bool transporte = false;
     int barLen = 1, stepStart[17] {};
     int drumPos = 0, nextStep = 0;
     bool fillThisBar = false, crashNow = false;

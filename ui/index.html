@@ -239,6 +239,9 @@
   .screw.bl { bottom: 8px; left: 8px; } .screw.br { bottom: 8px; right: 8px; }
 
   .p-top { display: flex; justify-content: space-between; font-size: 9px; color: rgba(255,255,255,.55); text-transform: uppercase; margin-bottom: 8px; }
+  .p-top .p-sinc { font: inherit; font-size: 9px; text-transform: uppercase; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .p-top .p-sinc:hover { color: #fff; }
+  .p-top .p-sinc.on { color: #c7a2ff; }
   .p-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 14px; }
   .p-title { font-family: var(--fb); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; color: var(--accent); }
   .p-sub { font-size: 10px; color: rgba(255,255,255,.6); text-transform: uppercase; margin-top: 5px; }
@@ -573,12 +576,12 @@
   </div>
 
   <!-- 1. loop station -->
-  <div class="section-title">Loop station <small>Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar.</small></div>
+  <div class="section-title">Loop station <small id="loopAjuda"></small></div>
   <section class="board">
 
     <div class="pedal looper on">
       <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
-      <div class="p-top"><span>Faixas ilimitadas</span><span>Faixas independentes</span></div>
+      <div class="p-top"><span>Faixas ilimitadas</span><button class="p-sinc" id="btnSinc" title="Alterna entre faixas sincronizadas e independentes"></button></div>
       <div class="p-head">
         <div><div class="p-title">Loop Station</div><div class="p-sub">Gravação em camadas</div></div>
         <div class="lp-master">
@@ -1304,6 +1307,7 @@
     t._vista = { a: 0, b: 1 };
     t._det = null;
     t.querySelector(".b-cut").addEventListener("click", () => {
+      if (t._sinc === 3) { showToast(TXT_SINC.baseTravada); return; }
       t.classList.add("cortando"); vistaInicial(t); renderOnda(t); pedirDet(t); t.querySelector(".w-ini").focus();
     });
     t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); renderOnda(t); });
@@ -1325,8 +1329,9 @@
     const valor = qual => qual === "ini" || qual === "fim" ? t._corte[qual] : t._corte.aparos[+qual.slice(1)]?.[qual[0]];
     const mover = (qual, x) => {
       const c = t._corte, m = minimo(), mt = minAparo(t);
-      if (qual === "ini") c.ini = Math.max(0, Math.min(c.fim - m, x));
-      else if (qual === "fim") c.fim = Math.min(1, Math.max(c.ini + m, x));
+      const j0 = c.janela ? c.janela[0] : 0, j1 = c.janela ? c.janela[1] : 1;   // faixa sincronizada: o corte fica dentro da volta
+      if (qual === "ini") c.ini = Math.max(j0, Math.min(c.fim - m, x));
+      else if (qual === "fim") c.fim = Math.min(j1, Math.max(c.ini + m, x));
       else {
         const i = +qual.slice(1), r = c.aparos[i]; if (!r) return;
         const antes = i > 0 ? c.aparos[i - 1].b : c.ini, depois = i < c.aparos.length - 1 ? c.aparos[i + 1].a : c.fim;
@@ -1463,7 +1468,9 @@
   // posição do marcador na gravação inteira (0 a 1): pos vem do trecho que toca, então pula as regiões aparadas
   // o contrário: ponto da gravação inteira → fração do trecho que toca (dentro de uma região aparada vale o fim dela)
   function posTocada(t, g) {
-    const c = t._corte, ap = [...c.aparos].sort((p, q) => p.a - q.a);
+    const c = t._corte;
+    if (c.janela) return Math.max(0, Math.min(1, (g - c.janela[0]) / (c.janela[1] - c.janela[0])));   // sincronizada: o silenciado também conta
+    const ap = [...c.aparos].sort((p, q) => p.a - q.a);
     const tocado = (c.fim - c.ini) - ap.reduce((soma, r) => soma + r.b - r.a, 0);
     g = Math.max(c.ini, Math.min(c.fim, g));
     let k = g - c.ini;
@@ -1471,14 +1478,17 @@
     return tocado > 0 ? Math.max(0, Math.min(1, k / tocado)) : 0;
   }
   function posGravacao(t, pos) {
-    const c = t._corte, ap = [...c.aparos].sort((p, q) => p.a - q.a);
+    const c = t._corte;
+    if (c.janela) return c.janela[0] + pos * (c.janela[1] - c.janela[0]);
+    const ap = [...c.aparos].sort((p, q) => p.a - q.a);
     let k = pos * ((c.fim - c.ini) - ap.reduce((soma, r) => soma + r.b - r.a, 0)), x = c.ini;
     for (const r of ap) { if (x + k < r.a) break; k -= r.a - x; x = r.b; }   // na emenda, o marcador fica depois da região
     return x + k;
   }
   function vistaInicial(t) {
-    const c = t._corte, m = Math.max((c.fim - c.ini) * 0.12, 0.25 / (c.total || 1));
-    t._vista = limitaVista(t, c.ini - m, c.fim + m);
+    const c = t._corte, lo = c.janela ? c.janela[0] : c.ini, hi = c.janela ? c.janela[1] : c.fim;
+    const m = Math.max((hi - lo) * 0.12, 0.25 / (c.total || 1));
+    t._vista = limitaVista(t, lo - m, hi + m);
   }
   function pedirDet(t) {
     clearTimeout(t._detTimer);
@@ -1518,7 +1528,7 @@
       h.setAttribute("aria-valuenow", Math.round(f * 100)); h.setAttribute("aria-valuetext", seg(f));
     });
     const info = t.querySelector(".w-info");
-    if (info && c.total) info.textContent = `Início ${seg(c.ini)}  ·  Fim ${seg(c.fim)}` + (aparado > 0 ? `  ·  Aparado ${seg(aparado)}` : "") + `  ·  Duração ${seg(c.fim - c.ini - aparado)}`;
+    if (info && c.total) info.textContent = `Início ${seg(c.ini)}  ·  Fim ${seg(c.fim)}` + (aparado > 0 ? `  ·  Aparado ${seg(aparado)}` : "") + `  ·  Duração ${seg(c.janela ? c.janela[1] - c.janela[0] : c.fim - c.ini - aparado)}`;
   }
   // onda grande do corte, desenhada no canvas (com régua de tempo)
   function desenharCorte(t) {
@@ -1770,6 +1780,27 @@
   const btnCount = document.getElementById("btnCount");
   btnCount.addEventListener("click", () => { btnCount.classList.toggle("on"); cmd("loop.contagem", btnCount.classList.contains("on")); });
   cmd("loop.contagem", btnCount.classList.contains("on"));
+
+  // ----- loop: sincronia das faixas -----
+  const TXT_SINC = {
+    on: "Faixas sincronizadas", off: "Faixas independentes", base: "Base",
+    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base e define a volta; as demais seguem o tempo dela.",
+    ajudaOff: "Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar.",
+    baseTravada: "Corte indisponível na faixa base enquanto houver faixas sincronizadas a ela"
+  };
+  const btnSinc = document.getElementById("btnSinc");
+  let sincronizar = true;
+  function mostrarSinc() {
+    btnSinc.textContent = sincronizar ? TXT_SINC.on : TXT_SINC.off;
+    btnSinc.classList.toggle("on", sincronizar);
+    document.getElementById("loopAjuda").textContent = sincronizar ? TXT_SINC.ajudaOn : TXT_SINC.ajudaOff;
+  }
+  function setSinc(v, salvar) {
+    sincronizar = v; mostrarSinc(); cmd("loop.sincronizar", v);
+    if (salvar) cmd("dados.salvar", { chave: "sincronia", valor: v ? "1" : "0" });
+  }
+  btnSinc.addEventListener("click", () => setSinc(!sincronizar, true));
+  setSinc(true, false);
   document.getElementById("btnUndo").addEventListener("click", () => cmd("loop.desfazer"));
   document.getElementById("btnSaveLoop").addEventListener("click", () => openModal("loops", true));
 
@@ -2066,6 +2097,7 @@
     let lastStepShown = -1;
     JB.addEventListener("transporte", d => {
       tocandoAlgo = d.tocando; bateriaLigada = d.bateria;
+      if (d.sincronizar !== undefined && d.sincronizar !== sincronizar) { sincronizar = d.sincronizar; mostrarSinc(); }
       if (d.instrumento !== undefined && d.instrumento !== instAtual) { instAtual = d.instrumento; mostrarInstrumento(instAtual); }
       if (Math.round(d.bpm) !== curBpm) showBpm(Math.round(d.bpm));
       stopTxt.textContent = d.tocando ? "Parar tudo" : "Tocar faixas";
@@ -2092,7 +2124,9 @@
         }
         t.querySelector(".t-label").textContent = f.estado === "contagem" ? "Contando… " + f.contagem
           : f.estado === "gravando" ? "Gravando " + fmt(f.gravado)
-          : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(f.dur) : labels[f.estado];
+          : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(f.dur) + (f.sinc >= 2 ? " · " + TXT_SINC.base : "") : labels[f.estado];
+        t._sinc = f.sinc || 0;
+        if (t._sinc === 3 && t.classList.contains("cortando")) { t.classList.remove("cortando"); renderOnda(t); }
         const ph = t.querySelector(".playhead");
         if (ph) {
           const c = t._corte, v = t._vista, cortando = t.classList.contains("cortando") && c && v;
@@ -2116,7 +2150,7 @@
       if (f.detalhe) t._det = f.detalhe;
       if (f.inteiro && t._corte && !t._corte.arrastando) {
         const novo = Math.abs((t._corte.total || 0) - f.total) > 0.0005;
-        Object.assign(t._corte, { ini: f.ini, fim: f.fim, aparos: (f.aparos || []).map(([a, b]) => ({ a, b })), total: f.total });
+        Object.assign(t._corte, { ini: f.ini, fim: f.fim, aparos: (f.aparos || []).map(([a, b]) => ({ a, b })), total: f.total, janela: f.janela || null });
         if (novo) { t._det = null; if (t.classList.contains("cortando")) { vistaInicial(t); pedirDet(t); } }
       }
       if (!f.inteiro) { t.classList.remove("cortando"); t._det = null; }
@@ -2134,6 +2168,7 @@
     });
     JB.addEventListener("dados", d => {
       try { if (d.atalhos) atalhos = { ...PADRAO, ...JSON.parse(d.atalhos) }; } catch (e) {}
+      if (d.sincronia !== undefined) setSinc(String(d.sincronia).trim() !== "0", false);
       try { if (d.atalhosGlobais) globais = { ...PADRAO_GLOBAL, ...JSON.parse(d.atalhosGlobais) }; } catch (e) {}
       enviarGlobais();
       try { if (d.predefinicoes) presets = JSON.parse(d.predefinicoes) || []; } catch (e) {}

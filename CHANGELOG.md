@@ -13,6 +13,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.10] - 2026-12-15
+
+### Novo
+- **Faixas sincronizadas** (padrão): a primeira faixa gravada é a base e define a volta. As demais seguem o tempo dela, com duração de 1, 2, 3 ou mais voltas.
+- O silêncio antes da entrada de uma faixa é mantido: ela entra sempre no mesmo ponto da volta.
+- Play em uma faixa entra no ponto em que a volta está. "Tocar faixas" recomeça todas juntas.
+- Marcador de tempo compartilhado: movê-lo leva todas as faixas sincronizadas para o mesmo ponto.
+- Seletor **Faixas sincronizadas / Faixas independentes** no topo do Loop Station.
+- Indicação **Base** no estado da faixa que define a volta.
+
+### Alterado
+- Nas faixas sincronizadas, Cortar e Aparar silenciam o trecho, sem alterar a duração.
+- Corte da faixa base indisponível enquanto houver faixas sincronizadas a ela.
+
 ## [0.2.9-1] - 2026-12-15
 
 ### Novo
@@ -163,7 +177,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9-1...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10...HEAD
+[0.2.10]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9-1...v0.2.10
 [0.2.9-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9...v0.2.9-1
 [0.2.9]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-2...v0.2.9
 [0.2.8-2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-1...v0.2.8-2
