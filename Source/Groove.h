@@ -197,8 +197,6 @@ public:
         bool retomar = false;                           // marcador movido com a faixa parada: o próximo Play sai dali
         bool alinhar = false, saltoSinc = false;        // faixa presa: entra (ou volta) no ponto em que o relógio está
         int64_t recRelogio = 0;                         // relógio no começo da gravação
-        bool quantizar = false;                         // base gravada com a contagem: fecha no compasso
-        int fecharEm = 0;                               // compasso em que a gravação fecha sozinha (0 = no Rec)
         float gainNow = 0.0f;
     };
 
@@ -279,6 +277,25 @@ public:
                 if (++drumPos >= barLen) drumPos = 0;
             }
 
+            // marcação de compasso (4 tempos, no andamento): recomeça no 1 de cada gravação e no 1 de cada volta da base.
+            // O clique do metrônomo vai só para a saída (fone); a gravação usa a entrada, então ele nunca é gravado.
+            {
+                bool contando = false, comecou = false;
+                for (auto& tp : tracks)
+                {
+                    const int st = tp->state.load (std::memory_order_relaxed);
+                    if (tp->hidden.load (std::memory_order_relaxed)) continue;
+                    if (st == Count) contando = true;
+                    if (st == Rec && tp->written == 0 && (cicloLen <= 0 || ! sincronizar.load (std::memory_order_relaxed))) comecou = true;
+                }
+                const bool volta = transporte && cicloLen > 0 && ((relogio % cicloLen) + cicloLen) % cicloLen == 0;
+                if (comecou || volta) { metroPos = 0; metroCompasso = 0; }
+                if (! contando && metronomo.load (std::memory_order_relaxed))
+                    for (int b = 0; b < 4; ++b)
+                        if (metroPos == stepStart[b * 4]) drums.click (b == 0);
+                if (++metroPos >= barLen) { metroPos = 0; ++metroCompasso; }
+            }
+
             // faixas
             for (auto& tp : tracks)
             {
@@ -307,7 +324,6 @@ public:
                         if (t.written < w->capacity())
                         {
                             if (t.written == 0 && st == Rec) t.recRelogio = relogio;
-                            if (st == Rec && t.fecharEm > 0 && t.written >= t.fecharEm) t.fullRequest.store (true);   // chegou no compasso
                             if (t.instrumento.load (std::memory_order_relaxed) >= 2)
                                 w->write (t.written++, micL != nullptr ? micL[i] : 0.0f, micR != nullptr ? micR[i] : 0.0f);
                             else
@@ -371,6 +387,8 @@ public:
         }
 
         drumPosShared.store (drumPos, std::memory_order_relaxed);
+        metroShared.store (metroPos, std::memory_order_relaxed);
+        compassoShared.store (metroCompasso, std::memory_order_relaxed);
     }
 
     // ===== thread da tela =====
@@ -415,6 +433,7 @@ public:
     void setPattern (int lane, int mask)  { if (lane >= 0 && lane < 3) pattern[lane].store ((uint16_t) mask); }
     void setCountIn (bool on)             { countIn.store (on); }
     void setSincronizar (bool on)         { sincronizar.store (on); }
+    void setMetronomo (bool on)           { metronomo.store (on); }
     void setMicLatency (int samples)      { micLatency = juce::jmax (0, samples); }
     int instrumentoAtual() const          { return instAtual.load (std::memory_order_relaxed); }
 
@@ -518,7 +537,7 @@ public:
         if (st == Rec || st == Count)
         {
             const juce::SpinLock::ScopedLockType sl (lock);
-            if (st == Rec) terminar (*t); else cancel (*t);
+            if (st == Rec) finalize (*t); else cancel (*t);
         }
         else
         {
@@ -533,10 +552,8 @@ public:
             t->tail = 0;
             t->countPos = 0;
             t->recOffset = t->instrumento >= 2 ? micLatency : latency;
-            // sincronizadas: a contagem vale para a base (que fecha no compasso); faixa presa grava na hora, no tempo da base
+            // sincronizadas: a contagem vale para a base; faixa presa grava na hora, no tempo da base
             const bool presa = sincronizar.load() && cicloLen > 0 && outraSinc (*t);
-            t->quantizar = countIn.load() && sincronizar.load() && ! presa;
-            t->fecharEm = 0;
             if (t->instrumento < 3) instAtual = t->instrumento.load();
             else if (instAtual.load() == 2) instAtual = 0;   // gravar voz: o microfone sai do modo violão
             t->state = countIn && ! presa ? Count : Rec;
@@ -556,7 +573,7 @@ public:
             const juce::SpinLock::ScopedLockType sl (lock);
             switch (t->state.load())
             {
-                case Rec:     terminar (*t); break;
+                case Rec:     finalize (*t); break;
                 case Count:   cancel (*t); break;
                 case Play:    t->state = Stopped; break;
                 case Stopped: { const int p = t->pos; const bool r = t->retomar; startPlaying (*t); if (r && ! t->alinhar && t->cur != nullptr && p < t->cur->toca()) t->pos = p; break; }
@@ -809,6 +826,14 @@ public:
         o->setProperty ("podeDesfazer", lastUndoId >= 0);
         o->setProperty ("instrumento", instAtual.load());
         o->setProperty ("sincronizar", sincronizar.load());
+        {
+            // marcação: compasso (desde o 1 da gravação ou da volta) e tempo de 1 a 4
+            const int mp = metroShared.load();
+            int batida = 0;
+            for (int b = 1; b < 4; ++b) if (mp >= stepStart[b * 4]) batida = b;
+            o->setProperty ("compasso", compassoShared.load() + 1);
+            o->setProperty ("batida", batida + 1);
+        }
 
         static const char* names[] = { "vazia", "contagem", "gravando", "tocando", "parada" };
         juce::Array<juce::var> list;
@@ -1138,16 +1163,8 @@ private:
             {
                 // base: a volta vai do primeiro som até o Rec final (o silêncio do fim faz parte do tempo)
                 a.length = fimRec - a.offset; a.autoFim = fimRec;
-                int passou = 0;
-                const int W = fimRec - t.recOffset, L = compassos (t, W);
-                if (L > 0)
-                {
-                    // com a contagem: começa no 1 da contagem e fecha no compasso; o que passou dele já é a volta seguinte
-                    a.offset = a.autoIni = t.recOffset; a.length = L; a.autoFim = t.recOffset + L;
-                    passou = W - L;
-                }
                 a.sinc = a.base = true; a.ancora = 0;
-                relogio = relogioInicio = passou;
+                relogio = relogioInicio = 0;
             }
             else
             {
@@ -1166,27 +1183,6 @@ private:
         recalculaCiclo();   // antes do Play: a base já entra alinhada ao relógio
         startPlaying (t);
         lastUndoId = t.id;
-    }
-
-    // Rec (ou Play) durante a gravação: a base com contagem fecha no compasso mais perto; se ele ainda não chegou, grava até lá
-    void terminar (Track& t)
-    {
-        if (t.quantizar && t.fecharEm == 0 && barLen > 0)
-        {
-            const int n = juce::jmax (1, (int) std::lround ((double) t.written / barLen));
-            if (n * barLen > t.written) { t.fecharEm = n * barLen; return; }
-        }
-        if (t.fecharEm > 0 && t.written < t.fecharEm) return;   // já vai fechar sozinha no compasso
-        finalize (t);
-    }
-
-    // tamanho no compasso (0 = sem contagem, ou curto demais)
-    int compassos (const Track& t, int W) const
-    {
-        if (! t.quantizar || barLen <= 0) return 0;
-        int L = t.fecharEm > 0 ? t.fecharEm : barLen * (int) std::lround ((double) W / barLen);
-        if (L > W) L = barLen * (W / barLen);
-        return L >= minLen() ? L : 0;
     }
 
     // a volta vem da base (a faixa sincronizada que não é presa); sem base, fica a das faixas presas que sobraram
@@ -1430,7 +1426,9 @@ private:
     double fs = 48000;
     float bpm = 92;
     int latency = 0, micLatency = 0, fadeIn = 144, fadeOut = 720;
-    std::atomic<bool> sincronizar { true };
+    std::atomic<bool> sincronizar { true }, metronomo { false };
+    int metroPos = 0, metroCompasso = 0;
+    std::atomic<int> metroShared { 0 }, compassoShared { 0 };
     int cicloLen = 0, baseId = 0;                  // a volta (amostras) e a faixa base
     int64_t relogio = 0, relogioInicio = 0;        // relógio da volta (thread de áudio, ou com a trava)
     bool transporte = false;

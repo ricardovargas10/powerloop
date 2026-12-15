@@ -293,6 +293,9 @@
   }
   .lcd b { font-size: 22px; display: block; line-height: 1.1; }
   .lcd small { font-family: var(--fr); font-weight: 400; font-size: 9px; color: #5fae5f; display: block; }
+  .lcd-tempos { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: 1px; }
+  .lcd-tempos i { width: 6px; height: 6px; border-radius: 50%; background: #1d331d; }
+  .lcd-tempos i.on { background: #9cff9c; box-shadow: 0 0 6px #9cff9c; }
 
   /* ---------- bateria ---------- */
   .drums { --c1: #6b5410; --c2: #261c03; --accent: #ffd23f; }
@@ -588,8 +591,10 @@
           <div class="lcd">
             <div><small>Faixa</small><b id="lcdTrack">—</b></div>
             <div><small>Tempo</small><b id="clock">0:00</b></div>
+            <div><small>Compasso<span class="lcd-tempos" id="lcdTempos"><i></i><i></i><i></i><i></i></span></small><b id="lcdCompasso">—</b></div>
           </div>
-          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de gravar a base. Com faixas sincronizadas, a base fecha no compasso.">Contagem 1·2·3·4</button>
+          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de gravar. Faixas sincronizadas à base gravam sem contagem.">Contagem 1·2·3·4</button>
+          <button class="btn" id="btnMetro" title="Clique em cada tempo, no andamento da bateria. Só no fone: não entra na gravação.">Metrônomo</button>
           <button class="btn" id="btnUndo" title="Desfaz a última gravação ou exclusão.">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
           <button class="btn" id="btnStopAll"><span id="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
           <button class="btn" id="btnSaveLoop" title="Salva as faixas para continuar depois.">Salvar loop</button>
@@ -1781,11 +1786,14 @@
   const btnCount = document.getElementById("btnCount");
   btnCount.addEventListener("click", () => { btnCount.classList.toggle("on"); cmd("loop.contagem", btnCount.classList.contains("on")); });
   cmd("loop.contagem", btnCount.classList.contains("on"));
+  const btnMetro = document.getElementById("btnMetro");
+  btnMetro.addEventListener("click", () => { btnMetro.classList.toggle("on"); cmd("loop.metronomo", btnMetro.classList.contains("on")); });
+  cmd("loop.metronomo", false);
 
   // ----- loop: sincronia das faixas -----
   const TXT_SINC = {
     on: "Faixas sincronizadas", off: "Faixas independentes", base: "Base",
-    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base e define a volta; com a Contagem ligada, ela fecha no compasso. As demais seguem o tempo dela.",
+    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base: a volta vai do primeiro som até o Rec final. As demais seguem o tempo dela.",
     ajudaOff: "Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar."
   };
   const btnSinc = document.getElementById("btnSinc");
@@ -2142,6 +2150,11 @@
         lcdTrack.textContent = [...tracksEl.children].indexOf(trackById(lt.id)) + 1;
         clock.textContent = lt.estado === "gravando" ? fmt(lt.gravado) : lt.estado === "contagem" ? String(lt.contagem) : fmt(lt.seg);
       } else { lcdTrack.textContent = "—"; clock.textContent = "0:00"; }
+      // marcação de compasso: gravando, tocando ou com o metrônomo ligado (na contagem, o Tempo já mostra o número)
+      const marcando = (d.faixas.some(f => f.estado === "gravando" || f.estado === "tocando") || btnMetro.classList.contains("on"))
+        && !d.faixas.some(f => f.estado === "contagem");
+      document.getElementById("lcdCompasso").textContent = marcando && d.compasso ? d.compasso : "—";
+      document.querySelectorAll("#lcdTempos i").forEach((el, i) => el.classList.toggle("on", marcando && d.batida === i + 1));
     });
     JB.addEventListener("ondas", list => list.forEach(f => {
       const t = trackById(f.id); if (!t) return;

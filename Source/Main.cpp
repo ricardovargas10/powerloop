@@ -174,6 +174,7 @@ private:
         else if (action == "bateria.tocar")     g.setDrums (! g.drumsRunning());
         else if (action == "loop.contagem")     g.setCountIn ((bool) value);
         else if (action == "loop.sincronizar")  g.setSincronizar ((bool) value);
+        else if (action == "loop.metronomo")    g.setMetronomo ((bool) value);
         else if (action == "loop.pararTudo")    g.stopAll();
         else if (action == "loop.tocarTudo")    g.playAll();
         else if (action == "loop.desfazer")
@@ -917,30 +918,29 @@ public:
                 g2->pressRec (1); rodar2 (100, 60); g2->pressRec (1); rodar2 (4, 0);
                 log << "base com 0,4 s de pausa no fim: dur=" << (double) g2->describe()["faixas"][0]["dur"] << " s (esperado 1)\n";
             }
-            // base com contagem (120 bpm = compasso de 2 s): fecha no compasso mais perto
+            // metrônomo (120 bpm): clica a cada 0,5 s na saída e não entra na gravação
             {
                 auto g3 = std::make_unique<Groove>();
-                g3->prepare (fs, 960); g3->addTrack (1); g3->addTrack (2);
-                g3->setCountIn (true); g3->setBpm (120.0f);
+                g3->prepare (fs, 960); g3->addTrack (1);
+                g3->setBpm (120.0f); g3->setMetronomo (true);
                 juce::AudioBuffer<float> io3 (2, block);
-                int64_t t3 = 0;
-                auto rodar3 = [&] (int amostras) { for (int s = 0; s < amostras; s += block) {
-                    for (int i = 0; i < block; ++i) { const float x = seno (t3 + i, 220); io3.setSample (0, i, x); io3.setSample (1, i, x); }
-                    g3->service(); g3->process (io3.getWritePointer (0), io3.getWritePointer (1), nullptr, nullptr, block); t3 += block; } };
-                auto info = [&g3] (int i) { auto f = g3->describe()["faixas"][i]; return f["estado"].toString() + " dur=" + f["dur"].toString(); };
-                g3->pressRec (1); rodar3 ((int) (2.0 * fs));               // contagem de 4 tempos
-                const juce::String depoisContagem = info (0);
-                rodar3 ((int) (3.8 * fs)); g3->pressRec (1);               // Rec em 1,9 compasso: grava até o 2º
-                const juce::String esperando = info (0);
-                rodar3 ((int) (0.4 * fs));
-                log << "contagem: " << depoisContagem << " | Rec em 1,9 compasso: " << esperando << " | depois: " << info (0) << " (esperado 4 s)\n";
-                g3->pressRec (2); rodar3 (block);
-                log << "faixa presa com contagem ligada: " << info (1) << " (grava na hora)\n";
-                g3->pressRec (2); rodar3 (4 * block);
-                g3->clearTrack (2); g3->clearTrack (1); rodar3 (block);
-                g3->pressRec (1); rodar3 ((int) (2.0 * fs)); rodar3 ((int) (4.2 * fs)); g3->pressRec (1);   // Rec em 2,1 compassos
-                rodar3 (block);
-                log << "Rec em 2,1 compassos: " << info (0) << " pos=" << (double) g3->describe()["faixas"][0]["pos"] << " (esperado 4 s, pos ~0,05)\n";
+                std::vector<int> cliques;
+                int64_t t3 = 0; float anterior = 0;
+                auto rodar3 = [&] (int amostras) { for (int s2 = 0; s2 < amostras; s2 += block) {
+                    io3.clear(); g3->service(); g3->process (io3.getWritePointer (0), io3.getWritePointer (1), nullptr, nullptr, block);
+                    for (int i = 0; i < block; ++i) { const float v = std::abs (io3.getSample (0, i)); if (v > 0.05f && anterior <= 0.05f && (cliques.empty() || t3 + i - cliques.back() > 4800)) cliques.push_back ((int) (t3 + i)); anterior = v; }
+                    t3 += block; } };
+                g3->pressRec (1); rodar3 ((int) (1.7 * fs));
+                auto d = g3->describe();
+                const juce::String marca = "compasso " + d["compasso"].toString() + " tempo " + d["batida"].toString();
+                g3->pressRec (1); rodar3 (4 * block);
+                juce::String intervalos;
+                for (size_t k = 1; k < cliques.size() && k < 5; ++k) intervalos << (cliques[k] - cliques[k - 1]) / fs << " ";
+                float gravado = 0;
+                auto picos = g3->takePeaks();
+                if (picos.size() > 0) for (auto& v : *picos[0]["inteiro"].getArray()) gravado = juce::jmax (gravado, (float) (double) v);
+                log << "metronomo: " << (int) cliques.size() << " cliques, intervalos " << intervalos << "s (esperado 0.5) | aos 1,7 s: " << marca
+                    << " (esperado compasso 1 tempo 4) | som gravado na faixa: " << gravado << " (esperado 0)\n";
             }
             folder.getChildFile ("17-sincronia.txt").replaceWithText (log);
         }

@@ -13,6 +13,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.10-3] - 2026-12-15
+
+### Novo
+- **Metrônomo**: clique em cada tempo, no andamento da bateria, com o primeiro tempo acentuado. Só na saída (fone): não entra na gravação. Acompanha o 1 de cada volta da base.
+- **Compasso** no visor do Loop Station: número do compasso e os 4 tempos, durante a gravação e a reprodução.
+
+### Removido
+- Fechamento automático da base no compasso (0.2.10-2). A base volta a terminar no Rec final.
+
 ## [0.2.10-2] - 2026-12-15
 
 ### Novo
@@ -194,7 +203,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-2...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-3...HEAD
+[0.2.10-3]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-2...v0.2.10-3
 [0.2.10-2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-1...v0.2.10-2
 [0.2.10-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10...v0.2.10-1
 [0.2.10]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9-1...v0.2.10
