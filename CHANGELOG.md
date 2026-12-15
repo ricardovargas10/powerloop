@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.7-1] - 2026-12-14
+
+### Corrigido
+- **Launcher**: ao terminar uma instalação ou atualização, o PowerLoop não abre mais sozinho. O launcher mostra que a versão foi instalada e o app só abre ao clicar em Abrir.
+
 ## [0.2.7] - 2026-12-14
 
 ### Alterado
@@ -119,7 +124,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7-1...HEAD
+[0.2.7-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7...v0.2.7-1
 [0.2.7]: https://github.com/ricardovargas10/powerloop/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/ricardovargas10/powerloop/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/ricardovargas10/powerloop/compare/v0.2.4...v0.2.5

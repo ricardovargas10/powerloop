@@ -269,14 +269,18 @@
   document.querySelectorAll("[data-t]").forEach(e => { e.textContent = TEXTOS[e.dataset.t]; });
   document.querySelectorAll("[data-t-label]").forEach(e => { e.setAttribute("aria-label", TEXTOS[e.dataset.tLabel]); });
 
-  // ----- versões no padrão SemVer: MAJOR.MINOR.PATCH, e "-beta.1" etc. nas versões de teste -----
+  // ----- versões: MAJOR.MINOR.PATCH; "-1", "-2"… são correções (vêm DEPOIS da versão: 0.2.7-1 é mais nova que 0.2.7);
+  //       "-beta.1" etc. são versões de teste antigas (vêm ANTES da versão) -----
   function parse(tag) {
     const m = String(tag || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/);
-    return m ? { n: [+m[1], +m[2], +m[3]], pre: m[4] ? m[4].split(".") : [] } : { n: [0, 0, 0], pre: [] };
+    if (!m) return { n: [0, 0, 0], corr: 0, pre: [] };
+    const corr = m[4] && /^\d+$/.test(m[4]) ? +m[4] : 0;
+    return { n: [+m[1], +m[2], +m[3]], corr, pre: m[4] && !corr ? m[4].split(".") : [] };
   }
   function compara(a, b) {   // > 0 quando a é mais nova que b
     const x = parse(a), y = parse(b);
     for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] - y.n[i];
+    if (x.corr !== y.corr) return x.corr - y.corr;
     if (!x.pre.length || !y.pre.length) return y.pre.length - x.pre.length;   // sem "-beta" vem depois do beta
     for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
       const p = x.pre[i], q = y.pre[i];
@@ -303,7 +307,7 @@
 
   // estado: o que veio do launcher e o que a pessoa escolheu
   let estado = { instaladas: [], atuais: {}, atual: "", escolha: "estavel", geracao: 0, dev: false }, versoes = [], buscou = false, erroBusca = null;
-  let escolha = "estavel", maisTarde = false, baixandoTag = "", abrirDepois = "", concluido = null;
+  let escolha = "estavel", maisTarde = false, baixandoTag = "", concluido = null;
   let launcherTentado = false, atualizandoLauncher = false, primeiraFeita = {};
   let carregandoDesde = Date.now(), tCarregando = 0;
   // Release e Pre-release são dois perfis: cada um tem a sua versão instalada e as duas ficam no PC.
@@ -321,7 +325,7 @@
   const info = tag => versoes.find(v => v.tag === tag);
   const ehPre = tag => { const v = info(tag); return !!(v && v.teste); };
   const grande = tag => { const n = parse(tag).n; return n[0] * 1000 + n[1]; };
-  const nome = tag => { const v = info(tag), n = parse(tag).n; return v && !v.teste ? n[0] + "." + n[1] : semV(tag); };
+  const nome = tag => { const v = info(tag), p = parse(tag); return v && !v.teste ? p.n[0] + "." + p.n[1] + (p.corr ? "-" + p.corr : "") : semV(tag); };
   // Atualizar é escolha da pessoa. A exceção é a "versão mínima": a gente só define quando uma mudança técnica
   // exige (ex.: servidor de contas), pelo publicar.py --minima, que grava nas notas <!-- minima: 0.6.0 2027-03-01 -->.
   // Antes da data, a pessoa recebe o aviso com o prazo; depois, precisa atualizar pra continuar. Sem data, vale na hora.
@@ -396,7 +400,7 @@
       if (a) {
         primeiraFeita[escolha] = true;
         if (instalada(a.tag)) definirPerfil(escolha, a.tag);
-        else if (!estado.instaladas.length) { cmd("anotar", "primeira instalação neste PC: " + a.tag); baixar(a, false); }
+        else if (!estado.instaladas.length) { cmd("anotar", "primeira instalação neste PC: " + a.tag); baixar(a); }
       }
     }
     render();
@@ -469,7 +473,7 @@
     $("avisoTit").textContent = typeof t.tit !== "function" ? t.tit : doCanalEscolhido ? t.tit(TEXTOS.canais[escolha].nome) : t.tit(erroBusca && erroBusca.codigo);
     $("avisoSub").textContent = sit === "instalacaoCanal" ? t.sub(nome(baixandoTag)) : sit === "canalVazio" ? t.sub(nova) : sub;
     $("avisoSim").hidden = !acao;
-    if (acao === "atualizar") { $("avisoSim").textContent = A.atualizar; $("avisoSim").onclick = () => baixar(novo, false); }
+    if (acao === "atualizar") { $("avisoSim").textContent = A.atualizar; $("avisoSim").onclick = () => baixar(novo); }
     if (acao === "tentar") { $("avisoSim").textContent = A.tentarNovamente; $("avisoSim").onclick = verificar; }
     $("avisoNao").hidden = !podeAdiar;
   }
@@ -539,9 +543,10 @@
   $("verTudo").onclick = () => cmd("github");
 
   // ----- instalar / abrir -----
-  function baixar(v, abrir) {
+  // só baixa e instala: o app nunca abre sozinho, quem abre é o clique em Abrir
+  function baixar(v) {
     if (baixandoTag || !v || !v.url) return;
-    baixandoTag = v.tag; abrirDepois = abrir ? v.tag : ""; concluido = null;
+    baixandoTag = v.tag; concluido = null;
     mostrarProgresso(estado.atual ? TEXTOS.progresso.atualizacao : TEXTOS.progresso.instalacao, TEXTOS.progresso.preparando(nome(v.tag)));
     cmd("instalar", { tag: v.tag, url: v.url, perfil: escolha });
     render();
@@ -551,7 +556,7 @@
   function verificar() { buscou = false; erroBusca = null; launcherTentado = false; render(); cmd("verificar"); }
   $("btnAbrir").addEventListener("click", () => {
     const a = alvo(); if (!a) return;
-    if (instalada(a.tag)) abrir(a.tag); else baixar(a, true);
+    if (instalada(a.tag)) abrir(a.tag); else baixar(a);
   });
   $("avisoNao").addEventListener("click", () => { maisTarde = true; render(); });
   $("btnCancelar").addEventListener("click", () => { cmd("cancelar"); atualizandoLauncher = false; fimDownload(); });
@@ -577,10 +582,8 @@
       $("progTxt").textContent = P.andamento(d.launcher ? "" : nome(d.tag), mb(d.feito), total);
     });
     JB.addEventListener("instalado", tag => {
-      const abrirJa = abrirDepois === tag;
-      abrirDepois = ""; maisTarde = false; concluido = { tipo: "instalado", versao: nome(tag) };
+      maisTarde = false; concluido = { tipo: "instalado", versao: nome(tag) };
       fimDownload();
-      if (abrirJa) abrir(tag);
     });
     JB.addEventListener("launcherAtualizado", () => { $("cheio").style.width = "100%"; $("progPct").textContent = "100%"; $("progTxt").textContent = TEXTOS.progresso.reiniciando; });
     JB.addEventListener("launcherErro", () => { atualizandoLauncher = false; $("prog").hidden = true; render(); automatico(); });
