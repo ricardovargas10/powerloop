@@ -104,10 +104,25 @@ public:
         int length = 0, offset = 0;        // o pedaço que toca (o corte)
         int total = 0;                     // a gravação inteira, pra dá pra abrir o corte de novo
         int autoIni = 0, autoFim = 0;      // o corte automático (sem o silêncio do começo e do fim)
-        int cutIni = 0, cutLen = 0;        // trecho tirado do meio (cutLen 0 = nenhum); a gravação continua inteira
+        static constexpr int maxAparos = 8;
+        int aparoIni[maxAparos] {}, aparoLen[maxAparos] {};   // regiões aparadas no meio, em ordem e sem sobrepor (a gravação continua inteira)
+        int numAparos = 0, aparado = 0;                         // aparado = soma das regiões
 
-        int toca() const noexcept { return length - cutLen; }   // quanto toca de verdade
-        int amostraDe (int pos) const noexcept { const int k = offset + pos; return cutLen > 0 && k >= cutIni ? k + cutLen : k; }
+        int toca() const noexcept { return length - aparado; }  // quanto toca de verdade
+
+        // posição na faixa → amostra da gravação, pulando as regiões aparadas; dist = distância até a emenda mais perto
+        int amostraDe (int pos, int& dist) const noexcept
+        {
+            int k = offset + pos, pulado = 0;
+            dist = 1 << 30;
+            for (int i = 0; i < numAparos; ++i)
+            {
+                dist = std::min (dist, std::abs (pos - (aparoIni[i] - offset - pulado)));
+                if (k < aparoIni[i]) break;
+                k += aparoLen[i]; pulado += aparoLen[i];
+            }
+            return k;
+        }
 
         Audio() { peaks.assign ((size_t) maxChunks << (chunkBits - peakBits), 0.0f); }
 
@@ -256,15 +271,12 @@ public:
 
                     if (st == Play || t.gainNow > 1.0e-5f)
                     {
-                        const int len = a->toca(), k = a->amostraDe (t.pos);
+                        int dist = 0;
+                        const int len = a->toca(), k = a->amostraDe (t.pos, dist);
                         float g = t.gainNow;
                         if (t.pos < fadeIn)                g *= (float) t.pos / (float) fadeIn;
                         else if (len - t.pos <= fadeOut)   g *= (float) (len - t.pos) / (float) fadeOut;
-                        if (a->cutLen > 0)
-                        {
-                            const int d = std::abs (t.pos - (a->cutIni - a->offset));
-                            if (d < fadeIn) g *= (float) d / (float) fadeIn;   // emenda do trecho tirado
-                        }
+                        if (dist < fadeIn) g *= (float) dist / (float) fadeIn;   // emenda das regiões aparadas: sem estalo
                         addL += a->l (k) * g;
                         addR += a->r (k) * g;
                         if (++t.pos >= len) t.pos = 0;   // acabou o som: recomeça
@@ -516,37 +528,56 @@ public:
         int i0 = juce::jlimit (0, a->total - ml, (int) std::round (ini * a->total));
         int i1 = juce::jlimit (i0 + ml, a->total, (int) std::round (fim * a->total));
         a->offset = i0; a->length = i1 - i0;
-        ajustaTrecho (*a);
+        ajustaAparos (*a);
         if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
     }
 
-    // trecho tirado do meio: ini e fim de 0 a 1 da gravação inteira; fim <= ini tira o trecho (volta a tocar tudo)
-    void setCut (int id, double ini, double fim)
+    // aparar: lista de regiões [ini, fim], de 0 a 1 da gravação inteira (lista vazia = toca tudo)
+    void setAparos (int id, const juce::var& lista)
     {
         auto* t = find (id);
         if (t == nullptr) return;
         const juce::SpinLock::ScopedLockType sl (lock);
         Audio* a = t->cur.get();
         if (a == nullptr || a->total <= 0 || t->state == Empty || t->state == Rec || t->state == Count) return;
-        if (fim <= ini) a->cutIni = a->cutLen = 0;
-        else
-        {
-            a->cutIni = (int) std::round (ini * a->total);
-            a->cutLen = (int) std::round (fim * a->total) - a->cutIni;
-            ajustaTrecho (*a);
-        }
+        a->numAparos = 0;
+        if (auto* arr = lista.getArray())
+            for (auto& r : *arr)
+                if (a->numAparos < Audio::maxAparos && r.isArray() && r.size() >= 2)
+                {
+                    const int i0 = (int) std::round ((double) r[0] * a->total), i1 = (int) std::round ((double) r[1] * a->total);
+                    if (i1 > i0) { a->aparoIni[a->numAparos] = i0; a->aparoLen[a->numAparos] = i1 - i0; ++a->numAparos; }
+                }
+        ajustaAparos (*a);
         if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
     }
 
-    // o trecho fica dentro do corte e sempre sobra o mínimo tocando; se não couber, some
-    void ajustaTrecho (Audio& a)
+    // regiões em ordem, dentro do corte, juntando as que se encostam; sempre sobra o mínimo tocando
+    void ajustaAparos (Audio& a)
     {
-        if (a.cutLen <= 0) { a.cutIni = a.cutLen = 0; return; }
-        const int i0 = juce::jmax (a.cutIni, a.offset + 1), i1 = juce::jmin (a.cutIni + a.cutLen, a.offset + a.length - 1);
-        if (i1 - i0 < 1 || a.length - (i1 - i0) < juce::jmin (a.length, minLen())) { a.cutIni = a.cutLen = 0; return; }
-        a.cutIni = i0; a.cutLen = i1 - i0;
+        std::vector<std::pair<int, int>> r, ok;
+        for (int i = 0; i < a.numAparos; ++i) r.push_back ({ a.aparoIni[i], a.aparoIni[i] + a.aparoLen[i] });
+        std::sort (r.begin(), r.end());
+        for (auto [i0, i1] : r)
+        {
+            i0 = juce::jmax (i0, a.offset + 1);
+            i1 = juce::jmin (i1, a.offset + a.length - 1);
+            if (i1 - i0 < 1) continue;
+            if (! ok.empty() && i0 <= ok.back().second) ok.back().second = juce::jmax (ok.back().second, i1);
+            else ok.push_back ({ i0, i1 });
+        }
+        auto soma = [&ok] { int s = 0; for (auto& p : ok) s += p.second - p.first; return s; };
+        while (! ok.empty() && a.length - soma() < juce::jmin (a.length, minLen())) ok.pop_back();
+        a.numAparos = juce::jmin ((int) ok.size(), Audio::maxAparos);
+        a.aparado = 0;
+        for (int i = 0; i < a.numAparos; ++i)
+        {
+            a.aparoIni[i] = ok[(size_t) i].first;
+            a.aparoLen[i] = ok[(size_t) i].second - ok[(size_t) i].first;
+            a.aparado += a.aparoLen[i];
+        }
     }
 
     // volta pro corte automático
@@ -558,7 +589,7 @@ public:
         Audio* a = t->cur.get();
         if (a == nullptr || a->autoFim <= a->autoIni || t->state == Empty || t->state == Rec || t->state == Count) return;
         a->offset = a->autoIni; a->length = a->autoFim - a->autoIni;
-        ajustaTrecho (*a);
+        ajustaAparos (*a);
         if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
     }
@@ -693,12 +724,22 @@ public:
                 {
                     const Audio* a = t->cur.get();
                     const int total = juce::jmax (a->total, a->offset + a->length);
-                    if (a->cutLen > 0)
+                    if (a->numAparos > 0)
                     {
-                        // a onda pequena mostra o que toca: as duas partes coladas, sem o trecho tirado
-                        const int p1 = a->cutIni - a->offset, n1 = juce::jlimit (1, numBins - 1, (int) std::round ((double) numBins * p1 / juce::jmax (1, a->toca())));
-                        auto pk = bins (a, a->offset, p1, a->cutIni, n1);
-                        pk.addArray (bins (a, a->cutIni + a->cutLen, a->toca() - p1, a->offset + a->length, numBins - n1));
+                        // a onda pequena mostra o que toca: as partes coladas, sem as regiões aparadas
+                        juce::Array<juce::var> pk;
+                        const int L = juce::jmax (1, a->toca());
+                        int ini = a->offset, usados = 0;
+                        for (int i = 0; i <= a->numAparos; ++i)
+                        {
+                            const bool ultima = i == a->numAparos;
+                            const int fim = ultima ? a->offset + a->length : a->aparoIni[i];
+                            const int nb = ultima ? numBins - usados
+                                                  : juce::jlimit (1, numBins - usados - (a->numAparos - i), (int) std::round ((double) numBins * (fim - ini) / L));
+                            pk.addArray (bins (a, ini, fim - ini, fim, nb));
+                            usados += nb;
+                            if (! ultima) ini = a->aparoIni[i] + a->aparoLen[i];
+                        }
                         f->setProperty ("picos", pk);
                     }
                     else
@@ -733,8 +774,10 @@ public:
                     }
                     f->setProperty ("ini", (double) a->offset / total);
                     f->setProperty ("fim", (double) (a->offset + a->length) / total);
-                    f->setProperty ("trechoIni", a->cutLen > 0 ? (double) a->cutIni / total : 0.0);
-                    f->setProperty ("trechoFim", a->cutLen > 0 ? (double) (a->cutIni + a->cutLen) / total : 0.0);
+                    juce::Array<juce::var> ap;
+                    for (int i = 0; i < a->numAparos; ++i)
+                        ap.add (juce::Array<juce::var> { (double) a->aparoIni[i] / total, (double) (a->aparoIni[i] + a->aparoLen[i]) / total });
+                    f->setProperty ("aparos", ap);
                     f->setProperty ("total", total / fs);
                 }
                 else
@@ -776,11 +819,10 @@ public:
                     o->setProperty ("fim", (t->cur->offset + t->cur->length) / fs);
                     o->setProperty ("autoIni", t->cur->autoIni / fs);
                     o->setProperty ("autoFim", t->cur->autoFim / fs);
-                    if (t->cur->cutLen > 0)
-                    {
-                        o->setProperty ("trechoIni", t->cur->cutIni / fs);
-                        o->setProperty ("trechoFim", (t->cur->cutIni + t->cur->cutLen) / fs);
-                    }
+                    juce::Array<juce::var> ap;
+                    for (int k = 0; k < t->cur->numAparos; ++k)
+                        ap.add (juce::Array<juce::var> { t->cur->aparoIni[k] / fs, (t->cur->aparoIni[k] + t->cur->aparoLen[k]) / fs });
+                    if (! ap.isEmpty()) o->setProperty ("aparos", ap);
                 }
 
             list.add (juce::var (o));
@@ -831,12 +873,16 @@ public:
                     a->autoIni = amostra (f["autoIni"], a->offset);
                     a->autoFim = amostra (f["autoFim"], a->offset + a->length);
                     if (a->autoFim <= a->autoIni) { a->autoIni = a->offset; a->autoFim = a->offset + a->length; }
-                    if (! f["trechoIni"].isVoid())
+                    // regiões aparadas (0.2.8 salvava uma só, como trechoIni/trechoFim)
+                    auto lerAparo = [&a, &amostra] (const juce::var& i0, const juce::var& i1)
                     {
-                        a->cutIni = amostra (f["trechoIni"], 0);
-                        a->cutLen = amostra (f["trechoFim"], 0) - a->cutIni;
-                        ajustaTrecho (*a);
-                    }
+                        const int x0 = amostra (i0, 0), x1 = amostra (i1, 0);
+                        if (x1 > x0 && a->numAparos < Audio::maxAparos) { a->aparoIni[a->numAparos] = x0; a->aparoLen[a->numAparos] = x1 - x0; ++a->numAparos; }
+                    };
+                    if (auto* ap = f["aparos"].getArray())
+                        for (auto& r : *ap) if (r.isArray() && r.size() >= 2) lerAparo (r[0], r[1]);
+                    if (! f["trechoIni"].isVoid()) lerAparo (f["trechoIni"], f["trechoFim"]);
+                    ajustaAparos (*a);
                     t->cur = std::move (a);
                     t->state = Stopped;
                 }

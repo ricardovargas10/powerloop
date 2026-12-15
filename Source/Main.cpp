@@ -179,7 +179,7 @@ private:
         else if (action == "faixa.apagar")      g.clearTrack (id);
         else if (action == "faixa.corte")       g.setTrim (id, (double) value["ini"], (double) value["fim"]);
         else if (action == "faixa.corteAuto")   g.autoTrim (id);
-        else if (action == "faixa.trecho")      g.setCut (id, (double) value["ini"], (double) value["fim"]);
+        else if (action == "faixa.aparar")      g.setAparos (id, value["regioes"]);
         else if (action == "faixa.instrumento") g.setInstrument (id, (int) value["v"]);
         else if (action == "faixa.detalhe")     g.pedirDetalhe (id, (double) value["de"], (double) value["ate"]);
         else if (action == "loop.lista")        sendLoopList();
@@ -608,7 +608,11 @@ public:
             log << "auto: dur=" << dur() << " ini=" << (double) ondas[0]["ini"] << " fim=" << (double) ondas[0]["fim"] << " total=" << (double) ondas[0]["total"] << "\n";
             g->setTrim (1, 0.0, 1.0);   log << "inteiro: dur=" << dur() << "\n";
             // trecho tirado do meio (0.2.8)
-            g->setCut (1, 0.4, 0.6);    log << "trecho 0.4-0.6: dur=" << dur() << " (esperado " << 3.02 * 0.8 << ")\n";
+            auto regioes = [] (std::initializer_list<std::pair<double, double>> l)
+            { juce::Array<juce::var> r; for (auto& [a, b] : l) r.add (juce::Array<juce::var> { a, b }); return juce::var (r); };
+            g->setAparos (1, regioes ({ { 0.4, 0.6 } }));   log << "aparar 0.4-0.6: dur=" << dur() << " (esperado " << 3.02 * 0.8 << ")\n";
+            g->setAparos (1, regioes ({ { 0.7, 0.8 }, { 0.2, 0.3 }, { 0.4, 0.6 } }));   log << "aparar 3 regioes: dur=" << dur() << " (esperado " << 3.02 * 0.6 << ")\n";
+            g->setAparos (1, regioes ({ { 0.2, 0.45 }, { 0.4, 0.6 } }));   log << "regioes que se encostam viram uma: dur=" << dur() << " (esperado " << 3.02 * 0.6 << ")\n";
             {
                 juce::AudioBuffer<float> io2 (2, block);
                 float pico = 0;
@@ -618,12 +622,12 @@ public:
                     g->process (io2.getWritePointer (0), io2.getWritePointer (1), nullptr, nullptr, block);
                     pico = juce::jmax (pico, io2.getMagnitude (0, block));
                 }
-                log << "tocou com o trecho tirado: pico=" << pico << (std::isfinite (pico) ? "" : " NAN!") << "\n";
+                log << "tocou com as regioes aparadas: pico=" << pico << (std::isfinite (pico) ? "" : " NAN!") << "\n";
             }
-            g->setTrim (1, 0.0, 0.5);   log << "fim do corte dentro do trecho: dur=" << dur() << " (esperado " << 3.02 * 0.4 << ")\n";
+            g->setTrim (1, 0.0, 0.5);   log << "fim do corte dentro da regiao: dur=" << dur() << " (esperado " << 3.02 * 0.2 << ")\n";
             g->setTrim (1, 0.0, 1.0);
-            g->setCut (1, 0.0, 0.0);    log << "restaurar trecho: dur=" << dur() << "\n";
-            g->setCut (1, 0.01, 0.99);  log << "trecho grande demais (nao aplica): dur=" << dur() << "\n";
+            g->setAparos (1, regioes ({}));   log << "restaurar tudo: dur=" << dur() << "\n";
+            g->setAparos (1, regioes ({ { 0.01, 0.99 } }));   log << "regiao grande demais (nao aplica): dur=" << dur() << "\n";
             g->setTrim (1, 0.5, 0.52);  log << "minimo: dur=" << dur() << "\n";
             g->autoTrim (1);            log << "volta auto: dur=" << dur() << "\n";
             folder.getChildFile ("9-corte.txt").replaceWithText (log);
