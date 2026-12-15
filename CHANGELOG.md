@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.8] - 2026-12-14
+
+### Novo
+- **Remover trecho do meio da faixa** (opcional): no editor de corte do loop station, o botão Remover trecho marca um pedaço no meio da gravação, ajustável pelas alças vermelhas. O trecho deixa de tocar e as duas partes se juntam com uma transição curta, sem estalo. A gravação original continua inteira: Restaurar trecho devolve o som completo. O trecho fica salvo junto com o loop.
+
 ## [0.2.7-1] - 2026-12-14
 
 ### Corrigido
@@ -124,7 +129,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7-1...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8...HEAD
+[0.2.8]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7-1...v0.2.8
 [0.2.7-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7...v0.2.7-1
 [0.2.7]: https://github.com/ricardovargas10/powerloop/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/ricardovargas10/powerloop/compare/v0.2.5...v0.2.6

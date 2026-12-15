@@ -104,6 +104,10 @@ public:
         int length = 0, offset = 0;        // o pedaço que toca (o corte)
         int total = 0;                     // a gravação inteira, pra dá pra abrir o corte de novo
         int autoIni = 0, autoFim = 0;      // o corte automático (sem o silêncio do começo e do fim)
+        int cutIni = 0, cutLen = 0;        // trecho tirado do meio (cutLen 0 = nenhum); a gravação continua inteira
+
+        int toca() const noexcept { return length - cutLen; }   // quanto toca de verdade
+        int amostraDe (int pos) const noexcept { const int k = offset + pos; return cutLen > 0 && k >= cutIni ? k + cutLen : k; }
 
         Audio() { peaks.assign ((size_t) maxChunks << (chunkBits - peakBits), 0.0f); }
 
@@ -244,7 +248,7 @@ public:
                 }
 
                 const Audio* a = t.cur.get();
-                if (a != nullptr && a->length > 0)
+                if (a != nullptr && a->toca() > 0)
                 {
                     const float target = st == Play && ! t.muted.load (std::memory_order_relaxed)
                                              ? t.volume.load (std::memory_order_relaxed) : 0.0f;
@@ -252,13 +256,18 @@ public:
 
                     if (st == Play || t.gainNow > 1.0e-5f)
                     {
-                        const int k = a->offset + t.pos;
+                        const int len = a->toca(), k = a->amostraDe (t.pos);
                         float g = t.gainNow;
-                        if (t.pos < fadeIn)                     g *= (float) t.pos / (float) fadeIn;
-                        else if (a->length - t.pos <= fadeOut)  g *= (float) (a->length - t.pos) / (float) fadeOut;
+                        if (t.pos < fadeIn)                g *= (float) t.pos / (float) fadeIn;
+                        else if (len - t.pos <= fadeOut)   g *= (float) (len - t.pos) / (float) fadeOut;
+                        if (a->cutLen > 0)
+                        {
+                            const int d = std::abs (t.pos - (a->cutIni - a->offset));
+                            if (d < fadeIn) g *= (float) d / (float) fadeIn;   // emenda do trecho tirado
+                        }
                         addL += a->l (k) * g;
                         addR += a->r (k) * g;
-                        if (++t.pos >= a->length) t.pos = 0;   // acabou o som: recomeça
+                        if (++t.pos >= len) t.pos = 0;   // acabou o som: recomeça
                     }
                 }
             }
@@ -507,8 +516,37 @@ public:
         int i0 = juce::jlimit (0, a->total - ml, (int) std::round (ini * a->total));
         int i1 = juce::jlimit (i0 + ml, a->total, (int) std::round (fim * a->total));
         a->offset = i0; a->length = i1 - i0;
-        if (t->pos >= a->length) t->pos = 0;
+        ajustaTrecho (*a);
+        if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
+    }
+
+    // trecho tirado do meio: ini e fim de 0 a 1 da gravação inteira; fim <= ini tira o trecho (volta a tocar tudo)
+    void setCut (int id, double ini, double fim)
+    {
+        auto* t = find (id);
+        if (t == nullptr) return;
+        const juce::SpinLock::ScopedLockType sl (lock);
+        Audio* a = t->cur.get();
+        if (a == nullptr || a->total <= 0 || t->state == Empty || t->state == Rec || t->state == Count) return;
+        if (fim <= ini) a->cutIni = a->cutLen = 0;
+        else
+        {
+            a->cutIni = (int) std::round (ini * a->total);
+            a->cutLen = (int) std::round (fim * a->total) - a->cutIni;
+            ajustaTrecho (*a);
+        }
+        if (t->pos >= a->toca()) t->pos = 0;
+        t->dirty = true;
+    }
+
+    // o trecho fica dentro do corte e sempre sobra o mínimo tocando; se não couber, some
+    void ajustaTrecho (Audio& a)
+    {
+        if (a.cutLen <= 0) { a.cutIni = a.cutLen = 0; return; }
+        const int i0 = juce::jmax (a.cutIni, a.offset + 1), i1 = juce::jmin (a.cutIni + a.cutLen, a.offset + a.length - 1);
+        if (i1 - i0 < 1 || a.length - (i1 - i0) < juce::jmin (a.length, minLen())) { a.cutIni = a.cutLen = 0; return; }
+        a.cutIni = i0; a.cutLen = i1 - i0;
     }
 
     // volta pro corte automático
@@ -520,7 +558,8 @@ public:
         Audio* a = t->cur.get();
         if (a == nullptr || a->autoFim <= a->autoIni || t->state == Empty || t->state == Rec || t->state == Count) return;
         a->offset = a->autoIni; a->length = a->autoFim - a->autoIni;
-        if (t->pos >= a->length) t->pos = 0;
+        ajustaTrecho (*a);
+        if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
     }
     void setTrackVolume (int id, float v)   { if (auto* t = find (id)) { const float g = v / 80.0f; t->volume = g * g; } }
@@ -593,7 +632,7 @@ public:
         {
             auto* f = new juce::DynamicObject();
             const int st = juce::jlimit (0, 4, t->state.load());
-            const int len = t->cur != nullptr ? t->cur->length : 0;
+            const int len = t->cur != nullptr ? t->cur->toca() : 0;
             f->setProperty ("id", t->id);
             f->setProperty ("estado", names[st]);
             f->setProperty ("instrumento", t->instrumento.load());
@@ -615,17 +654,17 @@ public:
         juce::Array<juce::var> list;
 
         // picos de [start, start + span) em numBins barras; o que passar de "upto" fica vazio
-        auto bins = [] (const Audio* a, int start, int span, int upto)
+        auto bins = [] (const Audio* a, int start, int span, int upto, int nb = numBins)
         {
             juce::Array<juce::var> pk;
-            for (int b = 0; b < numBins; ++b)
+            for (int b = 0; b < nb; ++b)
             {
                 float m = 0;
-                const int b0 = start + (int) ((int64_t) span * b / numBins);
+                const int b0 = start + (int) ((int64_t) span * b / nb);
                 if (a != nullptr && span > 0 && b0 < upto)
                 {
                     const int s = b0 >> peakBits;
-                    const int e = juce::jmax (s + 1, juce::jmin (upto, start + (int) ((int64_t) span * (b + 1) / numBins)) >> peakBits);
+                    const int e = juce::jmax (s + 1, juce::jmin (upto, start + (int) ((int64_t) span * (b + 1) / nb)) >> peakBits);
                     for (int k = s; k < e && k < (int) a->peaks.size(); ++k) m = juce::jmax (m, a->peaks[(size_t) k]);
                 }
                 pk.add (std::round (juce::jmin (1.0f, m) * 1000.0f) / 1000.0);
@@ -646,7 +685,7 @@ public:
                     int escala = (int) (8.0 * fs);
                     for (auto& o : tracks)
                         if (o.get() != t.get() && ! o->hidden && o->cur != nullptr && o->state != Empty)
-                            escala = juce::jmax (escala, o->cur->length);
+                            escala = juce::jmax (escala, o->cur->toca());
                     while (escala < len) escala *= 2;
                     f->setProperty ("picos", bins (t->rec.get(), 0, escala, len));
                 }
@@ -654,7 +693,16 @@ public:
                 {
                     const Audio* a = t->cur.get();
                     const int total = juce::jmax (a->total, a->offset + a->length);
-                    f->setProperty ("picos", bins (a, a->offset, a->length, a->offset + a->length));
+                    if (a->cutLen > 0)
+                    {
+                        // a onda pequena mostra o que toca: as duas partes coladas, sem o trecho tirado
+                        const int p1 = a->cutIni - a->offset, n1 = juce::jlimit (1, numBins - 1, (int) std::round ((double) numBins * p1 / juce::jmax (1, a->toca())));
+                        auto pk = bins (a, a->offset, p1, a->cutIni, n1);
+                        pk.addArray (bins (a, a->cutIni + a->cutLen, a->toca() - p1, a->offset + a->length, numBins - n1));
+                        f->setProperty ("picos", pk);
+                    }
+                    else
+                        f->setProperty ("picos", bins (a, a->offset, a->length, a->offset + a->length));
                     f->setProperty ("inteiro", bins (a, 0, total, total));
                     if (t->detalhe.exchange (false))
                     {
@@ -685,6 +733,8 @@ public:
                     }
                     f->setProperty ("ini", (double) a->offset / total);
                     f->setProperty ("fim", (double) (a->offset + a->length) / total);
+                    f->setProperty ("trechoIni", a->cutLen > 0 ? (double) a->cutIni / total : 0.0);
+                    f->setProperty ("trechoFim", a->cutLen > 0 ? (double) (a->cutIni + a->cutLen) / total : 0.0);
                     f->setProperty ("total", total / fs);
                 }
                 else
@@ -726,6 +776,11 @@ public:
                     o->setProperty ("fim", (t->cur->offset + t->cur->length) / fs);
                     o->setProperty ("autoIni", t->cur->autoIni / fs);
                     o->setProperty ("autoFim", t->cur->autoFim / fs);
+                    if (t->cur->cutLen > 0)
+                    {
+                        o->setProperty ("trechoIni", t->cur->cutIni / fs);
+                        o->setProperty ("trechoFim", (t->cur->cutIni + t->cur->cutLen) / fs);
+                    }
                 }
 
             list.add (juce::var (o));
@@ -776,6 +831,12 @@ public:
                     a->autoIni = amostra (f["autoIni"], a->offset);
                     a->autoFim = amostra (f["autoFim"], a->offset + a->length);
                     if (a->autoFim <= a->autoIni) { a->autoIni = a->offset; a->autoFim = a->offset + a->length; }
+                    if (! f["trechoIni"].isVoid())
+                    {
+                        a->cutIni = amostra (f["trechoIni"], 0);
+                        a->cutLen = amostra (f["trechoFim"], 0) - a->cutIni;
+                        ajustaTrecho (*a);
+                    }
                     t->cur = std::move (a);
                     t->state = Stopped;
                 }

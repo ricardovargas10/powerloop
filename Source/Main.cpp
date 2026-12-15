@@ -179,6 +179,7 @@ private:
         else if (action == "faixa.apagar")      g.clearTrack (id);
         else if (action == "faixa.corte")       g.setTrim (id, (double) value["ini"], (double) value["fim"]);
         else if (action == "faixa.corteAuto")   g.autoTrim (id);
+        else if (action == "faixa.trecho")      g.setCut (id, (double) value["ini"], (double) value["fim"]);
         else if (action == "faixa.instrumento") g.setInstrument (id, (int) value["v"]);
         else if (action == "faixa.detalhe")     g.pedirDetalhe (id, (double) value["de"], (double) value["ate"]);
         else if (action == "loop.lista")        sendLoopList();
@@ -606,6 +607,23 @@ public:
             auto ondas = g->takePeaks();
             log << "auto: dur=" << dur() << " ini=" << (double) ondas[0]["ini"] << " fim=" << (double) ondas[0]["fim"] << " total=" << (double) ondas[0]["total"] << "\n";
             g->setTrim (1, 0.0, 1.0);   log << "inteiro: dur=" << dur() << "\n";
+            // trecho tirado do meio (0.2.8)
+            g->setCut (1, 0.4, 0.6);    log << "trecho 0.4-0.6: dur=" << dur() << " (esperado " << 3.02 * 0.8 << ")\n";
+            {
+                juce::AudioBuffer<float> io2 (2, block);
+                float pico = 0;
+                for (int s = 0; s < (int) (3 * fs); s += block)
+                {
+                    io2.clear(); g->service();
+                    g->process (io2.getWritePointer (0), io2.getWritePointer (1), nullptr, nullptr, block);
+                    pico = juce::jmax (pico, io2.getMagnitude (0, block));
+                }
+                log << "tocou com o trecho tirado: pico=" << pico << (std::isfinite (pico) ? "" : " NAN!") << "\n";
+            }
+            g->setTrim (1, 0.0, 0.5);   log << "fim do corte dentro do trecho: dur=" << dur() << " (esperado " << 3.02 * 0.4 << ")\n";
+            g->setTrim (1, 0.0, 1.0);
+            g->setCut (1, 0.0, 0.0);    log << "restaurar trecho: dur=" << dur() << "\n";
+            g->setCut (1, 0.01, 0.99);  log << "trecho grande demais (nao aplica): dur=" << dur() << "\n";
             g->setTrim (1, 0.5, 0.52);  log << "minimo: dur=" << dur() << "\n";
             g->autoTrim (1);            log << "volta auto: dur=" << dur() << "\n";
             folder.getChildFile ("9-corte.txt").replaceWithText (log);

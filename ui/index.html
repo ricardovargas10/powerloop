@@ -339,9 +339,13 @@
   .w-btn { font-family: var(--fb); font-weight: 700; font-size: 10px; text-transform: uppercase; color: #fff; background: rgba(8,6,13,.85); border: 1px solid rgba(255,255,255,.2); border-radius: 5px; padding: 3px 7px; cursor: pointer; }
   .w-btn:hover, .w-btn:focus-visible { border-color: #f2c14e; outline: none; }
   .w-btn.b-ok { background: #f2c14e; color: #241a00; border-color: #f2c14e; }
-  .b-auto, .b-ok, .w-fora, .w-alca { display: none; }
+  .b-auto, .b-ok, .b-trecho, .w-fora, .w-alca, .w-trecho { display: none; }
   .track.cortando .b-cut { display: none; }
-  .track.cortando .b-auto, .track.cortando .b-ok { display: inline-block; }
+  .track.cortando .b-auto, .track.cortando .b-ok, .track.cortando .b-trecho { display: inline-block; }
+  .track.cortando.com-trecho .w-trecho { display: block; position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(8,6,13,.88) 0 6px, rgba(8,6,13,.7) 6px 12px); border-left: 1px solid rgba(255,91,91,.5); border-right: 1px solid rgba(255,91,91,.5); }
+  .track.cortando:not(.com-trecho) .w-tr { display: none; }
+  .w-alca.w-tr::before, .w-alca.w-tr::after { background: #ff5b5b; }
+  .w-alca.w-tr::before { box-shadow: 0 0 8px rgba(255,91,91,.6); }
   .track.cortando .wave { overflow: visible; border-color: rgba(242,193,78,.45); }
   .track.cortando .w-fora { display: block; position: absolute; top: 0; bottom: 0; background: rgba(8,6,13,.75); z-index: 1; pointer-events: none; }
   .w-fora-l { left: 0; border-radius: 7px 0 0 7px; } .w-fora-r { right: 0; border-radius: 0 7px 7px 0; }
@@ -1235,9 +1239,12 @@
       <div class="wave"><canvas class="w-cv"></canvas>${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}
         <div class="w-info"></div>
         <div class="w-fora w-fora-l"></div><div class="w-fora w-fora-r"></div>
-        <div class="w-alca w-ini" role="slider" tabindex="0" aria-label="Começo do corte" aria-valuemin="0" aria-valuemax="100"></div>
-        <div class="w-alca w-fim" role="slider" tabindex="0" aria-label="Fim do corte" aria-valuemin="0" aria-valuemax="100"></div>
-        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar (roda do mouse)">−</button><button class="w-btn b-zin" title="Aproximar (roda do mouse)">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Ajustar onde a faixa começa e termina">✂ Cortar</button><button class="w-btn b-auto" title="Restaura o corte automático">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
+        <div class="w-trecho"></div>
+        <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="Começo do corte" aria-valuemin="0" aria-valuemax="100"></div>
+        <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="Fim do corte" aria-valuemin="0" aria-valuemax="100"></div>
+        <div class="w-alca w-tr w-tr-ini" data-q="tIni" role="slider" tabindex="0" aria-label="Começo do trecho removido" aria-valuemin="0" aria-valuemax="100"></div>
+        <div class="w-alca w-tr w-tr-fim" data-q="tFim" role="slider" tabindex="0" aria-label="Fim do trecho removido" aria-valuemin="0" aria-valuemax="100"></div>
+        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar (roda do mouse)">−</button><button class="w-btn b-zin" title="Aproximar (roda do mouse)">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Ajustar onde a faixa começa e termina">✂ Cortar</button><button class="w-btn b-trecho" title="Marca um trecho no meio da faixa para remover. Arraste as alças vermelhas para ajustar.">Remover trecho</button><button class="w-btn b-auto" title="Restaura o corte automático">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
       <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 80 : 70 + (n * 7) % 20)}"></div></div>
       <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
       <div class="t-actions">
@@ -1277,7 +1284,7 @@
   // ----- corte: alças amarelas no começo e no fim da faixa, com zoom -----
   function setupCorte(t, id) {
     const w = t.querySelector(".wave");
-    t._corte = { ini: 0, fim: 1, total: 0, arrastando: null };
+    t._corte = { ini: 0, fim: 1, tIni: 0, tFim: 0, total: 0, arrastando: null };
     t._vista = { a: 0, b: 1 };
     t._det = null;
     t.querySelector(".b-cut").addEventListener("click", () => {
@@ -1291,16 +1298,35 @@
     let ultimoEnvio = 0;
     const enviar = final => {
       const agora = performance.now();
-      if (final || agora - ultimoEnvio > 60) { ultimoEnvio = agora; cmd("faixa.corte", { id, ini: t._corte.ini, fim: t._corte.fim }); }
+      if (final || agora - ultimoEnvio > 60) {
+        ultimoEnvio = agora; const c = t._corte;
+        cmd("faixa.corte", { id, ini: c.ini, fim: c.fim });
+        cmd("faixa.trecho", { id, ini: c.tIni, fim: c.tFim });
+      }
     };
     const minimo = () => t._corte.total > 0 ? Math.min(1, 0.15 / t._corte.total) : 0.02;
     const mover = (qual, x) => {
-      const c = t._corte, m = minimo();
-      if (qual === "ini") c.ini = Math.max(0, Math.min(c.fim - m, x)); else c.fim = Math.min(1, Math.max(c.ini + m, x));
+      const c = t._corte, m = minimo(), mt = minTrecho(t);
+      if (qual === "ini") c.ini = Math.max(0, Math.min(c.fim - m, x));
+      else if (qual === "fim") c.fim = Math.min(1, Math.max(c.ini + m, x));
+      else if (qual === "tIni") c.tIni = Math.max(c.ini + mt, Math.min(c.tFim - mt, x));
+      else c.tFim = Math.min(c.fim - mt, Math.max(c.tIni + mt, x));
+      ajustaTrecho(t);
       posCorte(t);
     };
+    // trecho do meio (opcional): o botão marca um pedaço no meio do que aparece na tela; clicar de novo devolve o trecho
+    t.querySelector(".b-trecho").addEventListener("click", () => {
+      const c = t._corte;
+      if (c.tFim > c.tIni) c.tIni = c.tFim = 0;
+      else {
+        const v = t._vista, a = Math.max(v.a, c.ini), b = Math.min(v.b, c.fim), meio = (a + b) / 2, larg = (b - a) * 0.1;
+        c.tIni = meio - larg; c.tFim = meio + larg; ajustaTrecho(t);
+      }
+      posCorte(t); enviar(true);
+      if (c.tFim > c.tIni) t.querySelector(".w-tr-ini").focus();
+    });
     t.querySelectorAll(".w-alca").forEach(h => {
-      const qual = h.classList.contains("w-ini") ? "ini" : "fim";
+      const qual = h.dataset.q;
       h.addEventListener("pointerdown", e => { e.preventDefault(); h.focus(); h.setPointerCapture(e.pointerId); t._corte.arrastando = qual; });
       h.addEventListener("pointermove", e => {
         if (t._corte.arrastando !== qual) return;
@@ -1337,6 +1363,15 @@
       w.addEventListener("pointerup", up, { once: true }); w.addEventListener("pointercancel", up, { once: true });
     });
   }
+  // trecho do meio: no mínimo 20 ms, dentro do corte, e sobrando o mínimo tocando; senão some
+  function minTrecho(t) { return t._corte.total > 0 ? 0.02 / t._corte.total : 0.005; }
+  function ajustaTrecho(t) {
+    const c = t._corte, mt = minTrecho(t);
+    if (!(c.tFim > c.tIni)) { c.tIni = c.tFim = 0; return; }
+    c.tIni = Math.max(c.tIni, c.ini + mt); c.tFim = Math.min(c.tFim, c.fim - mt);
+    const minimo = c.total > 0 ? Math.min(1, 0.15 / c.total) : 0.02;
+    if (c.tFim - c.tIni < mt || (c.fim - c.ini) - (c.tFim - c.tIni) < minimo) c.tIni = c.tFim = 0;
+  }
   // o pedaço da gravação que aparece na tela (0 a 1 = gravação inteira)
   function limitaVista(t, a, b) {
     const tot = t._corte.total || 1, span = Math.max(Math.min(1, 0.04 / tot), Math.min(1, b - a));
@@ -1363,13 +1398,22 @@
     t.querySelector(".w-fora-l").style.width = (lim(px(c.ini)) * 100) + "%";
     t.querySelector(".w-fora-r").style.width = (lim(1 - px(c.fim)) * 100) + "%";
     const seg = f => (f * c.total).toFixed(2).replace(".", ",") + " s";
-    [["w-ini", c.ini], ["w-fim", c.fim]].forEach(([cl, f]) => {
+    const temTrecho = c.tFim > c.tIni;
+    t.classList.toggle("com-trecho", temTrecho);
+    t.querySelector(".b-trecho").textContent = temTrecho ? "Restaurar trecho" : "Remover trecho";
+    if (temTrecho) {
+      const tr = t.querySelector(".w-trecho"), x0 = lim(px(c.tIni)), x1 = lim(px(c.tFim));
+      tr.style.left = (x0 * 100) + "%"; tr.style.width = (Math.max(0, x1 - x0) * 100) + "%";
+    }
+    [["w-ini", c.ini], ["w-fim", c.fim]].concat(temTrecho ? [["w-tr-ini", c.tIni], ["w-tr-fim", c.tFim]] : []).forEach(([cl, f]) => {
       const h = t.querySelector("." + cl), x = px(f);
       h.style.left = (x * 100) + "%"; h.style.visibility = x < -0.001 || x > 1.001 ? "hidden" : "";
       h.setAttribute("aria-valuenow", Math.round(f * 100)); h.setAttribute("aria-valuetext", seg(f));
     });
     const info = t.querySelector(".w-info");
-    if (info && c.total) info.textContent = `Começo ${seg(c.ini)}  ·  Fim ${seg(c.fim)}  ·  Fica ${seg(c.fim - c.ini)}`;
+    if (info && c.total) info.textContent = temTrecho
+      ? `Começo ${seg(c.ini)}  ·  Fim ${seg(c.fim)}  ·  Removido ${seg(c.tFim - c.tIni)}  ·  Fica ${seg(c.fim - c.ini - (c.tFim - c.tIni))}`
+      : `Começo ${seg(c.ini)}  ·  Fim ${seg(c.fim)}  ·  Fica ${seg(c.fim - c.ini)}`;
   }
   // onda grande do corte, desenhada no canvas (com régua de tempo)
   function desenharCorte(t) {
@@ -1949,7 +1993,7 @@
       if (f.detalhe) t._det = f.detalhe;
       if (f.inteiro && t._corte && !t._corte.arrastando) {
         const novo = Math.abs((t._corte.total || 0) - f.total) > 0.0005;
-        Object.assign(t._corte, { ini: f.ini, fim: f.fim, total: f.total });
+        Object.assign(t._corte, { ini: f.ini, fim: f.fim, tIni: f.trechoIni || 0, tFim: f.trechoFim || 0, total: f.total });
         if (novo) { t._det = null; if (t.classList.contains("cortando")) { vistaInicial(t); pedirDet(t); } }
       }
       if (!f.inteiro) { t.classList.remove("cortando"); t._det = null; }
