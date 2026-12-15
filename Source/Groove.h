@@ -168,6 +168,8 @@ public:
 
         // usados na thread de áudio (ou com a trava)
         int pos = 0, written = 0, tail = 0, countPos = 0, recOffset = 0;
+        int salto = -1, saindo = 0, entrando = 1 << 30;   // marcador movido na tela: abaixa, pula e volta (sem estalo)
+        bool retomar = false;                           // marcador movido com a faixa parada: o próximo Play sai dali
         float gainNow = 0.0f;
     };
 
@@ -274,6 +276,12 @@ public:
                         int dist = 0;
                         const int len = a->toca(), k = a->amostraDe (t.pos, dist);
                         float g = t.gainNow;
+                        if (t.salto >= 0)
+                        {
+                            if (t.saindo <= 0) { t.pos = juce::jlimit (0, len - 1, t.salto); t.salto = -1; t.entrando = 0; continue; }
+                            g *= (float) t.saindo-- / (float) fadeIn;
+                        }
+                        if (t.entrando < fadeIn) g *= (float) t.entrando++ / (float) fadeIn;
                         if (t.pos < fadeIn)                g *= (float) t.pos / (float) fadeIn;
                         else if (len - t.pos <= fadeOut)   g *= (float) (len - t.pos) / (float) fadeOut;
                         if (dist < fadeIn) g *= (float) dist / (float) fadeIn;   // emenda das regiões aparadas: sem estalo
@@ -476,7 +484,7 @@ public:
                 case Rec:     finalize (*t); break;
                 case Count:   cancel (*t); break;
                 case Play:    t->state = Stopped; break;
-                case Stopped: startPlaying (*t); break;
+                case Stopped: { const int p = t->pos; const bool r = t->retomar; startPlaying (*t); if (r && t->cur != nullptr && p < t->cur->toca()) t->pos = p; break; }
                 default: break;
             }
         }
@@ -531,6 +539,19 @@ public:
         ajustaAparos (*a);
         if (t->pos >= a->toca()) t->pos = 0;
         t->dirty = true;
+    }
+
+    // marcador de tempo: frac de 0 a 1 do trecho que toca. Tocando, pula para lá; parada, o próximo Play começa dali.
+    void setPosicao (int id, double frac)
+    {
+        auto* t = find (id);
+        if (t == nullptr) return;
+        const juce::SpinLock::ScopedLockType sl (lock);
+        Audio* a = t->cur.get();
+        if (a == nullptr || a->toca() <= 0) return;
+        const int alvo = juce::jlimit (0, a->toca() - 1, (int) std::round (frac * a->toca()));
+        if (t->state == Play) { t->salto = alvo; t->saindo = fadeIn; }
+        else if (t->state == Stopped) { t->pos = alvo; t->retomar = true; t->posShared.store (alvo); }
     }
 
     // aparar: lista de regiões [ini, fim], de 0 a 1 da gravação inteira (lista vazia = toca tudo)
@@ -1003,6 +1024,7 @@ private:
     void startPlaying (Track& t)
     {
         t.pos = 0;
+        t.salto = -1; t.retomar = false; t.entrando = 1 << 30;
         t.gainNow = t.muted ? 0.0f : t.volume.load();
         t.state = Play;
         t.dirty = true;

@@ -192,6 +192,7 @@ private:
         else if (action == "faixa.corte")       g.setTrim (id, (double) value["ini"], (double) value["fim"]);
         else if (action == "faixa.corteAuto")   g.autoTrim (id);
         else if (action == "faixa.aparar")      g.setAparos (id, value["regioes"]);
+        else if (action == "faixa.posicao")     g.setPosicao (id, (double) value["pos"]);
         else if (action == "faixa.instrumento") g.setInstrument (id, (int) value["v"]);
         else if (action == "faixa.detalhe")     g.pedirDetalhe (id, (double) value["de"], (double) value["ate"]);
         else if (action == "loop.lista")        sendLoopList();
@@ -643,6 +644,28 @@ public:
             g->setAparos (1, regioes ({ { 0.01, 0.99 } }));   log << "regiao grande demais (nao aplica): dur=" << dur() << "\n";
             g->setTrim (1, 0.5, 0.52);  log << "minimo: dur=" << dur() << "\n";
             g->autoTrim (1);            log << "volta auto: dur=" << dur() << "\n";
+            // marcador de tempo (0.2.9-1): tocando pula para lá; parada, o próximo Play começa dali
+            {
+                g->setTrim (1, 0.0, 1.0);
+                juce::AudioBuffer<float> io3 (2, block);
+                auto rodar = [&] (int blocos) { float maior = 0, ant = 0;
+                    for (int b = 0; b < blocos; ++b) { io3.clear(); g->service(); g->process (io3.getWritePointer (0), io3.getWritePointer (1), nullptr, nullptr, block);
+                        for (int i = 0; i < block; ++i) { const float v = io3.getSample (0, i); maior = juce::jmax (maior, std::abs (v - ant)); ant = v; } }
+                    return maior; };
+                auto pos = [&g] { return (double) g->describe()["faixas"][0]["pos"]; };
+                auto estado = [&g] { return g->describe()["faixas"][0]["estado"].toString(); };
+                rodar (10);
+                log << "marcador: estado=" << estado() << " pos antes=" << pos();
+                g->setPosicao (1, 0.5); rodar (2);
+                log << " | tocando, pulou para 0.5: pos=" << pos() << " (esperado ~" << 0.5 + 2.0 * block / fs / 3.02 << ")";
+                g->pressPlay (1); rodar (20);
+                g->setPosicao (1, 0.25);
+                log << " | parada em 0.25: pos=" << pos() << " estado=" << estado();
+                g->pressPlay (1); rodar (1);
+                log << " | Play saiu de: pos=" << pos() << " (esperado ~" << 0.25 + (double) block / fs / 3.02 << ")";
+                g->pressPlay (1); rodar (20); g->pressPlay (1); rodar (1);
+                log << " | Play sem mover o marcador: pos=" << pos() << " (comeco)\n";
+            }
             folder.getChildFile ("9-corte.txt").replaceWithText (log);
         }
 

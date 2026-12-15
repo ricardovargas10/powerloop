@@ -13,6 +13,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.9-1] - 2026-12-15
+
+### Novo
+- **Marcador de tempo móvel**: clique na onda (ou arraste o marcador) para ouvir a partir daquele ponto. Com a faixa parada, o próximo Play começa dali.
+
+### Alterado
+- Zoom do editor de corte (botões e roda do mouse) acompanha o marcador de tempo. Marcador fora da tela: a vista vai até ele.
+- No editor de corte, clique sem arrastar posiciona o marcador; arrastar continua navegando pela gravação.
+
+### Corrigido
+- Posição do marcador em faixas com regiões aparadas.
+
 ## [0.2.9] - 2026-12-15
 
 ### Novo
@@ -151,7 +163,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9-1...HEAD
+[0.2.9-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9...v0.2.9-1
 [0.2.9]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-2...v0.2.9
 [0.2.8-2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-1...v0.2.8-2
 [0.2.8-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8...v0.2.8-1
