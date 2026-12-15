@@ -1,6 +1,7 @@
 #include <JuceHeader.h>
 #include "BinaryData.h"
 #include "AudioEngine.h"
+#include "AtalhosGlobais.h"
 
 void barraEscura (void* nativeHandle);   // Janela.cpp
 
@@ -144,6 +145,17 @@ private:
         else if (action == "configAudio")   openAudioSettings();
         else if (action == "pronto")        { sendDevices(); sendStatus(); sendStoredData(); sendLoopList(); sendWindowState(); }
         else if (action == "afinador")      engine.afinador.ligar ((bool) value);
+        else if (action == "atalhos.globais")
+        {
+            globais.aoDisparar = [this] (const juce::String& acao) { browser.emitEventIfBrowserIsVisible ("atalho", acao); };
+            globais.aoFalhar = [this] (const juce::StringArray& falhas)
+            {
+                juce::Array<juce::var> lista;
+                for (auto& f : falhas) lista.add (f);
+                browser.emitEventIfBrowserIsVisible ("atalhosFalha", juce::var (lista));
+            };
+            globais.definir (value);
+        }
         else if (action == "telaCheia")     setTelaCheia (value.isBool() ? (bool) value : ! telaCheiaAgora());
     }
 
@@ -421,6 +433,7 @@ private:
 
     AudioEngine engine;
     juce::WebBrowserComponent browser { makeOptions() };
+    AtalhosGlobais globais;   // depois do browser: para antes dele ao fechar
     int ticks = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
@@ -784,6 +797,47 @@ public:
             txt << " | violao + gravar voz -> atual=" << g->instrumentoAtual() << "\n";
             folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
         }
+
+        // atalhos globais (0.2.9): conversão das teclas e um atalho de verdade disparado pelo Windows
+       #if JUCE_WINDOWS
+        {
+            juce::String txt;
+            for (auto c : { "Ctrl+Alt+KeyZ", "Ctrl+Alt+Digit1", "Ctrl+Alt+Shift+Digit4", "Ctrl+Alt+Space", "Ctrl+Alt+F1", "Alt+Numpad5", "Ctrl+Alt+Semicolon", "Ctrl+Alt+Nada" })
+            {
+                unsigned int mods = 0, vk = 0;
+                const bool ok = AtalhosGlobais::converte (c, mods, vk);
+                txt << c << " -> " << (ok ? "vk=" + juce::String::toHexString ((int) vk) + " mods=" + juce::String ((int) mods) : juce::String ("invalido")) << "\n";
+            }
+            AtalhosGlobais g;
+            juce::String disparou, falhou = "nenhuma";
+            bool respondeu = false;
+            g.aoDisparar = [&disparou] (const juce::String& a) { disparou = a; };
+            g.aoFalhar = [&falhou, &respondeu] (const juce::StringArray& f) { respondeu = true; if (! f.isEmpty()) falhou = f.joinIntoString (","); };
+            juce::Array<juce::var> lista;
+            auto* o = new juce::DynamicObject(); o->setProperty ("acao", "teste"); o->setProperty ("combo", "Ctrl+Alt+Shift+F9");
+            lista.add (juce::var (o));
+            g.definir (juce::var (lista));
+            auto bombear = [] (int ms)
+            {
+                const auto fim = juce::Time::getMillisecondCounter() + (juce::uint32) ms;
+                MSG m;
+                while (juce::Time::getMillisecondCounter() < fim)
+                {
+                    while (PeekMessage (&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage (&m); DispatchMessage (&m); }
+                    juce::Thread::sleep (5);
+                }
+            };
+            bombear (300);
+            INPUT in[8] {};
+            const WORD teclas[4] = { VK_CONTROL, VK_MENU, VK_SHIFT, VK_F9 };
+            for (int i = 0; i < 4; ++i) { in[i].type = INPUT_KEYBOARD; in[i].ki.wVk = teclas[i]; }
+            for (int i = 0; i < 4; ++i) { in[4 + i].type = INPUT_KEYBOARD; in[4 + i].ki.wVk = teclas[3 - i]; in[4 + i].ki.dwFlags = KEYEVENTF_KEYUP; }
+            SendInput (8, in, sizeof (INPUT));
+            bombear (600);
+            txt << "registro respondeu: " << (respondeu ? "sim" : "nao") << " | recusadas: " << falhou << " | disparou: " << (disparou.isEmpty() ? "nada" : disparou) << "\n";
+            folder.getChildFile ("16-atalhos.txt").replaceWithText (txt);
+        }
+       #endif
 
         // tom (0.2.7): distorção harmônica (THD) com uma nota forte, dinâmica (forte x fraca) e o wah nas notas agudas
         {

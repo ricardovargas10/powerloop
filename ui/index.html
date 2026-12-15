@@ -149,13 +149,16 @@
   .m-new { display: flex; gap: 10px; margin-top: 14px; justify-content: space-between; }
   .m-new input { flex: 1; font-family: var(--fb); font-weight: 700; font-size: 13px; color: #fff; background: #08090b; border: 1px solid #2c3037; border-radius: 7px; padding: 8px 10px; outline: none; }
   .m-new input:focus { border-color: #f2c14e; }
-  .m-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
-  .m-keys h4 { grid-column: 1 / -1; margin: 12px 0 2px; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 400; }
-  .m-key { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 0; }
-  .m-key button { min-width: 92px; font-family: var(--fb); font-weight: 700; font-size: 12px; color: var(--text); background: #0e0f12; border: 1px solid #2c3037; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .m-keys { display: grid; grid-template-columns: 1fr 140px 170px; gap: 2px 12px; align-items: center; }
+  .m-keys .m-col { font-size: 10px; text-transform: uppercase; color: var(--muted); padding-bottom: 4px; }
+  .m-keys h4 { grid-column: 1 / -1; margin: 14px 0 4px; padding-top: 10px; border-top: 1px solid #23262b; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+  .m-key { display: contents; font-size: 13px; }
+  .m-key > span { font-size: 13px; padding: 4px 0; }
+  .m-key button { width: 100%; font-family: var(--fb); font-weight: 700; font-size: 12px; color: var(--text); background: #0e0f12; border: 1px solid #2c3037; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
   .m-key button:hover { border-color: #f2c14e; }
   .m-key button.esperando { border-color: #f2c14e; color: #f2c14e; animation: blink 1s infinite; }
   .m-key button.vazio { color: var(--muted); }
+  .m-key button.falha { border-color: #ff5b5b; color: #ff8a8a; }
   .preset-chips { display: contents; }
   .key[hidden] { display: none; }
   .preset-chips .vazio { font-size: 12px; color: var(--muted); }
@@ -497,7 +500,7 @@
       <div class="menu-panel" id="menuPanel" role="menu" hidden>
         <button role="menuitem" data-tab="sons">Pré-definições de som</button>
         <button role="menuitem" data-tab="loops">Loops salvos</button>
-        <button role="menuitem" data-tab="atalhos">Configurações e atalhos</button>
+        <button role="menuitem" data-tab="atalhos">Atalhos</button>
         <button role="menuitem" id="menuFull"><span id="menuFullTxt">Tela cheia</span> <span class="key" data-atalho="telaCheia">F11</span></button>
         <div class="menu-ver" id="menuVer"></div>
       </div>
@@ -870,7 +873,7 @@
       <div class="modal-tabs" role="tablist">
         <button role="tab" data-tab="sons">Pré-definições</button>
         <button role="tab" data-tab="loops">Loops salvos</button>
-        <button role="tab" data-tab="atalhos">Atalhos do teclado</button>
+        <button role="tab" data-tab="atalhos">Atalhos</button>
       </div>
       <button class="modal-close" id="modalClose" aria-label="Fechar">×</button>
     </div>
@@ -886,9 +889,9 @@
         <div class="m-new"><input id="loopName" placeholder="Nome do loop (ex.: Ideia do refrão)" maxlength="60" spellcheck="false"><button class="btn on" id="loopAdd">Salvar loop atual</button></div>
       </div>
       <div class="tab-page" data-page="atalhos">
-        <p class="modal-hint">Clique na tecla de uma ação e pressione a nova tecla. Esc cancela e Delete remove o atalho. Se a tecla já estiver em uso, ela é removida da outra ação.</p>
+        <p class="modal-hint">Clique em um atalho e pressione as teclas. Esc cancela, Delete remove.<br>Global: funciona com o PowerLoop em segundo plano e no Stream Deck (ação Atalho). Exige Ctrl ou Alt.</p>
         <div class="m-keys" id="keyList"></div>
-        <div class="m-new"><span></span><button class="btn" id="keysReset">Voltar ao padrão</button></div>
+        <div class="m-new"><span></span><button class="btn" id="keysReset">Restaurar padrão</button></div>
       </div>
     </div>
   </div>
@@ -1190,22 +1193,31 @@
 
   // ----- atalhos do teclado (definição) -----
   const ACOES = [{ grupo: "Loop station" }];
-  for (let n = 1; n <= 9; n++) ACOES.push({ id: "rec" + n, nome: "Rec da faixa " + n }, { id: "play" + n, nome: "Play da faixa " + n });
-  ACOES.push({ id: "desfazer", nome: "Desfazer" }, { id: "pararTudo", nome: "Parar tudo / tocar faixas" },
-    { grupo: "Bateria" }, { id: "bateria", nome: "Liga e desliga a bateria" }, { id: "virada", nome: "Virada" }, { id: "tap", nome: "Tap tempo" },
+  for (let n = 1; n <= 9; n++) ACOES.push({ id: "rec" + n, nome: "Rec · faixa " + n }, { id: "play" + n, nome: "Play · faixa " + n });
+  ACOES.push({ id: "desfazer", nome: "Desfazer" }, { id: "pararTudo", nome: "Tocar / parar faixas" },
+    { grupo: "Bateria" }, { id: "bateria", nome: "Play / stop" }, { id: "virada", nome: "Virada" }, { id: "tap", nome: "Tap tempo" },
     { grupo: "Pré-definições" });
-  for (let n = 1; n <= 4; n++) ACOES.push({ id: "som" + n, nome: "Usar a pré-definição " + n });
-  ACOES.push({ grupo: "Voz" }, { id: "mudoVoz", nome: "Mudo da voz" });
-  ACOES.push({ grupo: "Janela" }, { id: "telaCheia", nome: "Tela cheia" });
+  for (let n = 1; n <= 4; n++) ACOES.push({ id: "som" + n, nome: "Pré-definição " + n });
+  ACOES.push({ grupo: "Voz" }, { id: "mudoVoz", nome: "Mudo" });
+  ACOES.push({ grupo: "Geral" }, { id: "afinador", nome: "Afinador" }, { id: "telaCheia", nome: "Tela cheia" });
   const PADRAO = { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT" };
   for (let n = 1; n <= 9; n++) { PADRAO["rec" + n] = "Digit" + n; PADRAO["play" + n] = "Shift+Digit" + n; }
   for (let n = 1; n <= 4; n++) PADRAO["som" + n] = "F" + n;
   PADRAO.telaCheia = "F11";
   PADRAO.mudoVoz = "KeyM";
-  let atalhos = { ...PADRAO };
-  const comboDe = e => (e.shiftKey ? "Shift+" : "") + e.code;
+  // globais: funcionam com o PowerLoop em segundo plano e no Stream Deck (ação Atalho); precisam de Ctrl ou Alt
+  const PADRAO_GLOBAL = { desfazer: "Ctrl+Alt+KeyZ", pararTudo: "Ctrl+Alt+Space", bateria: "Ctrl+Alt+KeyB", mudoVoz: "Ctrl+Alt+KeyM" };
+  for (let n = 1; n <= 4; n++) { PADRAO_GLOBAL["rec" + n] = "Ctrl+Alt+Digit" + n; PADRAO_GLOBAL["play" + n] = "Ctrl+Alt+Shift+Digit" + n; PADRAO_GLOBAL["som" + n] = "Ctrl+Alt+F" + n; }
+  let atalhos = { ...PADRAO }, globais = { ...PADRAO_GLOBAL }, falhasGlobais = new Set();
+  const comboDe = e => (e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + e.code;
+  const enviarGlobais = () => cmd("atalhos.globais", Object.entries(globais).filter(([, c]) => c).map(([acao, combo]) => ({ acao, combo })));
   function keyText(combo) {
     if (!combo) return "";
+    const mods = combo.split("+"), base = mods.pop();
+    const pre = (mods.includes("Ctrl") ? "Ctrl+" : "") + (mods.includes("Alt") ? "Alt+" : "");
+    return pre + keyTextBase((mods.includes("Shift") ? "Shift+" : "") + base);
+  }
+  function keyTextBase(combo) {
     const shift = combo.startsWith("Shift+"), c = shift ? combo.slice(6) : combo;
     const nomes = { Space: "Espaço", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Enter: "Enter", Tab: "Tab",
       Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: ";", Semicolon: "Ç", BracketLeft: "´", BracketRight: "[", Backslash: "]",
@@ -1721,6 +1733,7 @@
     else if (acao === "tap") tap();
     else if (acao === "telaCheia") cmd("telaCheia");
     else if (acao === "mudoVoz") document.getElementById("vozMudoFs").click();
+    else if (acao === "afinador") { const af = document.getElementById("afinador"); (af.hidden ? document.getElementById("btnAfinador") : document.getElementById("afFechar")).click(); }
   }
 
   // ----- janela do menu -----
@@ -1782,42 +1795,55 @@
   // ----- atalhos: tela de edição -----
   function renderKeys() {
     const box = document.getElementById("keyList");
-    box.innerHTML = "";
+    box.innerHTML = `<span class="m-col">Ação</span><span class="m-col">Atalho</span><span class="m-col">Global</span>`;
     ACOES.forEach(a => {
       if (a.grupo) { const h = document.createElement("h4"); h.textContent = a.grupo; box.appendChild(h); return; }
       const row = document.createElement("div"); row.className = "m-key";
-      row.innerHTML = `<span>${esc(a.nome)}</span><button></button>`;
-      const b = row.querySelector("button");
-      const t = keyLabel(a.id);
-      b.textContent = capturing === a.id ? "Pressione a tecla…" : (t || "sem tecla");
-      b.classList.toggle("esperando", capturing === a.id); b.classList.toggle("vazio", !t);
-      b.addEventListener("click", () => { capturing = capturing === a.id ? null : a.id; renderKeys(); });
+      row.innerHTML = `<span>${esc(a.nome)}</span><button data-tipo="local"></button><button data-tipo="global"></button>`;
+      row.querySelectorAll("button").forEach(b => {
+        const tipo = b.dataset.tipo, mapa = tipo === "global" ? globais : atalhos, t = keyText(mapa[a.id]);
+        const esperando = capturing && capturing.acao === a.id && capturing.tipo === tipo;
+        const falha = tipo === "global" && t && falhasGlobais.has(a.id);
+        b.textContent = esperando ? "Pressione…" : (t || "—");
+        b.title = falha ? "Em uso por outro programa" : "";
+        b.classList.toggle("esperando", !!esperando); b.classList.toggle("vazio", !t); b.classList.toggle("falha", !!falha);
+        b.addEventListener("click", () => {
+          capturing = esperando ? null : { acao: a.id, tipo };
+          if (capturing && tipo === "global") cmd("atalhos.globais", []); else enviarGlobais();
+          renderKeys();
+        });
+      });
       box.appendChild(row);
     });
   }
-  function saveAtalhos() { cmd("dados.salvar", { chave: "atalhos", valor: JSON.stringify(atalhos) }); refreshKeyLabels(); renumber(); renderPresetBar(); }
+  function saveAtalhos() {
+    cmd("dados.salvar", { chave: "atalhos", valor: JSON.stringify(atalhos) });
+    cmd("dados.salvar", { chave: "atalhosGlobais", valor: JSON.stringify(globais) });
+    enviarGlobais(); refreshKeyLabels(); renumber(); renderPresetBar();
+  }
   window.addEventListener("keydown", e => {
     if (!capturing) return;
     e.preventDefault(); e.stopPropagation();
-    if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-    const acao = capturing; capturing = null;
-    if (e.key === "Escape") { renderKeys(); return; }
-    if (e.key === "Delete" || e.key === "Backspace") atalhos[acao] = "";
-    else {
-      const c = comboDe(e), outra = Object.keys(atalhos).find(a => a !== acao && atalhos[a] === c);
-      if (outra) { atalhos[outra] = ""; showToast(`A tecla ${keyText(c)} foi removida de "${(ACOES.find(x => x.id === outra) || {}).nome}"`); }
-      atalhos[acao] = c;
-    }
+    if (["Shift", "Control", "Alt", "AltGraph", "Meta"].includes(e.key)) return;
+    const { acao, tipo } = capturing, mapa = tipo === "global" ? globais : atalhos;
+    if (e.key === "Escape" && !e.ctrlKey && !e.altKey) { capturing = null; enviarGlobais(); renderKeys(); return; }
+    if ((e.key === "Delete" || e.key === "Backspace") && !e.ctrlKey && !e.altKey) { capturing = null; mapa[acao] = ""; saveAtalhos(); renderKeys(); return; }
+    const c = comboDe(e);
+    if (tipo === "global" && !e.ctrlKey && !e.altKey) { showToast("Atalhos globais exigem Ctrl ou Alt"); return; }
+    capturing = null;
+    const outra = Object.keys(mapa).find(a => a !== acao && mapa[a] === c);
+    if (outra) { mapa[outra] = ""; showToast(`${keyText(c)} removido de "${(ACOES.find(x => x.id === outra) || {}).nome}"`); }
+    mapa[acao] = c;
     saveAtalhos(); renderKeys();
   }, true);
-  document.getElementById("keysReset").addEventListener("click", () => { atalhos = { ...PADRAO }; saveAtalhos(); renderKeys(); showToast("Atalhos restaurados para o padrão"); });
+  document.getElementById("keysReset").addEventListener("click", () => { atalhos = { ...PADRAO }; globais = { ...PADRAO_GLOBAL }; saveAtalhos(); renderKeys(); showToast("Atalhos padrão restaurados"); });
 
   // teclado: atalhos do app (e bloqueia o F5 e outros do navegador que atrapalhariam)
   document.addEventListener("keydown", e => {
     const k = e.key.toLowerCase();
     if (e.key === "F5" || e.key === "F3" || e.key === "F7" || ((e.ctrlKey || e.metaKey) && ["r", "f", "p", "g", "u"].includes(k))) e.preventDefault();
     if (!modal.hidden) { if (e.key === "Escape") closeModal(); return; }
-    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (e.metaKey || e.repeat || ["Control", "Alt", "Shift"].includes(e.key)) return;
     if (e.target.closest && (e.target.closest("input, textarea") || e.target.closest(".dd") || e.target.closest(".menu-wrap"))) return;
     const acao = acaoDaTecla(e);
     if (!acao) return;
@@ -2043,8 +2069,15 @@
       document.getElementById("menuFullTxt").textContent = d.telaCheia ? "Sair da tela cheia" : "Tela cheia";
       document.getElementById("menuVer").textContent = "PowerLoop · versão " + d.versao;
     });
+    JB.addEventListener("atalho", acao => runAction(acao));
+    JB.addEventListener("atalhosFalha", lista => {
+      falhasGlobais = new Set(lista || []);
+      if (!document.querySelector('.tab-page[data-page="atalhos"]').hidden) renderKeys();
+    });
     JB.addEventListener("dados", d => {
       try { if (d.atalhos) atalhos = { ...PADRAO, ...JSON.parse(d.atalhos) }; } catch (e) {}
+      try { if (d.atalhosGlobais) globais = { ...PADRAO_GLOBAL, ...JSON.parse(d.atalhosGlobais) }; } catch (e) {}
+      enviarGlobais();
       try { if (d.predefinicoes) presets = JSON.parse(d.predefinicoes) || []; } catch (e) {}
       try { if (d.atual) applyState(JSON.parse(d.atual)); } catch (e) {}
       refreshKeyLabels(); renumber(); renderPresetBar();

@@ -13,6 +13,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.9] - 2026-12-15
+
+### Novo
+- **Atalhos globais**: funcionam com o PowerLoop em segundo plano (atrás do OBS ou de um jogo) e no Stream Deck, pela ação Atalho (Hotkey). Exigem Ctrl ou Alt.
+- Padrões globais: Ctrl+Alt+1–4 (Rec), Ctrl+Alt+Shift+1–4 (Play), Ctrl+Alt+Espaço (tocar/parar faixas), Ctrl+Alt+Z (desfazer), Ctrl+Alt+B (bateria), Ctrl+Alt+M (mudo da voz), Ctrl+Alt+F1–F4 (pré-definições).
+- Atalhos com Ctrl e Alt também dentro do PowerLoop.
+- Ação Afinador no mapa de atalhos.
+
+### Alterado
+- **Mapa de atalhos** (Menu › Atalhos): colunas Atalho e Global, nomes das ações revisados. Atalho global em uso por outro programa aparece destacado.
+
 ## [0.2.8-2] - 2026-12-15
 
 ### Alterado
@@ -140,7 +151,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-2...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9...HEAD
+[0.2.9]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-2...v0.2.9
 [0.2.8-2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8-1...v0.2.8-2
 [0.2.8-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.8...v0.2.8-1
 [0.2.8]: https://github.com/ricardovargas10/powerloop/compare/v0.2.7-1...v0.2.8
