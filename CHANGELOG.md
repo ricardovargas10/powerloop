@@ -13,6 +13,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.10-2] - 2026-12-15
+
+### Novo
+- **Base no compasso**: com a Contagem ligada e faixas sincronizadas, a base começa no 1 da contagem e fecha no compasso mais próximo do Rec final, pelo andamento (BPM). Rec antes do fim do compasso: a gravação segue até ele.
+
+### Alterado
+- Faixas sincronizadas à base gravam sem contagem, já no tempo da volta.
+
 ## [0.2.10-1] - 2026-12-15
 
 ### Corrigido
@@ -186,7 +194,8 @@ Primeira versão.
 - Atalhos do teclado editáveis, tela cheia (F11) e barra da janela escura.
 - Launcher: mostra as versões, pergunta se quer atualizar, abre o PowerLoop e fecha sozinho.
 
-[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-1...HEAD
+[Ainda não lançado]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-2...HEAD
+[0.2.10-2]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10-1...v0.2.10-2
 [0.2.10-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.10...v0.2.10-1
 [0.2.10]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9-1...v0.2.10
 [0.2.9-1]: https://github.com/ricardovargas10/powerloop/compare/v0.2.9...v0.2.9-1

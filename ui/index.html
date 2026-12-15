@@ -589,7 +589,7 @@
             <div><small>Faixa</small><b id="lcdTrack">—</b></div>
             <div><small>Tempo</small><b id="clock">0:00</b></div>
           </div>
-          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de iniciar a gravação.">Contagem 1·2·3·4</button>
+          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de gravar a base. Com faixas sincronizadas, a base fecha no compasso.">Contagem 1·2·3·4</button>
           <button class="btn" id="btnUndo" title="Desfaz a última gravação ou exclusão.">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
           <button class="btn" id="btnStopAll"><span id="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
           <button class="btn" id="btnSaveLoop" title="Salva as faixas para continuar depois.">Salvar loop</button>
@@ -1785,7 +1785,7 @@
   // ----- loop: sincronia das faixas -----
   const TXT_SINC = {
     on: "Faixas sincronizadas", off: "Faixas independentes", base: "Base",
-    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base: a volta vai do primeiro som até o Rec final. As demais seguem o tempo dela.",
+    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base e define a volta; com a Contagem ligada, ela fecha no compasso. As demais seguem o tempo dela.",
     ajudaOff: "Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar."
   };
   const btnSinc = document.getElementById("btnSinc");

@@ -917,6 +917,31 @@ public:
                 g2->pressRec (1); rodar2 (100, 60); g2->pressRec (1); rodar2 (4, 0);
                 log << "base com 0,4 s de pausa no fim: dur=" << (double) g2->describe()["faixas"][0]["dur"] << " s (esperado 1)\n";
             }
+            // base com contagem (120 bpm = compasso de 2 s): fecha no compasso mais perto
+            {
+                auto g3 = std::make_unique<Groove>();
+                g3->prepare (fs, 960); g3->addTrack (1); g3->addTrack (2);
+                g3->setCountIn (true); g3->setBpm (120.0f);
+                juce::AudioBuffer<float> io3 (2, block);
+                int64_t t3 = 0;
+                auto rodar3 = [&] (int amostras) { for (int s = 0; s < amostras; s += block) {
+                    for (int i = 0; i < block; ++i) { const float x = seno (t3 + i, 220); io3.setSample (0, i, x); io3.setSample (1, i, x); }
+                    g3->service(); g3->process (io3.getWritePointer (0), io3.getWritePointer (1), nullptr, nullptr, block); t3 += block; } };
+                auto info = [&g3] (int i) { auto f = g3->describe()["faixas"][i]; return f["estado"].toString() + " dur=" + f["dur"].toString(); };
+                g3->pressRec (1); rodar3 ((int) (2.0 * fs));               // contagem de 4 tempos
+                const juce::String depoisContagem = info (0);
+                rodar3 ((int) (3.8 * fs)); g3->pressRec (1);               // Rec em 1,9 compasso: grava até o 2º
+                const juce::String esperando = info (0);
+                rodar3 ((int) (0.4 * fs));
+                log << "contagem: " << depoisContagem << " | Rec em 1,9 compasso: " << esperando << " | depois: " << info (0) << " (esperado 4 s)\n";
+                g3->pressRec (2); rodar3 (block);
+                log << "faixa presa com contagem ligada: " << info (1) << " (grava na hora)\n";
+                g3->pressRec (2); rodar3 (4 * block);
+                g3->clearTrack (2); g3->clearTrack (1); rodar3 (block);
+                g3->pressRec (1); rodar3 ((int) (2.0 * fs)); rodar3 ((int) (4.2 * fs)); g3->pressRec (1);   // Rec em 2,1 compassos
+                rodar3 (block);
+                log << "Rec em 2,1 compassos: " << info (0) << " pos=" << (double) g3->describe()["faixas"][0]["pos"] << " (esperado 4 s, pos ~0,05)\n";
+            }
             folder.getChildFile ("17-sincronia.txt").replaceWithText (log);
         }
 

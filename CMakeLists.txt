@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 #   PATCH (0.1.1): só correção  ·  MINOR (0.2.0): coisa nova  ·  MAJOR (1.0.0): versão pronta/estável pras lives
 #   Correção: preencha POWERLOOP_TESTE com o número da correção (ex.: "1" vira 0.2.7-1, que vem depois da 0.2.7)
 project(PowerLoop VERSION 0.2.10 LANGUAGES C CXX)
-set(POWERLOOP_TESTE "1")
+set(POWERLOOP_TESTE "2")
 # Geração do launcher: suba 1 só quando o launcher mudar. Quem tem um launcher de geração menor se atualiza sozinho.
 # (o publicar.py grava esse número nas notas da Release)
 set(POWERLOOP_LAUNCHER_GERACAO 7)

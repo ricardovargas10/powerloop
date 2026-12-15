@@ -197,6 +197,8 @@ public:
         bool retomar = false;                           // marcador movido com a faixa parada: o próximo Play sai dali
         bool alinhar = false, saltoSinc = false;        // faixa presa: entra (ou volta) no ponto em que o relógio está
         int64_t recRelogio = 0;                         // relógio no começo da gravação
+        bool quantizar = false;                         // base gravada com a contagem: fecha no compasso
+        int fecharEm = 0;                               // compasso em que a gravação fecha sozinha (0 = no Rec)
         float gainNow = 0.0f;
     };
 
@@ -305,6 +307,7 @@ public:
                         if (t.written < w->capacity())
                         {
                             if (t.written == 0 && st == Rec) t.recRelogio = relogio;
+                            if (st == Rec && t.fecharEm > 0 && t.written >= t.fecharEm) t.fullRequest.store (true);   // chegou no compasso
                             if (t.instrumento.load (std::memory_order_relaxed) >= 2)
                                 w->write (t.written++, micL != nullptr ? micL[i] : 0.0f, micR != nullptr ? micR[i] : 0.0f);
                             else
@@ -515,7 +518,7 @@ public:
         if (st == Rec || st == Count)
         {
             const juce::SpinLock::ScopedLockType sl (lock);
-            if (st == Rec) finalize (*t); else cancel (*t);
+            if (st == Rec) terminar (*t); else cancel (*t);
         }
         else
         {
@@ -530,9 +533,13 @@ public:
             t->tail = 0;
             t->countPos = 0;
             t->recOffset = t->instrumento >= 2 ? micLatency : latency;
+            // sincronizadas: a contagem vale para a base (que fecha no compasso); faixa presa grava na hora, no tempo da base
+            const bool presa = sincronizar.load() && cicloLen > 0 && outraSinc (*t);
+            t->quantizar = countIn.load() && sincronizar.load() && ! presa;
+            t->fecharEm = 0;
             if (t->instrumento < 3) instAtual = t->instrumento.load();
             else if (instAtual.load() == 2) instAtual = 0;   // gravar voz: o microfone sai do modo violão
-            t->state = countIn ? Count : Rec;
+            t->state = countIn && ! presa ? Count : Rec;
             t->dirty = true;
         }
 
@@ -549,7 +556,7 @@ public:
             const juce::SpinLock::ScopedLockType sl (lock);
             switch (t->state.load())
             {
-                case Rec:     finalize (*t); break;
+                case Rec:     terminar (*t); break;
                 case Count:   cancel (*t); break;
                 case Play:    t->state = Stopped; break;
                 case Stopped: { const int p = t->pos; const bool r = t->retomar; startPlaying (*t); if (r && ! t->alinhar && t->cur != nullptr && p < t->cur->toca()) t->pos = p; break; }
@@ -1131,8 +1138,16 @@ private:
             {
                 // base: a volta vai do primeiro som até o Rec final (o silêncio do fim faz parte do tempo)
                 a.length = fimRec - a.offset; a.autoFim = fimRec;
+                int passou = 0;
+                const int W = fimRec - t.recOffset, L = compassos (t, W);
+                if (L > 0)
+                {
+                    // com a contagem: começa no 1 da contagem e fecha no compasso; o que passou dele já é a volta seguinte
+                    a.offset = a.autoIni = t.recOffset; a.length = L; a.autoFim = t.recOffset + L;
+                    passou = W - L;
+                }
                 a.sinc = a.base = true; a.ancora = 0;
-                relogio = 0;
+                relogio = relogioInicio = passou;
             }
             else
             {
@@ -1148,9 +1163,30 @@ private:
                 a.ancora = (int) (((c0 % a.jLen) + a.jLen) % a.jLen);
             }
         }
+        recalculaCiclo();   // antes do Play: a base já entra alinhada ao relógio
         startPlaying (t);
-        recalculaCiclo();
         lastUndoId = t.id;
+    }
+
+    // Rec (ou Play) durante a gravação: a base com contagem fecha no compasso mais perto; se ele ainda não chegou, grava até lá
+    void terminar (Track& t)
+    {
+        if (t.quantizar && t.fecharEm == 0 && barLen > 0)
+        {
+            const int n = juce::jmax (1, (int) std::lround ((double) t.written / barLen));
+            if (n * barLen > t.written) { t.fecharEm = n * barLen; return; }
+        }
+        if (t.fecharEm > 0 && t.written < t.fecharEm) return;   // já vai fechar sozinha no compasso
+        finalize (t);
+    }
+
+    // tamanho no compasso (0 = sem contagem, ou curto demais)
+    int compassos (const Track& t, int W) const
+    {
+        if (! t.quantizar || barLen <= 0) return 0;
+        int L = t.fecharEm > 0 ? t.fecharEm : barLen * (int) std::lround ((double) W / barLen);
+        if (L > W) L = barLen * (W / barLen);
+        return L >= minLen() ? L : 0;
     }
 
     // a volta vem da base (a faixa sincronizada que não é presa); sem base, fica a das faixas presas que sobraram
