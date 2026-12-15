@@ -763,6 +763,61 @@ public:
             folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
         }
 
+        // tom (0.2.7): distorção harmônica (THD) com uma nota forte, dinâmica (forte x fraca) e o wah nas notas agudas
+        {
+            auto medir = [fs] (const std::vector<std::pair<const char*, float>>& set, double f, float amp, float& thd, float& rms)
+            {
+                auto ch = std::make_unique<GuitarChain>();
+                for (auto& [id, v] : set) ch->setParam (GuitarChain::paramIndex (id), v);
+                ch->prepare (fs, 1024);
+                const int len = (int) (fs * 0.6), a0 = len - (int) (fs * 0.3), m = len - a0;
+                std::vector<float> x ((size_t) len), l ((size_t) len), r ((size_t) len);
+                for (int i = 0; i < len; ++i) x[(size_t) i] = amp * (float) std::sin (2 * juce::MathConstants<double>::pi * f * i / fs);
+                for (int s0 = 0; s0 < len; s0 += 480) ch->process (x.data() + s0, l.data() + s0, r.data() + s0, juce::jmin (480, len - s0));
+                auto pot = [&] (double fr)
+                {
+                    double re = 0, im = 0;
+                    for (int i = a0; i < len; ++i) { const double ph = 2 * juce::MathConstants<double>::pi * fr * i / fs; re += l[(size_t) i] * std::cos (ph); im += l[(size_t) i] * std::sin (ph); }
+                    return (re * re + im * im) / ((double) m * m) * 2;
+                };
+                const double fund = pot (f);
+                double harm = 0;
+                for (int h = 2; h <= 10; ++h) harm += pot (f * h);
+                thd = (float) (100.0 * std::sqrt (harm / juce::jmax (1e-20, fund)));
+                double s2 = 0;
+                for (int i = a0; i < len; ++i) s2 += (double) l[(size_t) i] * l[(size_t) i];
+                rms = (float) std::sqrt (s2 / m);
+            };
+            using Set = std::vector<std::pair<const char*, float>>;
+            const Set base { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 } };
+            auto com = [&base] (Set extra) { Set s = base; for (auto& e : extra) s.push_back (e); return s; };
+            struct CasoTom { const char* nome; Set set; };
+            std::vector<CasoTom> casos = {
+                { "padrao-de-fabrica", {} }, { "amp-limpo", base }, { "reverb", com ({ { "rev.on", 1 } }) },
+                { "compressor", com ({ { "comp.on", 1 } }) }, { "compressor-max", com ({ { "comp.on", 1 }, { "comp.sust", 100 } }) },
+                { "distortion", com ({ { "dist.on", 1 } }) }, { "fuzz", com ({ { "fuzz.on", 1 } }) }, { "distorcao-solo", com ({ { "solo.on", 1 } }) } };
+            juce::String txt;
+            for (auto& c : casos)
+            {
+                float thd, forte, thd2, fraco;
+                medir (c.set, 196.0, 0.25f, thd, forte);
+                medir (c.set, 196.0, 0.03f, thd2, fraco);
+                txt << c.nome << ": THD forte=" << juce::String (thd, 1) << "% rms forte=" << juce::String (forte, 3)
+                    << " fraco=" << juce::String (fraco, 3) << " dinamica=" << juce::String (20 * std::log10 (forte / juce::jmax (1e-9f, fraco)), 1) << " dB (entrada 18.4)\n";
+            }
+            for (double f : { 110.0, 329.63, 659.25, 880.0 })
+            {
+                float t, semWah, comWah, parado, aberto;
+                medir (base, f, 0.06f, t, semWah);
+                medir (com ({ { "wah.on", 1 } }), f, 0.06f, t, comWah);
+                medir (com ({ { "wah.on", 1 }, { "wah.modo", 1 } }), f, 0.06f, t, parado);
+                medir (com ({ { "wah.on", 1 }, { "wah.modo", 1 }, { "wah.posicao", 100 } }), f, 0.06f, t, aberto);
+                auto db = [semWah] (float x) { return juce::String (20 * std::log10 (x / semWah), 1); };
+                txt << "wah " << juce::String (f, 0) << " Hz: automatico=" << db (comWah) << " dB, parado=" << db (parado) << " dB, todo aberto=" << db (aberto) << " dB (em relacao a sem wah)\n";
+            }
+            folder.getChildFile ("15-tom.txt").replaceWithText (txt);
+        }
+
         // afinador: notas com harmônicos (como uma corda), do baixo à guitarra, e uma fora do tom
         {
             static const char* nomes[] = { "C","C#","D","D#","E","F","F#","G","G#","A","A#","B" };

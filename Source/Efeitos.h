@@ -250,8 +250,9 @@ namespace efx
     // Automático: abre com a força da palhetada. Parado: fica na posição escolhida.
     struct WahWah
     {
-        Svf f;
+        Svf f, f2;
         double fs = 48000;
+        float ganho = 2.4f;
         float env = 0, att = 0.1f, rel = 0.001f, glide = 0.01f, pos = 0.4f;
         float base = 0.4f, sens = 0.6f, q = 4.0f;
         bool automatico = true;
@@ -263,11 +264,16 @@ namespace efx
             att = (float) (1.0 - std::exp (-1.0 / (0.003 * fs)));
             rel = (float) (1.0 - std::exp (-1.0 / (0.18 * fs)));
             glide = (float) (1.0 - std::exp (-1.0 / (0.010 * fs)));
-            f.reset(); env = 0; pos = base; cnt = 0;
+            f.reset(); f2.reset(); env = 0; pos = base; cnt = 0;
             ajusta();
         }
 
-        void ajusta() { f.setup (fs, 380.0 * std::pow (2300.0 / 380.0, (double) pos), q); }
+        void ajusta()
+        {
+            const double fc = 360.0 * std::pow (2600.0 / 360.0, (double) pos);
+            f.setup (fs, fc, q);
+            f2.setup (fs, fc * 1.3, 0.707);
+        }
 
         float process (float x) noexcept
         {
@@ -284,9 +290,10 @@ namespace efx
             pos += (alvo - pos) * glide;
             if ((++cnt & 15) == 0) ajusta();
 
-            float lp, bp;
+            float lp, bp, l2, b2;
             f.process (x, lp, bp);
-            return bp * 3.4f + lp * 0.17f;
+            f2.process (x, l2, b2);
+            return l2 + bp * ganho;
         }
     };
 }
@@ -334,7 +341,7 @@ public:
 
     GuitarChain()
     {
-        const float defaults[numParams] = { 1, 45, 30,   1, 65, 50, 70,   1, 62, 40, 25,   1, 55, 45, 30,
+        const float defaults[numParams] = { 1, 45, 30,   0, 65, 50, 70,   1, 62, 40, 25,   1, 55, 45, 30,
                                             1, 0, 62, 55, 48, 60, 40, 70,   0, 92,     // amp sempre limpo (canal 0)
                                             0, 0, 35, 60, 50,                         // wah wah (desligado)
                                             0, 55, 30, 50,                            // compressor
@@ -549,12 +556,13 @@ private:
         wah.base = v (wahPosicao) / 100.0f;
         wah.sens = v (wahSens) / 100.0f * 0.9f;
         wah.q = 2.0f + v (wahIntens) / 100.0f * 7.0f;
+        wah.ganho = 2.2f + v (wahIntens) / 100.0f * 2.4f;
 
         // compressor: sustentação = quanto segura; ataque lento deixa a palhetada passar
         {
             const float sust = v (compSust) / 100.0f;
             const float thr = -18.0f - sust * 30.0f, ratio = 3.0f + sust * 7.0f;
-            const float ref = -30.0f;   // nível típico da guitarra na placa do PC
+            const float ref = -20.0f;   // palhetada firme na placa do PC: sai no mesmo volume, e o que é fraco sobe
             const float repoe = ref > thr ? (ref - thr) * (1.0f - 1.0f / ratio) : 0.0f;
             comp.setup (thr, ratio, repoe + (v (compNivel) - 50.0f) * 0.24f);
             comp.setTimes (1.0f + v (compAtaque) / 100.0f * 39.0f, 160.0f);
@@ -581,8 +589,8 @@ private:
         bassMode = v (modoBaixo) > 0.5f;
         channel = juce::jlimit (0, 2, (int) std::round (v (ampCanal)));
         const float gain = v (ampGanho);
-        const float base[3] = { 10.0f, 14.0f, 22.0f }, range[3] = { 18.0f, 24.0f, 28.0f };
-        const float makeup[3] = { 2.8f, 1.0f, 0.4f };
+        const float base[3] = { -2.0f, 14.0f, 22.0f }, range[3] = { 18.0f, 24.0f, 28.0f };
+        const float makeup[3] = { 4.0f, 1.0f, 0.4f };
         preGain = efx::dbToGain (base[channel] + gain / 100.0f * range[channel] - (bassMode ? 4.0f : 0.0f));
         bias = channel == 0 ? 0.05f : 0.25f;
         preMakeup = makeup[channel];
