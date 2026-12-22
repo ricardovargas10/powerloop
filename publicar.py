@@ -5,9 +5,15 @@ Uso (na pasta do PowerLoop):
     python publicar.py --release  publica como Release (a parte que fecha o objetivo do número)
     python publicar.py --simular  só confere tudo, não publica nada
     python publicar.py --sim      não pergunta antes de publicar
+    python publicar.py --launcher publica o launcher (junta com --simular ou --sim)
 
-Nas notas vai escondido <!-- launcher: N --> (POWERLOOP_LAUNCHER_GERACAO do CMakeLists.txt):
-é assim que os launchers sabem que existe um launcher mais novo e se atualizam sozinhos.
+Launcher: versão própria (POWERLOOP_LAUNCHER_VERSAO), Release própria (tag launcher-v<versão>, texto em
+launcher/CHANGELOG.md) e sempre a "Latest" do GitHub. Assim o destaque da página e o link
+.../releases/latest/download/PowerLoop-Launcher.zip entregam o launcher mais novo, e ele se atualiza por ela.
+As versões do app nunca são "Latest" e só saem depois que o launcher do CMakeLists.txt estiver publicado.
+
+Nas notas vai escondido <!-- launcher: N --> (a versão do launcher em número: 1.2.3 = 10203).
+O app leva o .zip do launcher junto porque os launchers da 0.2.2 à 0.2.10-3 só se atualizam pela versão do app.
 
 Versão mínima (só quando uma mudança técnica exigir, ex.: servidor de contas):
     python publicar.py --release --minima 0.8.0 --a-partir 2027-03-01
@@ -38,7 +44,80 @@ def parar(msg):
     sys.exit(1)
 
 
+def achar_gh():
+    return shutil.which("gh") or next((c for c in (r"C:\Program Files\GitHub CLI\gh.exe",) if os.path.isfile(c)), None)
+
+
+def achar_repo():
+    cod, saida = rodar("git", "remote", "get-url", "origin")
+    r = re.search(r"github\.com[:/](.+?)(?:\.git)?$", saida)
+    if cod != 0 or not r:
+        parar("não achei o repositório do GitHub")
+    return r.group(1)
+
+
+def versao_do_launcher():
+    """(versão, número interno), como no CMakeLists.txt"""
+    cm = open(os.path.join(PASTA, "CMakeLists.txt"), encoding="utf-8").read()
+    g = re.search(r"set\(POWERLOOP_LAUNCHER_VERSAO (\d+)\.(\d+)\.(\d+)\)", cm)
+    if not g:
+        parar("não achei POWERLOOP_LAUNCHER_VERSAO no CMakeLists.txt")
+    a, b, c = (int(x) for x in g.groups())
+    if b > 99 or c > 99:
+        parar("a versão do launcher passa de 99 em um dos números")
+    return f"{a}.{b}.{c}", a * 10000 + b * 100 + c
+
+
+def publicar_launcher():
+    simular = "--simular" in sys.argv
+    versao, geracao = versao_do_launcher()
+    tag = "launcher-v" + versao
+    arquivo = os.path.join(PASTA, "dist", "PowerLoop-Launcher.zip")
+    doNumero = os.path.join(PASTA, "dist", f"PowerLoop-Launcher-v{versao}.zip")
+    if not os.path.isfile(arquivo) or not os.path.isfile(doNumero) or open(arquivo, "rb").read() != open(doNumero, "rb").read():
+        parar("falta o .zip do launcher desta versão (rode o empacotar.ps1)")
+    log = open(os.path.join(PASTA, "launcher", "CHANGELOG.md"), encoding="utf-8").read()
+    n = re.search(r"^## \[" + re.escape(versao) + r"\][^\n]*\n(.*?)(?=^## \[|\Z)", log, re.S | re.M)
+    notas = n.group(1).strip() if n else ""
+    if not notas:
+        parar(f"não achei o texto da {versao} no launcher/CHANGELOG.md")
+    repo = achar_repo()
+    print(f"Launcher: {versao}  (número interno {geracao})")
+    print(f"GitHub:   {repo}  ·  tag {tag}  ·  fica como Latest")
+    print(f"Arquivo:  {os.path.basename(arquivo)}  ({os.path.getsize(arquivo) / 1048576:.1f} MB)")
+    print("Texto:    " + notas.splitlines()[0] + f"  (+{len(notas.splitlines()) - 1} linhas)")
+    cod, saida = rodar("git", "ls-remote", "--tags", "origin", tag)
+    tem_tag = cod == 0 and tag in saida
+    if simular:
+        print("Conferido. Nada foi publicado (--simular)." + ("" if tem_tag else f" Falta subir a tag {tag}."))
+        return
+    if not tem_tag:
+        parar(f"a tag {tag} ainda não está no GitHub")
+    gh = achar_gh()
+    if not gh:
+        parar("o GitHub CLI não está instalado")
+    cod, _ = rodar(gh, "release", "view", tag, "--repo", repo)
+    if cod == 0:
+        parar(f"a Release {tag} já existe no GitHub (não mexi em nada)")
+    if "--sim" not in sys.argv and input(f"Publicar o launcher {versao} agora? (s/n) ").strip().lower() not in ("s", "sim"):
+        print("Nada foi publicado.")
+        return
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
+        f.write(notas + f"\n\n<!-- launcher: {geracao} -->\n")
+        arq_notas = f.name
+    try:
+        cod, saida = rodar(gh, "release", "create", tag, arquivo, "--repo", repo, "--verify-tag",
+                           "--title", f"PowerLoop Launcher {versao}", "--notes-file", arq_notas, "--latest")
+    finally:
+        os.remove(arq_notas)
+    if cod != 0:
+        parar("o GitHub recusou: " + (saida.splitlines()[-1] if saida else "erro sem mensagem"))
+    print("Publicado: " + saida.splitlines()[-1])
+
+
 def main():
+    if "--launcher" in sys.argv:
+        return publicar_launcher()
     simular = "--simular" in sys.argv
     sem_perguntar = "--sim" in sys.argv
     estavel = "--release" in sys.argv
@@ -70,15 +149,12 @@ def main():
     if teste:
         versao += "-" + teste
     tag = "v" + versao
-    g = re.search(r"set\(POWERLOOP_LAUNCHER_GERACAO (\d+)\)", cm)
-    if not g:
-        parar("não achei POWERLOOP_LAUNCHER_GERACAO no CMakeLists.txt")
-    geracao = int(g.group(1))
+    versao_lan, geracao = versao_do_launcher()
     if teste:
         estavel = False   # versão com "-beta" etc. nunca é Release
 
     zips = [os.path.join(PASTA, "dist", f"PowerLoop-{tag}.zip"),
-            os.path.join(PASTA, "dist", f"PowerLoop-Launcher-{tag}.zip")]
+            os.path.join(PASTA, "dist", f"PowerLoop-Launcher-v{versao_lan}.zip")]
     for z in zips:
         if not os.path.isfile(z):
             parar(f"falta {z} (rode o empacotar.ps1)")
@@ -111,11 +187,7 @@ def main():
         if not notas:
             parar(f"não achei o texto das partes da {grande} no CHANGELOG.md")
 
-    cod, saida = rodar("git", "remote", "get-url", "origin")
-    r = re.search(r"github\.com[:/](.+?)(?:\.git)?$", saida)
-    if cod != 0 or not r:
-        parar("não achei o repositório do GitHub")
-    repo = r.group(1)
+    repo = achar_repo()
 
     cod, saida = rodar("git", "ls-remote", "--tags", "origin", tag)
     if cod != 0 or tag not in saida:
@@ -123,7 +195,7 @@ def main():
 
     print(f"Versão:  {versao}")
     print("Canal:   " + ("RELEASE (fecha o número; todo mundo recebe)" if estavel else "Pre-release (só quem escolheu Pre-release no launcher)"))
-    print(f"Launcher: geração {geracao}")
+    print(f"Launcher: {versao_lan}")
     if minima:
         print(f"Mínima:  {minima}" + (f" a partir de {a_partir}" if a_partir else " (vale na hora!)"))
     print(f"GitHub:  {repo}  ·  tag {tag}")
@@ -132,7 +204,7 @@ def main():
     print(f"Título:  {titulo}" + (f"  (junta as partes {', '.join(v for v, _ in partes)})" if estavel else ""))
     print("Texto:   " + notas.splitlines()[0] + f"  (+{len(notas.splitlines()) - 1} linhas)")
 
-    gh = shutil.which("gh") or next((c for c in (r"C:\Program Files\GitHub CLI\gh.exe",) if os.path.isfile(c)), None)
+    gh = achar_gh()
     if not gh:
         if simular:
             print("Conferido. (falta instalar o GitHub CLI para publicar de verdade)")
@@ -146,6 +218,9 @@ def main():
     cod, _ = rodar(gh, "release", "view", tag, "--repo", repo)
     if cod == 0:
         parar(f"a Release {tag} já existe no GitHub (não mexi em nada)")
+    cod, _ = rodar(gh, "release", "view", "launcher-v" + versao_lan, "--repo", repo)
+    if cod != 0:
+        parar(f"o launcher {versao_lan} ainda não foi publicado (antes: python publicar.py --launcher)")
 
     if simular:
         print("Conferido. Nada foi publicado (--simular).")
@@ -163,7 +238,7 @@ def main():
     try:
         cmd = [gh, "release", "create", tag, *zips, "--repo", repo, "--verify-tag",
                "--title", titulo, "--notes-file", arq_notas]
-        cmd += ["--latest"] if estavel else ["--prerelease", "--latest=false"]
+        cmd += ["--latest=false"] if estavel else ["--prerelease", "--latest=false"]   # a Latest é sempre o launcher
         cod, saida = rodar(*cmd)
     finally:
         os.remove(arq_notas)

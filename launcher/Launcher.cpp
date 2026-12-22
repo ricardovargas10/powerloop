@@ -1,7 +1,8 @@
 // PowerLoop Launcher: confere as versões publicadas no GitHub, instala/atualiza e abre o PowerLoop.
 //
 // Regras (desde a 0.2.2):
-// - o launcher se atualiza sozinho quando sai uma "geração" nova dele (o publicar.py marca a geração nas notas da Release);
+// - o launcher tem versão própria (POWERLOOP_LAUNCHER_VERSAO) e Release própria no GitHub (tag launcher-vX.Y.Z);
+//   ele se atualiza sozinho por ela, seja qual for o canal do app. "Geração" é a versão em número (1.2.3 = 10203);
 // - na primeira abertura num PC, ele instala a versão mais nova, sem opção de pular;
 // - duas escolhas: Estável (só as versões que fecham um número) e Acompanhar tudo (cada parte);
 // - no PC fica só a versão em uso: as outras são apagadas;
@@ -22,6 +23,8 @@ namespace
     const juce::String repo = POWERLOOP_REPO;
     const juce::String cabecalhos = "User-Agent: PowerLoop-Launcher\r\nAccept: application/vnd.github+json";
     constexpr int geracao = POWERLOOP_LAUNCHER_GERACAO;
+    const juce::String versaoLauncher = POWERLOOP_LAUNCHER_VERSAO;
+    const juce::String prefixoTag = "launcher-v";
 
     juce::String T (const char* utf8) { return juce::String::fromUTF8 (utf8); }
 
@@ -77,6 +80,13 @@ namespace
     juce::File launcherInstalado() { return pastaBase().getChildFile ("Launcher").getChildFile ("PowerLoop Launcher.exe"); }
     juce::File arquivoGeracao()    { return launcherInstalado().getSiblingFile ("geracao.txt"); }
 
+    // o que está instalado: geracao.txt (launchers desde a 0.2.2) e versao.txt (até a 0.2.1, não se copiam por cima de um maior)
+    void marcarInstalado()
+    {
+        arquivoGeracao().replaceWithText (juce::String (geracao));
+        launcherInstalado().getSiblingFile ("versao.txt").replaceWithText (versaoLauncher);
+    }
+
     bool modoDev()
     {
         return juce::File::getSpecialLocation (juce::File::currentExecutableFile).isAChildOf (juce::File (POWERLOOP_FONTE));
@@ -89,7 +99,7 @@ namespace
         auto log = pastaBase().getChildFile ("launcher.log");
         if (log.getSize() > 256 * 1024)
             log.replaceWithText (log.loadFileAsString().getLastCharacters (64 * 1024));
-        log.appendText (juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H:%M:%S") + "  [g" + juce::String (geracao) + "] " + texto + "\n");
+        log.appendText (juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H:%M:%S") + "  [" + versaoLauncher + "] " + texto + "\n");
     }
 
     // repete os argumentos de teste quando o launcher se reabre
@@ -128,14 +138,14 @@ namespace
             {
                 if (eu.copyFileTo (destino))
                 {
-                    arquivoGeracao().replaceWithText (juce::String (geracao));
-                    destino.getSiblingFile ("versao.txt").replaceWithText (POWERLOOP_VERSAO);   // launchers antigos não se copiam por cima
-                    anotar ("launcher instalado em " + destino.getFullPathName());
+                    marcarInstalado();
+                    anotar ("launcher " + versaoLauncher + " instalado em " + destino.getFullPathName());
                 }
             }
         }
-        else if (arquivoGeracao().loadFileAsString().getIntValue() != geracao)
-            arquivoGeracao().replaceWithText (juce::String (geracao));
+        else if (arquivoGeracao().loadFileAsString().getIntValue() != geracao
+                 || destino.getSiblingFile ("versao.txt").loadFileAsString().trim() != versaoLauncher)
+            marcarInstalado();
 
         if (! destino.existsAsFile() || modoTeste())
             return;
@@ -284,7 +294,7 @@ private:
         atuais->setProperty ("estavel", versaoAtual ("estavel"));
         atuais->setProperty ("teste", versaoAtual ("teste"));
         o->setProperty ("atuais", juce::var (atuais));
-        o->setProperty ("launcher", POWERLOOP_VERSAO);
+        o->setProperty ("launcher", versaoLauncher);
         o->setProperty ("geracao", geracao);
         o->setProperty ("dev", modoDev() && ! modoTeste());   // rodando da pasta do projeto: não se atualiza
         o->setProperty ("atualizado", args().atualizado);
@@ -433,6 +443,7 @@ private:
                 item->setProperty ("launcherUrl", urlLauncher);
                 item->setProperty ("launcherTamanho", tamanhoLauncher);
                 item->setProperty ("geracao", geracaoNasNotas (r["body"].toString()));
+                item->setProperty ("soLauncher", r["tag_name"].toString().startsWith (prefixoTag));   // Release do launcher
                 lista.add (juce::var (item));
             }
         }
@@ -496,7 +507,7 @@ private:
         baixando = tag;
         baixandoLauncher = true;
         geracaoBaixando = gen;
-        anotar (T ("baixando o launcher geração ") + juce::String (gen) + " (" + tag + ")");
+        anotar ("baixando o launcher " + tag.fromLastOccurrenceOf (prefixoTag, false, false));
         if (! comecarDownload (url, "PowerLoop-Launcher-g" + juce::String (gen) + ".zip"))
         {
             baixando = {};
@@ -550,9 +561,10 @@ private:
         }
         temp.deleteRecursively();
         arquivoGeracao().replaceWithText (juce::String (gen));
-        destino.getSiblingFile ("versao.txt").replaceWithText (tag.trimCharactersAtStart ("vV"));
+        const auto nova = tag.fromLastOccurrenceOf (prefixoTag, false, false);
+        destino.getSiblingFile ("versao.txt").replaceWithText (nova);
 
-        anotar (T ("launcher atualizado pra geração ") + juce::String (gen) + ": reabrindo");
+        anotar ("launcher atualizado da " + versaoLauncher + " pra " + nova + ": reabrindo");
         emitir ("launcherAtualizado", gen);
         if (! destino.startAsProcess ("--atualizado" + argumentosDeTeste()))
             return falhou (T ("não deu pra abrir o launcher novo"));
@@ -659,7 +671,7 @@ class LauncherApplication : public juce::JUCEApplication
 {
 public:
     const juce::String getApplicationName() override    { return JUCE_APPLICATION_NAME_STRING; }
-    const juce::String getApplicationVersion() override { return POWERLOOP_VERSAO; }
+    const juce::String getApplicationVersion() override { return versaoLauncher; }
 
     // só um launcher aberto; no teste, e logo depois de se atualizar (o velho ainda está fechando), pode ter dois
     bool moreThanOneInstanceAllowed() override

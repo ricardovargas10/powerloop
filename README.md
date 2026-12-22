@@ -7,10 +7,10 @@ A guitarra entra direto no PC (sem interface de áudio) e o som pode ser captura
 
 ## Como instalar
 
-1. Em **Releases**, baixe o `PowerLoop-Launcher-vX.Y.Z.zip` e abra o `PowerLoop Launcher.exe` uma vez.
+1. Baixe o [PowerLoop Launcher](https://github.com/ricardovargas10/powerloop/releases/latest/download/PowerLoop-Launcher.zip), extraia o `.zip` e abra o `PowerLoop Launcher.exe`.
 2. Ele se instala e cria o atalho **PowerLoop** na área de trabalho e no menu Iniciar. Daqui pra frente, abra sempre por esse atalho.
-3. O launcher mostra as notas das versões, pergunta se você quer atualizar e abre o PowerLoop (e fecha sozinho).
-4. Na lista de versões dá para escolher **Estável**, **Teste (beta)** ou uma versão específica. Cada versão fica guardada no PC (`%LOCALAPPDATA%\PowerLoop\versoes`), então dá para voltar para uma anterior.
+3. Escolha o canal no launcher: **Release** (versão estável) ou **Pre-release** (acesso antecipado às novidades). Os dois podem ficar instalados ao mesmo tempo.
+4. O launcher se atualiza sozinho. O PowerLoop só é atualizado quando você confirma.
 
 ## Versões
 

@@ -20,5 +20,7 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
 
 - Partes da versão: 0.2.1, 0.2.2…; a Release se chama pelo número do meio (0.2).
 - Correções e ajustes pequenos: 0.2.8-1, 0.2.8-2… (`POWERLOOP_TESTE` no CMakeLists.txt). Vêm depois da 0.2.8 e antes da 0.2.9.
+- O launcher tem versão própria (`POWERLOOP_LAUNCHER_VERSAO`, texto em `launcher/CHANGELOG.md`): sobe só quando ele muda.
+  Sai por `python publicar.py --launcher`, na tag `launcher-vX.Y.Z`, e é sempre a "Latest" do GitHub. As versões do app, nunca.
 - Nada no app instala, atualiza ou abre sozinho: tudo depende do clique do Ric. Exceção: a primeira instalação num PC
   sem versão nenhuma, e o launcher se atualizando.

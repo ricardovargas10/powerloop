@@ -4,9 +4,15 @@ cmake_minimum_required(VERSION 3.22)
 #   Correção: preencha POWERLOOP_TESTE com o número da correção (ex.: "1" vira 0.2.7-1, que vem depois da 0.2.7)
 project(PowerLoop VERSION 0.2.10 LANGUAGES C CXX)
 set(POWERLOOP_TESTE "3")
-# Geração do launcher: suba 1 só quando o launcher mudar. Quem tem um launcher de geração menor se atualiza sozinho.
-# (o publicar.py grava esse número nas notas da Release)
-set(POWERLOOP_LAUNCHER_GERACAO 7)
+# Launcher: versão própria, separada da do app. Suba só quando o launcher mudar (correção = último número, novidade = o do meio).
+# Sempre acima de 0.x: os launchers até a 0.2.1 usavam o número do app e não podem ficar por cima deste.
+set(POWERLOOP_LAUNCHER_VERSAO 1.0.0)
+# Número interno que os launchers comparam (1.2.3 = 10203). Sai da versão acima: não editar.
+string(REPLACE "." ";" LV "${POWERLOOP_LAUNCHER_VERSAO}")
+list(GET LV 0 LV_A)
+list(GET LV 1 LV_B)
+list(GET LV 2 LV_C)
+math(EXPR POWERLOOP_LAUNCHER_GERACAO "${LV_A} * 10000 + ${LV_B} * 100 + ${LV_C}")
 if(POWERLOOP_TESTE)
     set(POWERLOOP_VERSAO "${PROJECT_VERSION}-${POWERLOOP_TESTE}")
 else()
@@ -69,7 +75,7 @@ target_link_libraries(PowerLoop
 juce_add_gui_app(PowerLoopLauncher
     PRODUCT_NAME "PowerLoop Launcher"
     COMPANY_NAME "Ric"
-    VERSION ${PROJECT_VERSION}
+    VERSION ${POWERLOOP_LAUNCHER_VERSAO}
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icone.png"
     NEEDS_WEBVIEW2 TRUE)
 
@@ -89,7 +95,7 @@ target_compile_definitions(PowerLoopLauncher PRIVATE
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:PowerLoopLauncher,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:PowerLoopLauncher,JUCE_VERSION>"
     POWERLOOP_REPO="ricardovargas10/powerloop"
-    POWERLOOP_VERSAO="${POWERLOOP_VERSAO}"
+    POWERLOOP_LAUNCHER_VERSAO="${POWERLOOP_LAUNCHER_VERSAO}"
     POWERLOOP_LAUNCHER_GERACAO=${POWERLOOP_LAUNCHER_GERACAO}
     POWERLOOP_FONTE="${CMAKE_CURRENT_SOURCE_DIR}")
 
