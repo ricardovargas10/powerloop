@@ -93,6 +93,7 @@
   .eng-menu { position: absolute; left: 0; bottom: calc(100% + 4px); width: 220px; background: #15171a; border: 1px solid #3a3e46; border-radius: 6px; padding: 4px; box-shadow: 0 -18px 40px rgba(0,0,0,.6); z-index: 10; display: flex; flex-direction: column; }
   .eng-menu button { text-align: left; font-family: var(--fr); font-size: 13px; color: var(--text); background: none; border: 0; border-radius: 4px; padding: 9px 10px; cursor: pointer; }
   .eng-menu button:hover, .eng-menu button:focus-visible { background: #2c3038; outline: none; }
+  .eng-versao { font-size: 11px; color: var(--muted); padding: 6px 10px 7px; }
   .versao { font-size: 12px; color: var(--muted); margin-top: 10px; }
 
   /* abertura: só o indicador de carregamento enquanto procura atualizações (como no Hytale) */
@@ -161,6 +162,7 @@
         <div class="eng-menu" id="engMenu" role="menu" hidden>
           <button role="menuitem" id="mVerificar" data-t="menuVerificar"></button>
           <button role="menuitem" id="mPasta" data-t="menuPasta"></button>
+          <div class="eng-versao" id="versaoLauncher"></div>
         </div>
       </div>
     </div>
@@ -207,7 +209,8 @@
     },
     selo: { estavel: "release", teste: "pre-release" },
     botao: { aguarde: "Aguarde", abrir: "Abrir", abrindo: "Abrindo…", atualizar: "Atualizar", instalar: "Instalar", atualizando: "Atualizando…" },
-    versaoRodape: (v, instalada, launcher) => "Versão: " + (v ? v + (instalada ? "" : " (não instalada)") : "—") + (launcher ? " · Launcher " + launcher : ""),
+    versaoRodape: (v, instalada) => "Versão: " + (v ? v + (instalada ? "" : " (não instalada)") : "—"),
+    versaoLauncher: v => v ? "Launcher " + v : "",
     card: {
       nome: "PowerLoop", notas: "Notas da versão", versao: v => "Versão " + v, titulo: v => "Notas da versão " + v,
       semNotas: "Sem notas.", procurando: "Procurando versões…", nenhuma: "Nenhuma versão publicada",
@@ -452,7 +455,8 @@
     b.textContent = atualizandoLauncher ? B.atualizando : !buscou && !a ? B.aguarde : a && instalada(a.tag) ? B.abrir : estado.atual ? B.atualizar : B.instalar;
     $("linhaAbrir").hidden = ocupado;
     $("vselBtn").disabled = ocupado;
-    $("versao").textContent = TEXTOS.versaoRodape(estado.atual ? nome(estado.atual) : a ? nome(a.tag) : "", !!estado.atual, estado.launcher);
+    $("versao").textContent = TEXTOS.versaoRodape(estado.atual ? nome(estado.atual) : a ? nome(a.tag) : "", !!estado.atual);
+    $("versaoLauncher").textContent = TEXTOS.versaoLauncher(estado.launcher);
     document.body.classList.toggle("pre-release", escolha === "teste");
 
     // aviso
@@ -601,7 +605,7 @@
     if (q.get("offline")) erroBusca = { codigo: "sem-conexao" };
     const atuais = { estavel: q.get("release") || q.get("atual") || "", teste: q.get("pre") || "" };
     escolha = q.get("canal") === "teste" ? "teste" : "estavel";
-    estado = { instaladas: [atuais.estavel, atuais.teste].filter(Boolean), atuais, geracao: 10000, launcher: "1.0.0", dev: true };
+    estado = { instaladas: [atuais.estavel, atuais.teste].filter(Boolean), atuais, geracao: 10001, launcher: "1.0.1", dev: true };
     simular = (acao, valor) => {
       if (acao === "perfil") return;
       if (acao === "instalar") setTimeout(() => {
