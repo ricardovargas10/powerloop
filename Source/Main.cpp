@@ -2,6 +2,7 @@
 #include "BinaryData.h"
 #include "AudioEngine.h"
 #include "AtalhosGlobais.h"
+#include "TesteLoop.h"
 
 void barraEscura (void* nativeHandle);   // Janela.cpp
 
@@ -173,7 +174,6 @@ private:
         else if (action == "bateria.virada")    g.requestFill();
         else if (action == "bateria.tocar")     g.setDrums (! g.drumsRunning());
         else if (action == "loop.contagem")     g.setCountIn ((bool) value);
-        else if (action == "loop.sincronizar")  g.setSincronizar ((bool) value);
         else if (action == "loop.metronomo")    g.setMetronomo ((bool) value);
         else if (action == "loop.pararTudo")    g.stopAll();
         else if (action == "loop.tocarTudo")    g.playAll();
@@ -186,16 +186,16 @@ private:
         else if (action == "faixa.remover")     g.hideTrack (id, true);
         else if (action == "faixa.restaurar")   g.hideTrack (id, false);
         else if (action == "faixa.descartar")   g.discardTrack (id);
-        else if (action == "faixa.rec")         g.pressRec (id);
-        else if (action == "faixa.play")        g.pressPlay (id);
+        else if (action == "loop.posicao")      g.setPosicao ((double) value);
+        else if (action == "loop.corte")        { if (! g.setCorte ((double) value["ini"], (double) value["fim"])) aviso ("Corte indisponível durante a gravação"); }
+        else if (action == "loop.corteAuto")    { if (! g.autoCorte()) aviso ("Corte indisponível durante a gravação"); }
+        else if (action == "faixa.rec")
+            // "quando" é a hora em que o botão foi apertado: o fim do loop fica nesse ponto, e não no da chegada do comando
+            g.pressRec (id, value["quando"].isVoid() ? 0.0 : juce::jlimit (0.0, 100.0, (double) juce::Time::currentTimeMillis() - (double) value["quando"]));
         else if (action == "faixa.mudo")        g.setMuted (id, (bool) value["v"]);
         else if (action == "faixa.vol")         g.setTrackVolume (id, (float) (double) value["v"]);
         else if (action == "faixa.apagar")      g.clearTrack (id);
-        else if (action == "faixa.corte")       g.setTrim (id, (double) value["ini"], (double) value["fim"]);
-        else if (action == "faixa.corteAuto")   g.autoTrim (id);
         else if (action == "faixa.aparar")      g.setAparos (id, value["regioes"]);
-        else if (action == "faixa.prepararCorte") g.prepararCorte (id);
-        else if (action == "faixa.posicao")     g.setPosicao (id, (double) value["pos"]);
         else if (action == "faixa.instrumento") g.setInstrument (id, (int) value["v"]);
         else if (action == "faixa.detalhe")     g.pedirDetalhe (id, (double) value["de"], (double) value["ate"]);
         else if (action == "loop.lista")        sendLoopList();
@@ -556,121 +556,8 @@ public:
 
         folder.getChildFile ("13-pedais.txt").replaceWithText (logPedais);
 
-        // loop station: grava 2 s (Rec → Rec) e confere se volta igual, recomeçando sozinho
-        {
-            auto g = std::make_unique<Groove>();
-            g->prepare (fs, 960);
-            g->addTrack (1);
-            g->pressRec (1);
-
-            const int total = (int) (fs * 6), recLen = (int) (fs * 2);
-            juce::AudioBuffer<float> out (2, total);
-            out.clear();
-            for (int i = 0; i < recLen + 960 && i < n; ++i)
-                out.setSample (0, i, dry[(size_t) i]), out.setSample (1, i, dry[(size_t) i]);
-
-            for (int s = 0; s < total; s += block)
-            {
-                if (s == recLen) g->pressRec (1);    // termina a gravação: vira loop de 2 s
-                g->service();
-                g->process (out.getWritePointer (0, s), out.getWritePointer (1, s), nullptr, nullptr, juce::jmin (block, total - s));
-            }
-
-            auto file = folder.getChildFile ("8-loop-livre.wav");
-            file.deleteFile();
-            juce::WavAudioFormat wav;
-            if (auto stream = std::unique_ptr<juce::OutputStream> (file.createOutputStream()))
-                if (auto w = std::unique_ptr<juce::AudioFormatWriter> (wav.createWriterFor (stream.get(), fs, 2, 32, {}, 0)))
-                {
-                    stream.release();
-                    w->writeFromAudioSampleBuffer (out, 0, total);
-                }
-
-            // salva e abre de novo
-            auto proj = folder.getChildFile ("loop-teste");
-            juce::Array<juce::var> fx;
-            auto* f1 = new juce::DynamicObject(); f1->setProperty ("id", 1); f1->setProperty ("nome", "Base"); f1->setProperty ("vol", 80); f1->setProperty ("mudo", false);
-            fx.add (juce::var (f1));
-            const bool saved = g->saveProject (proj, fx, {});
-            auto g2 = std::make_unique<Groove>();
-            g2->prepare (fs, 960);
-            auto res = g2->loadProject (proj, 10);
-            folder.getChildFile ("8-loop-salvo.txt").replaceWithText (juce::String (saved ? "salvou " : "nao salvou ") + juce::JSON::toString (res, true));
-        }
-
-        // corte do silêncio: 1 s de chiado, 1 s de som, 1 s de chiado → a faixa tem que ficar com ~1 s
-        {
-            auto g = std::make_unique<Groove>();
-            g->prepare (fs, 960);
-            g->addTrack (1);
-            g->pressRec (1);
-            const int total = (int) (fs * 3);
-            juce::AudioBuffer<float> io (2, block);
-            juce::String log;
-            for (int s = 0; s < total + (int) fs; s += block)
-            {
-                if (s == total) g->pressRec (1);
-                for (int i = 0; i < block; ++i)
-                {
-                    const int k = s + i;
-                    float x = (rnd.nextFloat() * 2 - 1) * 0.0004f;
-                    if (k >= (int) fs && k < 2 * (int) fs) x += dry[(size_t) (k - (int) fs)] * 2.0f;
-                    io.setSample (0, i, x); io.setSample (1, i, x);
-                }
-                g->service();
-                g->process (io.getWritePointer (0), io.getWritePointer (1), nullptr, nullptr, block);
-            }
-            auto dur = [&g] { return (double) g->describe()["faixas"][0]["dur"]; };
-            auto ondas = g->takePeaks();
-            log << "auto: dur=" << dur() << " ini=" << (double) ondas[0]["ini"] << " fim=" << (double) ondas[0]["fim"] << " total=" << (double) ondas[0]["total"] << "\n";
-            g->setTrim (1, 0.0, 1.0);   log << "inteiro: dur=" << dur() << "\n";
-            // trecho tirado do meio (0.2.8)
-            auto regioes = [] (std::initializer_list<std::pair<double, double>> l)
-            { juce::Array<juce::var> r; for (auto& [a, b] : l) r.add (juce::Array<juce::var> { a, b }); return juce::var (r); };
-            g->setAparos (1, regioes ({ { 0.4, 0.6 } }));   log << "aparar 0.4-0.6: dur=" << dur() << " (esperado " << 3.02 * 0.8 << ")\n";
-            g->setAparos (1, regioes ({ { 0.7, 0.8 }, { 0.2, 0.3 }, { 0.4, 0.6 } }));   log << "aparar 3 regioes: dur=" << dur() << " (esperado " << 3.02 * 0.6 << ")\n";
-            g->setAparos (1, regioes ({ { 0.2, 0.45 }, { 0.4, 0.6 } }));   log << "regioes que se encostam viram uma: dur=" << dur() << " (esperado " << 3.02 * 0.6 << ")\n";
-            {
-                juce::AudioBuffer<float> io2 (2, block);
-                float pico = 0;
-                for (int s = 0; s < (int) (3 * fs); s += block)
-                {
-                    io2.clear(); g->service();
-                    g->process (io2.getWritePointer (0), io2.getWritePointer (1), nullptr, nullptr, block);
-                    pico = juce::jmax (pico, io2.getMagnitude (0, block));
-                }
-                log << "tocou com as regioes aparadas: pico=" << pico << (std::isfinite (pico) ? "" : " NAN!") << "\n";
-            }
-            g->setTrim (1, 0.0, 0.5);   log << "fim do corte dentro da regiao: dur=" << dur() << " (esperado " << 3.02 * 0.2 << ")\n";
-            g->setTrim (1, 0.0, 1.0);
-            g->setAparos (1, regioes ({}));   log << "restaurar tudo: dur=" << dur() << "\n";
-            g->setAparos (1, regioes ({ { 0.01, 0.99 } }));   log << "regiao grande demais (nao aplica): dur=" << dur() << "\n";
-            g->setTrim (1, 0.5, 0.52);  log << "minimo: dur=" << dur() << "\n";
-            g->autoTrim (1);            log << "volta auto: dur=" << dur() << "\n";
-            // marcador de tempo (0.2.9-1): tocando pula para lá; parada, o próximo Play começa dali
-            {
-                g->setTrim (1, 0.0, 1.0);
-                juce::AudioBuffer<float> io3 (2, block);
-                auto rodar = [&] (int blocos) { float maior = 0, ant = 0;
-                    for (int b = 0; b < blocos; ++b) { io3.clear(); g->service(); g->process (io3.getWritePointer (0), io3.getWritePointer (1), nullptr, nullptr, block);
-                        for (int i = 0; i < block; ++i) { const float v = io3.getSample (0, i); maior = juce::jmax (maior, std::abs (v - ant)); ant = v; } }
-                    return maior; };
-                auto pos = [&g] { return (double) g->describe()["faixas"][0]["pos"]; };
-                auto estado = [&g] { return g->describe()["faixas"][0]["estado"].toString(); };
-                rodar (10);
-                log << "marcador: estado=" << estado() << " pos antes=" << pos();
-                g->setPosicao (1, 0.5); rodar (2);
-                log << " | tocando, pulou para 0.5: pos=" << pos() << " (esperado ~" << 0.5 + 2.0 * block / fs / 3.02 << ")";
-                g->pressPlay (1); rodar (20);
-                g->setPosicao (1, 0.25);
-                log << " | parada em 0.25: pos=" << pos() << " estado=" << estado();
-                g->pressPlay (1); rodar (1);
-                log << " | Play saiu de: pos=" << pos() << " (esperado ~" << 0.25 + (double) block / fs / 3.02 << ")";
-                g->pressPlay (1); rodar (20); g->pressPlay (1); rodar (1);
-                log << " | Play sem mover o marcador: pos=" << pos() << " (comeco)\n";
-            }
-            folder.getChildFile ("9-corte.txt").replaceWithText (log);
-        }
+        // loop: gravação, camadas, marcador, corte, salvar e abrir
+        folder.getChildFile ("17-loop.txt").replaceWithText (TesteLoop::rodar (folder));
 
         auto salvarWav = [&folder, fs] (const juce::String& nome, const juce::AudioBuffer<float>& buf)
         {
@@ -784,7 +671,7 @@ public:
         // faixa de voz: grava o microfone, não a guitarra
         {
             auto g = std::make_unique<Groove>();
-            g->prepare (fs, 960);
+            g->prepare (fs, 960, 480);
             g->addTrack (1);
             g->setInstrument (1, 3);
             g->pressRec (1);
@@ -822,127 +709,6 @@ public:
             g->pressRec (1);
             txt << " | violao + gravar voz -> atual=" << g->instrumentoAtual() << "\n";
             folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
-        }
-
-        // sincronia (0.2.10): base de 200 blocos; faixa 2 entra 0,8 s depois do Rec e toca 1 volta; tem que repetir no mesmo ponto
-        {
-            auto g = std::make_unique<Groove>();
-            g->prepare (fs, 960);
-            for (int id = 1; id <= 3; ++id) g->addTrack (id);
-            juce::AudioBuffer<float> io (2, block);
-            juce::String log;
-            int64_t agora = 0;
-            const int W1 = 200 * block, lat = 960;
-            auto rodar = [&] (int amostras, std::function<float (int64_t)> entrada, std::vector<float>* saida)
-            {
-                for (int s = 0; s < amostras; s += block)
-                {
-                    for (int i = 0; i < block; ++i) { const float x = entrada ? entrada (agora + i) : 0.0f; io.setSample (0, i, x); io.setSample (1, i, x); }
-                    g->service();
-                    g->process (io.getWritePointer (0), io.getWritePointer (1), nullptr, nullptr, block);
-                    if (saida != nullptr) for (int i = 0; i < block; ++i) saida->push_back (io.getSample (0, i));
-                    agora += block;
-                }
-            };
-            auto seno = [&fs] (int64_t t, double hz) { return (float) (0.5 * std::sin (2.0 * juce::MathConstants<double>::pi * hz * (double) t / fs)); };
-            auto faixa = [&g] (int i, const char* p) { return g->describe()["faixas"][i][p]; };
-            // base: 220 Hz o tempo todo (o que chega tem o atraso "lat")
-            const int64_t P1 = agora;
-            g->pressRec (1);
-            rodar (W1, [&] (int64_t t) { return t >= P1 ? seno (t, 220) : 0.0f; }, nullptr);
-            g->pressRec (1);
-            const int64_t B = agora;   // relógio = 0 aqui
-            rodar (lat, [&] (int64_t t) { return seno (t, 220); }, nullptr);
-            const double L = (double) faixa (0, "dur");
-            log << "base: dur=" << L << " s (esperado " << W1 / fs << ") sinc=" << faixa (0, "sinc").toString() << "\n";
-            // faixa 2: Rec, 0,8 s de silêncio, 1 volta de 880 Hz, para 0,1 s depois
-            rodar (14 * block, nullptr, nullptr);
-            const int64_t P2 = agora, D0 = (int64_t) (0.8 * fs);
-            g->pressRec (2);
-            auto entrada2 = [&] (int64_t t) { const int64_t tp = t - lat; return tp >= P2 + D0 && tp < P2 + D0 + (int64_t) (0.6 * W1) ? seno (t, 880) : 0.0f; };   // 60% da volta: sobra silêncio pra medir
-            rodar ((int) (D0 + W1 + (int64_t) (0.1 * fs)), entrada2, nullptr);
-            g->pressRec (2);
-            rodar (2 * lat, entrada2, nullptr);
-            const int64_t fase = (P2 + D0 - B) % W1;
-            log << "faixa 2: dur=" << (double) faixa (1, "dur") << " s sinc=" << faixa (1, "sinc").toString() << " base agora sinc=" << faixa (0, "sinc").toString()
-                << " | entrada esperada na volta: " << fase / fs << " s\n";
-            // só a faixa 2 tocando (base muda): mede onde o som começa em cada volta
-            auto inicios = [&] (int64_t zero, int voltas)
-            {
-                std::vector<float> out;
-                const int64_t t0 = agora;
-                rodar (voltas * W1, nullptr, &out);
-                juce::String r;
-                int quieto = 99999;
-                for (size_t i = 0; i < out.size(); ++i)
-                {
-                    if (std::abs (out[i]) > 0.1f) { if (quieto > (int) (0.2 * fs)) r << juce::String ((double) (((t0 + (int64_t) i - zero) % W1 + W1) % W1) / fs, 3) << " "; quieto = 0; }
-                    else ++quieto;
-                }
-                return r;
-            };
-            g->setMuted (1, true);
-            log << "entradas da faixa 2 (s na volta): " << inicios (B, 3) << "\n";
-            g->setTrim (1, 0.1, 0.9);
-            log << "corte na base sem preparar (nao aplica): dur=" << (double) faixa (0, "dur") << "\n";
-            g->prepararCorte (1); g->setTrim (1, 0.1, 0.9);
-            log << "corte na base com faixa presa (silencia): dur=" << (double) faixa (0, "dur") << " sinc=" << faixa (0, "sinc").toString() << "\n";
-            g->autoTrim (1);
-            g->stopAll(); rodar (20 * block, nullptr, nullptr);
-            g->playAll(); const int64_t P3 = agora;
-            log << "parar tudo e tocar faixas: " << inicios (P3, 2) << "\n";
-            g->pressPlay (2); rodar (30 * block, nullptr, nullptr); g->pressPlay (2);
-            log << "play na faixa 2 no meio da volta: " << inicios (P3, 2) << "\n";
-            const int antes = ((int) ((double) faixa (0, "pos") * W1) - (int) ((double) faixa (1, "pos") * W1) + W1) % W1;
-            g->setPosicao (2, 0.5); rodar (4 * block, nullptr, nullptr);
-            const int depois = ((int) ((double) faixa (0, "pos") * W1) - (int) ((double) faixa (1, "pos") * W1) + W1) % W1;
-            log << "marcador movido: distancia base-faixa 2 antes=" << antes << " depois=" << depois << " | entradas: " << inicios (P3, 1) << "(muda o zero)\n";
-            // faixa 3: som de 2 voltas → 2 voltas
-            const int64_t P4 = agora;
-            g->pressRec (3);
-            auto entrada3 = [&] (int64_t t) { const int64_t tp = t - lat; return tp >= P4 + 4800 && tp < P4 + 4800 + 2 * W1 ? seno (t, 440) : 0.0f; };
-            rodar (2 * W1 + 9600, entrada3, nullptr);
-            g->pressRec (3);
-            log << "faixa 3 (2 voltas de som): dur=" << (double) faixa (2, "dur") << " s (esperado " << 2.0 * W1 / fs << ")\n";
-            g->setSincronizar (false);
-            g->addTrack (4); g->pressRec (4); rodar (50 * block, [&] (int64_t t) { return seno (t, 330); }, nullptr); g->pressRec (4);
-            log << "independentes: faixa 4 dur=" << (double) faixa (3, "dur") << " sinc=" << faixa (3, "sinc").toString() << "\n";
-            // base com pausa no fim: a volta vai até o Rec final (não corta o silêncio do fim)
-            {
-                auto g2 = std::make_unique<Groove>();
-                g2->prepare (fs, 960); g2->addTrack (1);
-                juce::AudioBuffer<float> io2 (2, block);
-                auto rodar2 = [&] (int blocos, int comSom) { for (int b = 0; b < blocos; ++b) {
-                    for (int i = 0; i < block; ++i) { const float x = b < comSom ? seno ((int64_t) (b * block + i), 220) : 0.0f; io2.setSample (0, i, x); io2.setSample (1, i, x); }
-                    g2->service(); g2->process (io2.getWritePointer (0), io2.getWritePointer (1), nullptr, nullptr, block); } };
-                g2->pressRec (1); rodar2 (100, 60); g2->pressRec (1); rodar2 (4, 0);
-                log << "base com 0,4 s de pausa no fim: dur=" << (double) g2->describe()["faixas"][0]["dur"] << " s (esperado 1)\n";
-            }
-            // metrônomo (120 bpm): clica a cada 0,5 s na saída e não entra na gravação
-            {
-                auto g3 = std::make_unique<Groove>();
-                g3->prepare (fs, 960); g3->addTrack (1);
-                g3->setBpm (120.0f); g3->setMetronomo (true);
-                juce::AudioBuffer<float> io3 (2, block);
-                std::vector<int> cliques;
-                int64_t t3 = 0; float anterior = 0;
-                auto rodar3 = [&] (int amostras) { for (int s2 = 0; s2 < amostras; s2 += block) {
-                    io3.clear(); g3->service(); g3->process (io3.getWritePointer (0), io3.getWritePointer (1), nullptr, nullptr, block);
-                    for (int i = 0; i < block; ++i) { const float v = std::abs (io3.getSample (0, i)); if (v > 0.05f && anterior <= 0.05f && (cliques.empty() || t3 + i - cliques.back() > 4800)) cliques.push_back ((int) (t3 + i)); anterior = v; }
-                    t3 += block; } };
-                g3->pressRec (1); rodar3 ((int) (1.7 * fs));
-                auto d = g3->describe();
-                const juce::String marca = "compasso " + d["compasso"].toString() + " tempo " + d["batida"].toString();
-                g3->pressRec (1); rodar3 (4 * block);
-                juce::String intervalos;
-                for (size_t k = 1; k < cliques.size() && k < 5; ++k) intervalos << (cliques[k] - cliques[k - 1]) / fs << " ";
-                float gravado = 0;
-                auto picos = g3->takePeaks();
-                if (picos.size() > 0) for (auto& v : *picos[0]["inteiro"].getArray()) gravado = juce::jmax (gravado, (float) (double) v);
-                log << "metronomo: " << (int) cliques.size() << " cliques, intervalos " << intervalos << "s (esperado 0.5) | aos 1,7 s: " << marca
-                    << " (esperado compasso 1 tempo 4) | som gravado na faixa: " << gravado << " (esperado 0)\n";
-            }
-            folder.getChildFile ("17-sincronia.txt").replaceWithText (log);
         }
 
         // atalhos globais (0.2.9): conversão das teclas e um atalho de verdade disparado pelo Windows

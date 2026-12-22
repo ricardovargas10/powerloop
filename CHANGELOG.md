@@ -13,6 +13,30 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2.11] - 2026-12-22
+
+### Novo
+- **Loop único**: a primeira gravação define o tamanho do loop. Todas as faixas têm o mesmo tamanho e tocam juntas.
+- **Camadas**: Rec em uma faixa gravada soma uma camada, no ponto do loop em que foi tocada. A gravação que passa do fim do loop segue do início, em outra camada.
+- **Início pelo som**: na primeira gravação, o loop começa na primeira nota.
+- **Marcador único**: um marcador para todas as faixas. Arrastar move todas ao mesmo tempo.
+
+### Alterado
+- Um botão por faixa: gravar, tocar e somar camada.
+- O loop termina no momento em que o Rec é pressionado, sem o atraso da placa de som.
+- O silêncio é mantido em todas as faixas.
+- Cortar ajusta o início e o fim do loop, em todas as faixas. Aparar silencia um trecho da faixa.
+- Desfazer remove uma camada por vez.
+- Contagem somente com o loop parado.
+- Atalhos de Play por faixa substituídos por Mudo (Shift+1 a 9).
+
+### Corrigido
+- Loops salvos sem a faixa base abriam com as faixas fora do ponto em que foram gravadas.
+
+### Removido
+- Play por faixa.
+- Faixas independentes.
+
 ## [0.2.10-3] - 2026-12-15
 
 ### Novo

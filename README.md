@@ -21,7 +21,7 @@ Correção sobe o último número (0.1.1), coisa nova sobe o do meio (0.2.0) e a
 
 - **Amp e pedais**: noise gate, distorção, delay, reverb e amp limpo com caixa 2x12 (ou modo baixo, uma oitava abaixo).
 - **Bateria**: só clique ou bateria completa, estilos, tap tempo e virada. Liga e desliga sozinha, sem depender do loop.
-- **Loop station**: faixas ilimitadas, Rec e Play separados, cada faixa do tamanho do que foi tocado, desfazer, salvar e abrir loops.
+- **Loop station**: faixas ilimitadas em um loop único, gravação em camadas, marcador para todas as faixas, desfazer, salvar e abrir loops.
 - **Pré-definições de som**: salve o som montado e troque com F1–F4. O som atual volta sozinho quando o programa abre.
 - **Atalhos do teclado** editáveis no Menu, e tela cheia (F11).
 

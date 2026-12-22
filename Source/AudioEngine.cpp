@@ -445,7 +445,7 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
         v->assign ((size_t) chain.maxBlockSize(), 0.0f);
     micEnv[0] = micEnv[1] = 0.0f;
     instVisto = -1;
-    groove.prepare (fs, device->getInputLatencyInSamples() + device->getOutputLatencyInSamples());
+    groove.prepare (fs, device->getInputLatencyInSamples() + device->getOutputLatencyInSamples(), device->getOutputLatencyInSamples());
 }
 
 void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,

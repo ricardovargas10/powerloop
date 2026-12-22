@@ -168,13 +168,12 @@
   .dr-led.on .led { background: radial-gradient(circle at 35% 35%, #fff, var(--accent) 55%); box-shadow: 0 0 10px var(--accent), 0 0 22px var(--accent); }
   .drums.parada .steps .cell.hit { opacity: .55; }
   #btnFill.on { background: var(--accent); color: #241a00; animation: blink .5s infinite; }
-  /* faixa: Rec e Play separados */
-  .t-actions .fs-pair { display: flex; gap: 12px; }
+  /* faixa: um botão (Rec) */
   .fs.fs-rec i { background: radial-gradient(circle at 38% 32%, #ffd0d0, #e05050 45%, #7a1d1d); }
   .track.rec .fs.fs-rec { box-shadow: none; filter: drop-shadow(0 0 8px #ff3b3b); }
-  .track.play .fs.fs-play { filter: drop-shadow(0 0 10px #3ddc84) drop-shadow(0 0 3px #3ddc84); }
-  .track.play .fs.fs-play i { background: radial-gradient(circle at 38% 32%, #eafff2, #3ddc84 45%, #0f6a38); }
-  .track.play .lb-play { color: #3ddc84; }
+  .track.play .fs.fs-rec { filter: drop-shadow(0 0 10px #3ddc84) drop-shadow(0 0 3px #3ddc84); }
+  .track.play .fs.fs-rec i { background: radial-gradient(circle at 38% 32%, #eafff2, #3ddc84 45%, #0f6a38); }
+  .track.play .lb-rec { color: #3ddc84; }
   /* alto-falantes mexendo com o som */
   .speaker { --k: 0; transform: scale(calc(1 + var(--k) * 0.045)); transition: transform 45ms linear; }
   .speaker .cap { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
@@ -239,9 +238,6 @@
   .screw.bl { bottom: 8px; left: 8px; } .screw.br { bottom: 8px; right: 8px; }
 
   .p-top { display: flex; justify-content: space-between; font-size: 9px; color: rgba(255,255,255,.55); text-transform: uppercase; margin-bottom: 8px; }
-  .p-top .p-sinc { font: inherit; font-size: 9px; text-transform: uppercase; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-  .p-top .p-sinc:hover { color: #fff; }
-  .p-top .p-sinc.on { color: #c7a2ff; }
   .p-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 14px; }
   .p-title { font-family: var(--fb); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; color: var(--accent); }
   .p-sub { font-size: 10px; color: rgba(255,255,255,.6); text-transform: uppercase; margin-top: 5px; }
@@ -321,7 +317,7 @@
   .lp-master { display: flex; gap: 12px; align-items: center; }
   .tracks { display: flex; flex-direction: column; gap: 12px; }
   .track {
-    display: grid; grid-template-columns: 210px minmax(0,1fr) 80px 250px; gap: 18px; align-items: center;
+    display: grid; grid-template-columns: 210px minmax(0,1fr) 80px 190px; gap: 18px; align-items: center;
     background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 10px 16px;
   }
   .t-name { display: flex; align-items: center; gap: 12px; }
@@ -341,10 +337,18 @@
   .wave { position: relative; height: 62px; background: #08060d; border: 1px solid rgba(255,255,255,.08); border-radius: 7px; overflow: hidden; }
   .wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .wave .empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: var(--muted); }
-  .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; left: 0; }
+  .playhead { display: none; position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; left: 0; }
   .playhead::before { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
-  .wave.com-marcador { cursor: pointer; }
-  .track.cortando .playhead { cursor: ew-resize; z-index: 1; touch-action: none; }
+  /* marcador de tempo: um só, atravessa todas as faixas (cada faixa desenha o seu pedaço da linha) */
+  .marca { display: none; position: absolute; top: -7px; bottom: -7px; width: 2px; background: #fff; box-shadow: 0 0 8px #fff; z-index: 2; cursor: ew-resize; touch-action: none;
+    left: calc(var(--onda-x, 0px) + var(--onda-l, 0px) * var(--pos, 0)); }
+  .marca::before { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
+  .track:first-child .marca { top: 0; } .track:last-child .marca { bottom: 0; }
+  .tracks.com-loop .marca { display: block; }
+  .tracks.com-loop .wave { cursor: pointer; }
+  .tracks.gravando .marca, .tracks.gravando .wave { cursor: default; }
+  .tracks .track.cortando .marca { display: none; }
+  .track.cortando .playhead { display: block; cursor: ew-resize; z-index: 1; touch-action: none; }
   /* corte da faixa */
   .w-tools { position: absolute; top: 5px; right: 6px; display: none; gap: 6px; z-index: 3; }
   .track[data-estado="tocando"] .w-tools, .track[data-estado="parada"] .w-tools { display: flex; }
@@ -372,7 +376,7 @@
   .t-actions .fs { width: 44px; height: 44px; }
   .t-actions .fs i { width: 27px; height: 27px; }
   .t-btns { display: flex; flex-direction: column; gap: 6px; }
-  .t-btns .btn { padding: 6px 10px; font-size: 10px; }
+  .t-btns .btn { padding: 6px 10px; font-size: 10px; justify-content: center; text-align: center; }
   .add-track {
     display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
     border: 1px dashed rgba(199,162,255,.45); border-radius: 10px; padding: 14px; color: var(--accent);
@@ -579,12 +583,12 @@
   </div>
 
   <!-- 1. loop station -->
-  <div class="section-title">Loop station <small id="loopAjuda"></small></div>
+  <div class="section-title">Loop station <small>A primeira gravação define o tamanho do loop. Rec grava, encerra e soma camadas.</small></div>
   <section class="board">
 
     <div class="pedal looper on">
       <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
-      <div class="p-top"><span>Faixas ilimitadas</span><button class="p-sinc" id="btnSinc" title="Alterna entre faixas sincronizadas e independentes"></button></div>
+      <div class="p-top"><span>Faixas ilimitadas</span></div>
       <div class="p-head">
         <div><div class="p-title">Loop Station</div><div class="p-sub">Gravação em camadas</div></div>
         <div class="lp-master">
@@ -593,7 +597,7 @@
             <div><small>Tempo</small><b id="clock">0:00</b></div>
             <div><small>Compasso<span class="lcd-tempos" id="lcdTempos"><i></i><i></i><i></i><i></i></span></small><b id="lcdCompasso">—</b></div>
           </div>
-          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de gravar. Faixas sincronizadas à base gravam sem contagem.">Contagem 1·2·3·4</button>
+          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de gravar, com o loop parado.">Contagem 1·2·3·4</button>
           <button class="btn" id="btnMetro" title="Clique em cada tempo, no andamento da bateria. Só no fone: não entra na gravação.">Metrônomo</button>
           <button class="btn" id="btnUndo" title="Desfaz a última gravação ou exclusão.">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
           <button class="btn" id="btnStopAll"><span id="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
@@ -1204,7 +1208,7 @@
 
   // ----- atalhos do teclado (definição) -----
   const ACOES = [{ grupo: "Loop station" }];
-  for (let n = 1; n <= 9; n++) ACOES.push({ id: "rec" + n, nome: "Rec · faixa " + n }, { id: "play" + n, nome: "Play · faixa " + n });
+  for (let n = 1; n <= 9; n++) ACOES.push({ id: "rec" + n, nome: "Rec · faixa " + n }, { id: "mudo" + n, nome: "Mudo · faixa " + n });
   ACOES.push({ id: "desfazer", nome: "Desfazer" }, { id: "pararTudo", nome: "Tocar / parar faixas" },
     { grupo: "Bateria" }, { id: "bateria", nome: "Play / stop" }, { id: "virada", nome: "Virada" }, { id: "tap", nome: "Tap tempo" },
     { grupo: "Pré-definições" });
@@ -1212,14 +1216,19 @@
   ACOES.push({ grupo: "Voz" }, { id: "mudoVoz", nome: "Mudo" });
   ACOES.push({ grupo: "Geral" }, { id: "afinador", nome: "Afinador" }, { id: "telaCheia", nome: "Tela cheia" });
   const PADRAO = { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT" };
-  for (let n = 1; n <= 9; n++) { PADRAO["rec" + n] = "Digit" + n; PADRAO["play" + n] = "Shift+Digit" + n; }
+  for (let n = 1; n <= 9; n++) { PADRAO["rec" + n] = "Digit" + n; PADRAO["mudo" + n] = "Shift+Digit" + n; }
   for (let n = 1; n <= 4; n++) PADRAO["som" + n] = "F" + n;
   PADRAO.telaCheia = "F11";
   PADRAO.mudoVoz = "KeyM";
   // globais: funcionam com o PowerLoop em segundo plano e no Stream Deck (ação Atalho); precisam de Ctrl ou Alt
   const PADRAO_GLOBAL = { desfazer: "Ctrl+Alt+KeyZ", pararTudo: "Ctrl+Alt+Space", bateria: "Ctrl+Alt+KeyB", mudoVoz: "Ctrl+Alt+KeyM" };
-  for (let n = 1; n <= 4; n++) { PADRAO_GLOBAL["rec" + n] = "Ctrl+Alt+Digit" + n; PADRAO_GLOBAL["play" + n] = "Ctrl+Alt+Shift+Digit" + n; PADRAO_GLOBAL["som" + n] = "Ctrl+Alt+F" + n; }
+  for (let n = 1; n <= 4; n++) { PADRAO_GLOBAL["rec" + n] = "Ctrl+Alt+Digit" + n; PADRAO_GLOBAL["mudo" + n] = "Ctrl+Alt+Shift+Digit" + n; PADRAO_GLOBAL["som" + n] = "Ctrl+Alt+F" + n; }
   let atalhos = { ...PADRAO }, globais = { ...PADRAO_GLOBAL }, falhasGlobais = new Set();
+  // atalhos salvos até a 0.2.10: o Play de cada faixa agora é o Mudo dela
+  function migraAtalhos(m) {
+    for (let n = 1; n <= 9; n++) if (("play" + n) in m) { if (!(("mudo" + n) in m)) m["mudo" + n] = m["play" + n]; delete m["play" + n]; }
+    return m;
+  }
   const comboDe = e => (e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + e.code;
   const enviarGlobais = () => cmd("atalhos.globais", Object.entries(globais).filter(([, c]) => c).map(([acao, combo]) => ({ acao, combo })));
   function keyText(combo) {
@@ -1250,6 +1259,12 @@
   const fmt = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   const keySpan = acao => `<span class="key" data-atalho="${acao}">${keyLabel(acao)}</span>`;
   const emptyText = n => n <= 9 && keyLabel("rec" + n) ? `Pressione Rec (${esc(keyLabel("rec" + n))}) para gravar` : "Pressione Rec para gravar";
+  // Rec: manda junto a hora em que o botão foi apertado, para o loop fechar nesse ponto
+  function gravar(t, e) {
+    const id = +t.dataset.id;
+    lastTouched = id;
+    cmd("faixa.rec", { id, quando: Math.round(Date.now() - (e ? performance.now() - e.timeStamp : 0)) });
+  }
   function addTrack(n, opts = {}) {
     const t = document.createElement("div"), id = opts.id || nextTrackId++;
     if (opts.id && opts.id >= nextTrackId) nextTrackId = opts.id + 1;
@@ -1273,16 +1288,13 @@
       <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
       <div class="t-actions">
         <div class="t-btns"><button class="btn b-mute">Mudo</button><button class="btn b-clear" title="Apaga a gravação da faixa. Use Desfazer para recuperar.">Apagar</button></div>
-        <div class="fs-pair">
-          <div class="fs-box"><div class="fs fs-rec" title="Rec: inicia e encerra a gravação"><i></i></div><div class="fs-label lb-rec"></div></div>
-          <div class="fs-box"><div class="fs fs-play" title="Play: reproduz desde o início e para"><i></i></div><div class="fs-label lb-play"></div></div>
-        </div>
-      </div>`;
+        <div class="fs-box"><div class="fs fs-rec" title="Rec: grava, encerra e soma camadas"><i></i></div><div class="fs-label lb-rec"></div></div>
+      </div>
+      <div class="marca"></div>`;
     tracksEl.appendChild(t);
     if (JB && !opts.id) cmd("faixa.nova", { id });
     t.querySelector(".t-remove").addEventListener("click", () => removeTrack(t));
-    t.querySelector(".fs-rec").addEventListener("click", () => { lastTouched = id; cmd("faixa.rec", { id }); });
-    t.querySelector(".fs-play").addEventListener("click", () => { lastTouched = id; cmd("faixa.play", { id }); });
+    t.querySelector(".fs-rec").addEventListener("pointerdown", e => { if (e.button === 0) gravar(t, e); });   // no toque, e não ao soltar: é o tempo do loop
     const mute = t.querySelector(".b-mute");
     const setMute = (on, send) => { mute.classList.toggle("on", on); t.classList.toggle("muted", on); if (send) cmd("faixa.mudo", { id, v: on }); };
     mute.addEventListener("click", () => setMute(!mute.classList.contains("on"), true));
@@ -1302,8 +1314,49 @@
         if (o.value < 3) { instAtual = o.value; mostrarInstrumento(instAtual); }
       }
     });
-    renumber();
+    renumber(); medirOnda();
     return t;
+  }
+
+  // ----- marcador de tempo: um só para todas as faixas -----
+  let posLoop = 0, temLoop = false, gravandoAlgo = false, marcadorPreso = false;
+  function mostrarMarcador() {
+    tracksEl.classList.toggle("com-loop", temLoop);
+    tracksEl.classList.toggle("gravando", gravandoAlgo);
+    tracksEl.style.setProperty("--pos", posLoop);
+    // faixa aberta no corte: a onda tem zoom, então o marcador dela é o da própria onda
+    tracksEl.querySelectorAll(".track.cortando").forEach(t => {
+      const ph = t.querySelector(".playhead"), v = t._vista; if (!ph) return;
+      t._marcador = temLoop ? posGravacao(t, posLoop) : null;
+      const x = temLoop ? (t._marcador - v.a) / (v.b - v.a) : -1;
+      ph.style.display = x >= 0 && x <= 1 ? "" : "none"; ph.style.left = (x * 100) + "%";
+    });
+  }
+  // onde a onda começa e a largura dela dentro da faixa (igual em todas)
+  function medirOnda() {
+    const w = tracksEl.querySelector(".track:not(.cortando) .wave"); if (!w) return;
+    tracksEl.style.setProperty("--onda-x", (w.offsetLeft + w.clientLeft) + "px"); tracksEl.style.setProperty("--onda-l", w.clientWidth + "px");
+  }
+  new ResizeObserver(medirOnda).observe(tracksEl);
+  // leva o marcador (todas as faixas) até o ponto x da onda (0 a 1). Tocando, o som pula para lá; parado, o próximo Tocar começa dali.
+  function irPara(t, x, enviar) {
+    const v = t._vista;
+    posLoop = t.classList.contains("cortando") ? posTocada(t, v.a + x * (v.b - v.a)) : x;
+    mostrarMarcador();
+    if (enviar) cmd("loop.posicao", posLoop);
+  }
+  function arrastarMarcador(t, e) {
+    if (!temLoop || gravandoAlgo || e.button !== 0) return;
+    const w = t.querySelector(".wave"), alvo = e.currentTarget;
+    e.preventDefault(); e.stopPropagation(); alvo.setPointerCapture(e.pointerId); marcadorPreso = true;
+    const mv = ev => irPara(t, xNaOnda(w, ev), false);
+    mv(e);
+    const up = ev => {
+      alvo.removeEventListener("pointermove", mv); marcadorPreso = false;
+      if (ev.type === "pointerup") irPara(t, xNaOnda(w, ev), true);
+    };
+    alvo.addEventListener("pointermove", mv);
+    alvo.addEventListener("pointerup", up, { once: true }); alvo.addEventListener("pointercancel", up, { once: true });
   }
   // ----- corte: alças amarelas no começo e no fim da faixa, com zoom -----
   function setupCorte(t, id) {
@@ -1312,11 +1365,10 @@
     t._vista = { a: 0, b: 1 };
     t._det = null;
     t.querySelector(".b-cut").addEventListener("click", () => {
-      if (t._sinc === 2) cmd("faixa.prepararCorte", { id });   // base: com faixas presas, o corte silencia sem mudar a volta
-      t.classList.add("cortando"); vistaInicial(t); renderOnda(t); pedirDet(t); t.querySelector(".w-ini").focus();
+      t.classList.add("cortando"); medirOnda(); vistaInicial(t); mostrarMarcador(); renderOnda(t); pedirDet(t); t.querySelector(".w-ini").focus();
     });
-    t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); renderOnda(t); });
-    t.querySelector(".b-auto").addEventListener("click", () => cmd("faixa.corteAuto", { id }));
+    t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); medirOnda(); renderOnda(t); });
+    t.querySelector(".b-auto").addEventListener("click", () => cmd("loop.corteAuto"));
     t.querySelector(".b-zin").addEventListener("click", () => zoom(t, 0.5, 0.5));
     t.querySelector(".b-zout").addEventListener("click", () => zoom(t, 2, 0.5));
     t.querySelector(".b-ztudo").addEventListener("click", () => setVista(t, 0, 1));
@@ -1325,7 +1377,7 @@
       const agora = performance.now();
       if (final || agora - ultimoEnvio > 60) {
         ultimoEnvio = agora; const c = t._corte;
-        cmd("faixa.corte", { id, ini: c.ini, fim: c.fim });
+        cmd("loop.corte", { ini: c.ini, fim: c.fim });
         cmd("faixa.aparar", { id, regioes: c.aparos.map(r => [r.a, r.b]) });
       }
     };
@@ -1334,9 +1386,8 @@
     const valor = qual => qual === "ini" || qual === "fim" ? t._corte[qual] : t._corte.aparos[+qual.slice(1)]?.[qual[0]];
     const mover = (qual, x) => {
       const c = t._corte, m = minimo(), mt = minAparo(t);
-      const j0 = c.janela ? c.janela[0] : 0, j1 = c.janela ? c.janela[1] : 1;   // faixa sincronizada: o corte fica dentro da volta
-      if (qual === "ini") c.ini = Math.max(j0, Math.min(c.fim - m, x));
-      else if (qual === "fim") c.fim = Math.min(j1, Math.max(c.ini + m, x));
+      if (qual === "ini") c.ini = Math.max(0, Math.min(c.fim - m, x));
+      else if (qual === "fim") c.fim = Math.min(1, Math.max(c.ini + m, x));
       else {
         const i = +qual.slice(1), r = c.aparos[i]; if (!r) return;
         const antes = i > 0 ? c.aparos[i - 1].b : c.ini, depois = i < c.aparos.length - 1 ? c.aparos[i + 1].a : c.fim;
@@ -1404,43 +1455,26 @@
       const mv = ev => { const d = (x0 - ev.clientX) / r.width * (v0.b - v0.a); setVista(t, v0.a + d, v0.b + d); };
       const up = ev => {
         w.removeEventListener("pointermove", mv); w.classList.remove("andando");
-        if (ev.type === "pointerup" && Math.abs(ev.clientX - x0) < 4) irPara(t, xNaOnda(w, ev));   // clique sem arrastar
+        if (ev.type === "pointerup" && Math.abs(ev.clientX - x0) < 4 && temLoop && !gravandoAlgo) irPara(t, xNaOnda(w, ev), true);   // clique sem arrastar
       };
       w.addEventListener("pointermove", mv);
       w.addEventListener("pointerup", up, { once: true }); w.addEventListener("pointercancel", up, { once: true });
     });
-    // marcador de tempo: fora do corte, clique ou arraste na onda; no corte, arraste o próprio marcador
+    // marcador de tempo: clique ou arraste na onda ou na linha; no corte, arraste o próprio marcador
     w.addEventListener("pointerdown", e => {
-      if (t._marcador == null || e.target.closest("button, .w-tools, .w-alca, .w-aparo-x")) return;
+      if (e.target.closest("button, .w-tools, .w-alca, .w-aparo-x")) return;
       if (t.classList.contains("cortando") && !e.target.closest(".playhead")) return;
-      e.preventDefault(); w.setPointerCapture(e.pointerId); t._marcadorPreso = true;
-      const ph = t.querySelector(".playhead"), mv = ev => { if (ph) { ph.style.display = ""; ph.style.left = (xNaOnda(w, ev) * 100) + "%"; } };
-      mv(e);
-      const up = ev => {
-        w.removeEventListener("pointermove", mv); t._marcadorPreso = false;
-        if (ev.type === "pointerup") irPara(t, xNaOnda(w, ev));
-      };
-      w.addEventListener("pointermove", mv);
-      w.addEventListener("pointerup", up, { once: true }); w.addEventListener("pointercancel", up, { once: true });
+      arrastarMarcador(t, e);
     });
+    t.querySelector(".marca").addEventListener("pointerdown", e => arrastarMarcador(t, e));
   }
   const xNaOnda = (w, e) => { const r = w.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
-  // leva o marcador até o ponto x da tela (0 a 1). Tocando, o som pula para lá; parada, o próximo Play começa dali.
-  function irPara(t, x) {
-    if (t._marcador == null) return;
-    const cortando = t.classList.contains("cortando"), v = t._vista;
-    const pos = cortando ? posTocada(t, v.a + x * (v.b - v.a)) : x;
-    cmd("faixa.posicao", { id: +t.dataset.id, pos });
-    t._marcador = posGravacao(t, pos);
-    const ph = t.querySelector(".playhead");
-    if (ph) ph.style.left = ((cortando ? (t._marcador - v.a) / (v.b - v.a) : pos) * 100) + "%";
-  }
-  // regiões aparadas: até 8, com no mínimo 20 ms, dentro do corte, sem se sobrepor e sempre sobrando o mínimo tocando
+  // regiões aparadas (silenciadas): até 8, com no mínimo 20 ms, dentro do corte e sem se sobrepor
   const MAX_APAROS = 8;
   const TXT_CORTE = { aparar: "Aparar", restaurar: "Restaurar", semEspaco: "Sem espaço livre nesta área" };
   function minAparo(t) { return t._corte.total > 0 ? 0.02 / t._corte.total : 0.005; }
   function ajustaAparos(t) {
-    const c = t._corte, mt = minAparo(t), minimo = c.total > 0 ? Math.min(1, 0.15 / c.total) : 0.02;
+    const c = t._corte, mt = minAparo(t);
     const ok = [];
     for (const r of [...c.aparos].sort((p, q) => p.a - q.a)) {
       const a = Math.max(r.a, c.ini + mt), b = Math.min(r.b, c.fim - mt);
@@ -1448,8 +1482,6 @@
       if (ok.length && a <= ok[ok.length - 1].b) ok[ok.length - 1].b = Math.max(ok[ok.length - 1].b, b);
       else ok.push({ a, b });
     }
-    const soma = () => ok.reduce((s, r) => s + r.b - r.a, 0);
-    while (ok.length && (c.fim - c.ini) - soma() < minimo) ok.pop();
     c.aparos = ok;
   }
   // o pedaço da gravação que aparece na tela (0 a 1 = gravação inteira)
@@ -1458,7 +1490,7 @@
     a = Math.max(0, Math.min(1 - span, a));
     return { a, b: a + span };
   }
-  function setVista(t, a, b) { t._vista = limitaVista(t, a, b); posCorte(t); desenharCorte(t); pedirDet(t); }
+  function setVista(t, a, b) { t._vista = limitaVista(t, a, b); posCorte(t); mostrarMarcador(); desenharCorte(t); pedirDet(t); }
   // zoom pelo marcador de tempo: se ele está na tela, fica parado onde está; se está fora, a tela vai até ele.
   // Sem marcador (faixa sem tocar), aproxima no ponto indicado (mouse ou meio da tela).
   function zoom(t, f, x) {
@@ -1471,28 +1503,11 @@
     const c = v.a + x * (v.b - v.a);
     setVista(t, c - x * span, c - x * span + span);
   }
-  // posição do marcador na gravação inteira (0 a 1): pos vem do trecho que toca, então pula as regiões aparadas
-  // o contrário: ponto da gravação inteira → fração do trecho que toca (dentro de uma região aparada vale o fim dela)
-  function posTocada(t, g) {
-    const c = t._corte;
-    if (c.janela) return Math.max(0, Math.min(1, (g - c.janela[0]) / (c.janela[1] - c.janela[0])));   // sincronizada: o silenciado também conta
-    const ap = [...c.aparos].sort((p, q) => p.a - q.a);
-    const tocado = (c.fim - c.ini) - ap.reduce((soma, r) => soma + r.b - r.a, 0);
-    g = Math.max(c.ini, Math.min(c.fim, g));
-    let k = g - c.ini;
-    for (const r of ap) { if (g <= r.a) break; k -= Math.min(g, r.b) - r.a; }
-    return tocado > 0 ? Math.max(0, Math.min(1, k / tocado)) : 0;
-  }
-  function posGravacao(t, pos) {
-    const c = t._corte;
-    if (c.janela) return c.janela[0] + pos * (c.janela[1] - c.janela[0]);
-    const ap = [...c.aparos].sort((p, q) => p.a - q.a);
-    let k = pos * ((c.fim - c.ini) - ap.reduce((soma, r) => soma + r.b - r.a, 0)), x = c.ini;
-    for (const r of ap) { if (x + k < r.a) break; k -= r.a - x; x = r.b; }   // na emenda, o marcador fica depois da região
-    return x + k;
-  }
+  // marcador: ponto da gravação inteira (0 a 1) ↔ ponto do loop (0 a 1)
+  const posTocada = (t, g) => { const c = t._corte; return c.fim > c.ini ? Math.max(0, Math.min(1, (g - c.ini) / (c.fim - c.ini))) : 0; };
+  const posGravacao = (t, pos) => t._corte.ini + pos * (t._corte.fim - t._corte.ini);
   function vistaInicial(t) {
-    const c = t._corte, lo = c.janela ? c.janela[0] : c.ini, hi = c.janela ? c.janela[1] : c.fim;
+    const lo = t._corte.ini, hi = t._corte.fim, c = t._corte;
     const m = Math.max((hi - lo) * 0.12, 0.25 / (c.total || 1));
     t._vista = limitaVista(t, lo - m, hi + m);
   }
@@ -1534,7 +1549,7 @@
       h.setAttribute("aria-valuenow", Math.round(f * 100)); h.setAttribute("aria-valuetext", seg(f));
     });
     const info = t.querySelector(".w-info");
-    if (info && c.total) info.textContent = `Início ${seg(c.ini)}  ·  Fim ${seg(c.fim)}` + (aparado > 0 ? `  ·  Aparado ${seg(aparado)}` : "") + `  ·  Duração ${seg(c.janela ? c.janela[1] - c.janela[0] : c.fim - c.ini - aparado)}`;
+    if (info && c.total) info.textContent = `Início ${seg(c.ini)}  ·  Fim ${seg(c.fim)}` + (aparado > 0 ? `  ·  Aparado ${seg(aparado)}` : "") + `  ·  Duração ${seg(c.fim - c.ini)}`;
   }
   // onda grande do corte, desenhada no canvas (com régua de tempo)
   function desenharCorte(t) {
@@ -1574,7 +1589,7 @@
   }
   function renderOnda(t) {
     const o = t._onda; if (!o) return;
-    drawPeaks(t, o.picos);
+    drawPeaks(t, o.picos, o.picosRec);
     posCorte(t); desenharCorte(t);
   }
   window.addEventListener("resize", () => document.querySelectorAll(".track.cortando").forEach(desenharCorte));
@@ -1590,33 +1605,27 @@
       svg.appendChild(rect);
     }
     w.appendChild(svg);
-    const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph);
   }
-  // onda de verdade, com os picos que o programa manda
-  function drawPeaks(t, peaks) {
-    const w = t.querySelector(".wave"), red = t.classList.contains("rec");
-    const top = Math.max(0.05, ...peaks), has = peaks.some(p => p > 0.002);
+  // onda de verdade, com os picos que o programa manda: roxo o que já está no loop, vermelho a gravação em andamento
+  function drawPeaks(t, picos, picosRec) {
+    const w = t.querySelector(".wave"), series = [[picos, "#c7a2ff"], [picosRec, "#ff5b5b"]].filter(([p]) => p && p.some(x => x > 0.002));
     w.querySelectorAll("svg, .empty").forEach(e => e.remove());
-    if (!has) {
-      if (!t.dataset.estado || t.dataset.estado === "vazia") {
-        w.querySelectorAll(".playhead").forEach(e => e.remove());
-        w.insertAdjacentHTML("afterbegin", `<div class="empty">${emptyText([...tracksEl.children].indexOf(t) + 1)}</div>`);
-      } else if (!w.querySelector(".playhead")) {
-        const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph);
-      }
+    if (!w.querySelector(".playhead")) { const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph); }
+    if (!series.length) {
+      if (!t.dataset.estado || t.dataset.estado === "vazia") w.insertAdjacentHTML("afterbegin", `<div class="empty">${emptyText([...tracksEl.children].indexOf(t) + 1)}</div>`);
       return;
     }
-    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${peaks.length * 4} 62`); svg.setAttribute("preserveAspectRatio", "none");
-    peaks.forEach((p, i) => {
-      if (p <= 0.002) return;
-      const h = Math.max(1, Math.min(1, p / top) * 28);
+    const top = Math.max(0.05, ...series.flatMap(([p]) => p)), n = series[0][0].length;
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${n * 4} 62`); svg.setAttribute("preserveAspectRatio", "none");
+    series.forEach(([p, cor]) => p.forEach((v, i) => {
+      if (v <= 0.002) return;
+      const h = Math.max(1, Math.min(1, v / top) * 28);
       const rect = document.createElementNS(NS, "rect");
       rect.setAttribute("x", i * 4); rect.setAttribute("width", 2.6); rect.setAttribute("y", 31 - h); rect.setAttribute("height", h * 2); rect.setAttribute("rx", 1);
-      rect.setAttribute("fill", red ? "#ff5b5b" : "#c7a2ff");
+      rect.setAttribute("fill", cor);
       svg.appendChild(rect);
-    });
+    }));
     w.insertBefore(svg, w.firstChild);
-    if (!w.querySelector(".playhead")) { const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph); }
   }
   function renumber() {
     [...tracksEl.children].forEach((t, i) => {
@@ -1624,7 +1633,7 @@
       t.querySelector(".t-num").textContent = n;
       if (/^Faixa \d+$/.test(inp.value)) inp.value = "Faixa " + n;
       t.querySelector(".lb-rec").innerHTML = "Rec " + (n <= 9 ? keySpan("rec" + n) : "");
-      t.querySelector(".lb-play").innerHTML = "Play " + (n <= 9 ? keySpan("play" + n) : "");
+      t.querySelector(".b-mute").innerHTML = "Mudo " + (n <= 9 ? keySpan("mudo" + n) : "");
       const em = t.querySelector(".empty"); if (em) em.textContent = emptyText(n);
     });
     refreshKeyLabels();
@@ -1790,33 +1799,14 @@
   btnMetro.addEventListener("click", () => { btnMetro.classList.toggle("on"); cmd("loop.metronomo", btnMetro.classList.contains("on")); });
   cmd("loop.metronomo", false);
 
-  // ----- loop: sincronia das faixas -----
-  const TXT_SINC = {
-    on: "Faixas sincronizadas", off: "Faixas independentes", base: "Base",
-    ajudaOn: "Rec inicia e encerra a gravação. Play reproduz e para. A primeira faixa é a base: a volta vai do primeiro som até o Rec final. As demais seguem o tempo dela.",
-    ajudaOff: "Rec inicia e encerra a gravação. Play reproduz e para. O silêncio no início e no fim é removido automaticamente; ajuste em ✂ Cortar."
-  };
-  const btnSinc = document.getElementById("btnSinc");
-  let sincronizar = true;
-  function mostrarSinc() {
-    btnSinc.textContent = sincronizar ? TXT_SINC.on : TXT_SINC.off;
-    btnSinc.classList.toggle("on", sincronizar);
-    document.getElementById("loopAjuda").textContent = sincronizar ? TXT_SINC.ajudaOn : TXT_SINC.ajudaOff;
-  }
-  function setSinc(v, salvar) {
-    sincronizar = v; mostrarSinc(); cmd("loop.sincronizar", v);
-    if (salvar) cmd("dados.salvar", { chave: "sincronia", valor: v ? "1" : "0" });
-  }
-  btnSinc.addEventListener("click", () => setSinc(!sincronizar, true));
-  setSinc(true, false);
   document.getElementById("btnUndo").addEventListener("click", () => cmd("loop.desfazer"));
   document.getElementById("btnSaveLoop").addEventListener("click", () => openModal("loops", true));
 
-  function runAction(acao) {
+  function runAction(acao, e) {
     let m;
-    if ((m = acao.match(/^(rec|play)(\d)$/))) {
+    if ((m = acao.match(/^(rec|mudo)(\d)$/))) {
       const t = tracksEl.children[+m[2] - 1];
-      if (t) { lastTouched = +t.dataset.id; cmd("faixa." + m[1], { id: +t.dataset.id }); }
+      if (t) m[1] === "rec" ? gravar(t, e) : t.querySelector(".b-mute").click();
     }
     else if ((m = acao.match(/^som(\d)$/))) loadPreset(+m[1] - 1);
     else if (acao === "desfazer") cmd("loop.desfazer");
@@ -1941,7 +1931,7 @@
     const acao = acaoDaTecla(e);
     if (!acao) return;
     e.preventDefault();
-    runAction(acao);
+    runAction(acao, e);
   });
   // botão clicado não fica "preso" na barra de espaço
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest(".dd") && !b.closest(".modal") && !b.closest(".menu-wrap")) b.blur(); });
@@ -2101,11 +2091,10 @@
   // ----- o que o programa manda -----
   if (JB) {
     const clock = document.getElementById("clock"), stopTxt = document.getElementById("stopAllTxt"), lcdTrack = document.getElementById("lcdTrack");
-    const labels = { vazia: "Vazia", contagem: "Contando", gravando: "Gravando", tocando: "Tocando", parada: "Parada" };
+    const labels = { vazia: "Vazia", contagem: "Contando", aguardando: "Aguardando som", gravando: "Gravando", tocando: "Tocando", parada: "Parada" };
     let lastStepShown = -1;
     JB.addEventListener("transporte", d => {
       tocandoAlgo = d.tocando; bateriaLigada = d.bateria;
-      if (d.sincronizar !== undefined && d.sincronizar !== sincronizar) { sincronizar = d.sincronizar; mostrarSinc(); }
       if (d.instrumento !== undefined && d.instrumento !== instAtual) { instAtual = d.instrumento; mostrarInstrumento(instAtual); }
       if (Math.round(d.bpm) !== curBpm) showBpm(Math.round(d.bpm));
       stopTxt.textContent = d.tocando ? "Parar tudo" : "Tocar faixas";
@@ -2118,37 +2107,28 @@
         lastStepShown = d.passo;
       }
       estados = {};
+      temLoop = d.dur > 0; gravandoAlgo = d.faixas.some(f => f.estado === "gravando" || f.estado === "aguardando");
+      if (!marcadorPreso) posLoop = d.pos;
+      mostrarMarcador();
       d.faixas.forEach(f => {
         estados[f.id] = f.estado;
         const t = trackById(f.id); if (!t) return;
         if (f.instrumento !== undefined && f.instrumento !== t._inst) { t._inst = f.instrumento; t._ddInst.refresh(); }
         if (t.dataset.estado !== f.estado) {
           t.dataset.estado = f.estado;
-          const rec = f.estado === "gravando" || f.estado === "contagem";
+          const rec = f.estado === "gravando" || f.estado === "aguardando" || f.estado === "contagem";
           t.classList.toggle("rec", rec); t.classList.toggle("play", f.estado === "tocando");
-          t.querySelectorAll(".wave rect").forEach(r => r.setAttribute("fill", rec ? "#ff5b5b" : "#c7a2ff"));
-          if (f.estado !== "tocando" && f.estado !== "parada") t.classList.remove("cortando");
-          if (f.estado === "vazia" || f.estado === "contagem") { t._onda = null; drawPeaks(t, [0]); }
+          if (f.estado !== "tocando" && f.estado !== "parada" && t.classList.contains("cortando")) { t.classList.remove("cortando"); medirOnda(); }
+          if (f.estado === "vazia" || (!temLoop && rec)) { t._onda = null; drawPeaks(t); }
         }
         t.querySelector(".t-label").textContent = f.estado === "contagem" ? "Contando… " + f.contagem
           : f.estado === "gravando" ? "Gravando " + fmt(f.gravado)
-          : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(f.dur) + (f.sinc >= 2 ? " · " + TXT_SINC.base : "") : labels[f.estado];
-        t._sinc = f.sinc || 0;
-        const ph = t.querySelector(".playhead");
-        if (ph) {
-          const c = t._corte, v = t._vista, cortando = t.classList.contains("cortando") && c && v;
-          const ativo = f.estado === "tocando" || f.estado === "parada";
-          if (t._marcadorPreso) return;
-          t._marcador = ativo && c ? posGravacao(t, f.pos) : null;
-          t.querySelector(".wave").classList.toggle("com-marcador", t._marcador != null && !cortando);
-          const x = cortando ? (t._marcador - v.a) / (v.b - v.a) : f.pos;
-          ph.style.display = (f.estado === "tocando" || f.estado === "parada") && x >= 0 && x <= 1 ? "" : "none"; ph.style.left = (x * 100) + "%";
-        }
+          : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(d.dur) : labels[f.estado];
       });
       const lt = d.faixas.find(f => f.id === lastTouched && trackById(f.id)) || d.faixas.find(f => (f.estado === "gravando" || f.estado === "tocando") && trackById(f.id));
-      if (lt) {
-        lcdTrack.textContent = [...tracksEl.children].indexOf(trackById(lt.id)) + 1;
-        clock.textContent = lt.estado === "gravando" ? fmt(lt.gravado) : lt.estado === "contagem" ? String(lt.contagem) : fmt(lt.seg);
+      if (lt || temLoop) {
+        lcdTrack.textContent = lt ? [...tracksEl.children].indexOf(trackById(lt.id)) + 1 : "—";
+        clock.textContent = lt && lt.estado === "contagem" ? String(lt.contagem) : temLoop ? fmt(d.seg) : fmt(lt.gravado);
       } else { lcdTrack.textContent = "—"; clock.textContent = "0:00"; }
       // marcação de compasso: gravando, tocando ou com o metrônomo ligado (na contagem, o Tempo já mostra o número)
       const marcando = (d.faixas.some(f => f.estado === "gravando" || f.estado === "tocando") || btnMetro.classList.contains("on"))
@@ -2162,10 +2142,10 @@
       if (f.detalhe) t._det = f.detalhe;
       if (f.inteiro && t._corte && !t._corte.arrastando) {
         const novo = Math.abs((t._corte.total || 0) - f.total) > 0.0005;
-        Object.assign(t._corte, { ini: f.ini, fim: f.fim, aparos: (f.aparos || []).map(([a, b]) => ({ a, b })), total: f.total, janela: f.janela || null });
+        Object.assign(t._corte, { ini: f.ini, fim: f.fim, aparos: (f.aparos || []).map(([a, b]) => ({ a, b })), total: f.total });
         if (novo) { t._det = null; if (t.classList.contains("cortando")) { vistaInicial(t); pedirDet(t); } }
       }
-      if (!f.inteiro) { t.classList.remove("cortando"); t._det = null; }
+      if (!f.inteiro) { if (t.classList.contains("cortando")) { t.classList.remove("cortando"); medirOnda(); } t._det = null; }
       renderOnda(t);
     }));
     JB.addEventListener("aviso", msg => showToast(msg));
@@ -2179,9 +2159,8 @@
       if (!document.querySelector('.tab-page[data-page="atalhos"]').hidden) renderKeys();
     });
     JB.addEventListener("dados", d => {
-      try { if (d.atalhos) atalhos = { ...PADRAO, ...JSON.parse(d.atalhos) }; } catch (e) {}
-      if (d.sincronia !== undefined) setSinc(String(d.sincronia).trim() !== "0", false);
-      try { if (d.atalhosGlobais) globais = { ...PADRAO_GLOBAL, ...JSON.parse(d.atalhosGlobais) }; } catch (e) {}
+      try { if (d.atalhos) atalhos = { ...PADRAO, ...migraAtalhos(JSON.parse(d.atalhos)) }; } catch (e) {}
+      try { if (d.atalhosGlobais) globais = { ...PADRAO_GLOBAL, ...migraAtalhos(JSON.parse(d.atalhosGlobais)) }; } catch (e) {}
       enviarGlobais();
       try { if (d.predefinicoes) presets = JSON.parse(d.predefinicoes) || []; } catch (e) {}
       try { if (d.atual) applyState(JSON.parse(d.atual)); } catch (e) {}
@@ -2195,7 +2174,7 @@
       (d.faixas || []).forEach((f, i) => addTrack(i + 1, { id: f.id, nome: f.nome, vol: f.vol, mudo: f.mudo, inst: f.instrumento }));
       if (d.extra && d.extra.bateria) applyState(d.extra.bateria);
       loopAtual = d.nome; closeModal();
-      showToast(`Loop "${d.nome}" aberto. Use Play nas faixas ou "Tocar faixas".`);
+      showToast(`Loop "${d.nome}" aberto`);
     });
   } else {
     restored = false;
@@ -2207,7 +2186,7 @@
   let lastStep = -1;
   function tick(now) {
     const sec = (now - t0) / 1000, s = sec % loopLen;
-    document.querySelectorAll(".playhead").forEach(p => p.style.left = (s / loopLen * 100) + "%");
+    posLoop = s / loopLen; temLoop = true; mostrarMarcador();
     document.getElementById("clock").textContent = `0:${String(Math.floor(s)).padStart(2, "0")}`;
     const step = Math.floor(sec / (60 / bpm / 4)) % 16;
     if (step !== lastStep) {

@@ -1,0 +1,290 @@
+#pragma once
+#include "Groove.h"
+#include <functional>
+
+// Teste interno do loop (--teste-som): um músico simulado toca junto com o que ouve, com o atraso da placa nos dois sentidos.
+// Tempo "real" t: o que sai no índice i é ouvido em i + saida; o que é tocado em t chega no índice t + entrada.
+struct TesteLoop
+{
+    static constexpr int bloco = 480, saida = 480, entrada = 480;
+    static constexpr double fs = 48000.0, folga = 0.012;   // o loop começa um pouco antes da primeira nota
+
+    struct Nota { double t; double hz; };                 // nota curta (40 ms) tocada no segundo t
+
+    std::unique_ptr<Groove> g = std::make_unique<Groove>();
+    int64_t agora = 0;                                    // índice do próximo bloco
+    std::vector<Nota> notas;
+    std::function<float (double)> continuo;               // som sustentado, por tempo real
+    std::vector<float> ouvido;                            // saída sem o som ao vivo
+    juce::String log;
+    int falhas = 0;
+
+    TesteLoop() { g->prepare (fs, saida + entrada, saida); }
+
+    static float som (const Nota& n, double t)
+    {
+        const double d = t - n.t;
+        if (d < 0 || d >= 0.04) return 0.0f;
+        return (float) (0.5 * std::sin (juce::MathConstants<double>::twoPi * n.hz * d) * juce::jmin (1.0, (0.04 - d) / 0.01));
+    }
+
+    float vivo (int64_t i) const
+    {
+        const double t = (double) (i - entrada) / fs;
+        float x = continuo ? continuo (t) : 0.0f;
+        for (auto& n : notas) x += som (n, t);
+        return x;
+    }
+
+    double tempo() const { return (double) agora / fs; }   // tempo real do fim do último bloco
+
+    void ate (double t)
+    {
+        juce::AudioBuffer<float> io (2, bloco);
+        while ((double) agora / fs < t - 1.0e-9)
+        {
+            std::vector<float> seco ((size_t) bloco);
+            for (int i = 0; i < bloco; ++i) { seco[(size_t) i] = vivo (agora + i); io.setSample (0, i, seco[(size_t) i]); io.setSample (1, i, seco[(size_t) i]); }
+            g->service();
+            g->process (io.getWritePointer (0), io.getWritePointer (1), nullptr, nullptr, bloco);
+            for (int i = 0; i < bloco; ++i) ouvido.push_back (io.getSample (0, i) - seco[(size_t) i]);
+            agora += bloco;
+        }
+    }
+
+    // quando cada nota começa a ser ouvida, entre t0 e t1 (energia em volta de uma frequência)
+    juce::Array<double> ouve (double t0, double t1, double hz) const
+    {
+        juce::Array<double> r;
+        const int jan = 240;                               // 5 ms
+        bool dentro = false; int quieto = 0;
+        for (int64_t i = (int64_t) (t0 * fs) - saida; i + jan < (int64_t) (t1 * fs) - saida; i += 24)
+        {
+            if (i < 0 || i + jan >= (int64_t) ouvido.size()) continue;
+            double a = 0, b = 0;
+            for (int k = 0; k < jan; ++k)
+            {
+                const double f = juce::MathConstants<double>::twoPi * hz * k / fs;
+                a += ouvido[(size_t) (i + k)] * std::cos (f); b += ouvido[(size_t) (i + k)] * std::sin (f);
+            }
+            const bool tem = std::sqrt (a * a + b * b) * 2.0 / jan > 0.2;
+            if (tem && ! dentro) { r.add ((double) (i + saida + jan / 2) / fs); dentro = true; }
+            quieto = tem ? 0 : quieto + 1;
+            if (dentro && quieto > 20) dentro = false;
+        }
+        return r;
+    }
+
+    void confere (const juce::String& nome, bool ok, const juce::String& obs = {})
+    {
+        log << (ok ? "ok     " : "FALHOU ") << nome << (obs.isNotEmpty() ? "  [" + obs + "]" : juce::String()) << "\n";
+        if (! ok) ++falhas;
+    }
+
+    void espera (const juce::String& nome, const juce::Array<double>& tem, std::initializer_list<double> quer, double tol = 0.003)
+    {
+        juce::String obs;
+        bool ok = tem.size() == (int) quer.size();
+        int i = 0;
+        for (double q : quer) { if (i < tem.size() && std::abs (tem[i] - q) > tol) ok = false; ++i; }
+        for (double x : tem) obs << juce::String (x, 3) << " ";
+        obs << "| esperado ";
+        for (double q : quer) obs << juce::String (q, 3) << " ";
+        confere (nome, ok, obs);
+    }
+
+    double dur() const { return (double) g->describe()["dur"]; }
+    double pos() const { return (double) g->describe()["pos"]; }
+    juce::String estado (int i) const { return g->describe()["faixas"][i]["estado"].toString(); }
+
+    // primeira gravação: silêncio, 4 notas (uma por segundo) a partir de t0, Rec 4 s depois da primeira
+    void base (double t0)
+    {
+        ate (t0 - 0.8);
+        g->pressRec (1);
+        for (int k = 0; k < 4; ++k) notas.push_back ({ t0 + k, 500 });
+        ate (t0 + 4.0);
+        g->pressRec (1);
+    }
+
+    static juce::String rodar (const juce::File& pasta)
+    {
+        juce::String tudo;
+        int falhas = 0;
+        auto fecha = [&] (TesteLoop& t, const char* titulo) { tudo << titulo << "\n" << t.log << "\n"; falhas += t.falhas; };
+
+        {
+            TesteLoop t;
+            for (int i = 1; i <= 4; ++i) t.g->addTrack (i);
+            t.ate (0.2);
+            t.g->pressRec (1); t.ate (0.4);
+            t.confere ("Rec sem som: aguardando", t.estado (0) == "aguardando", t.estado (0));
+            t.g->pressRec (1);
+            t.confere ("Rec de novo sem ter tocado: faixa vazia", t.estado (0) == "vazia" && t.dur() == 0.0);
+
+            t.base (2.0);          // loop de 2,0 a 6,0
+            t.confere ("tamanho do loop = 4 s", std::abs (t.dur() - 4.0) < 0.001, juce::String (t.dur(), 5));
+            t.ate (14.5);
+            t.espera ("base repete no tempo", t.ouve (6.5, 14.4, 500), { 7, 8, 9, 10, 11, 12, 13, 14 });
+
+            // faixa 2: Rec cedo, silêncio, nota no ponto 2,5 s do loop (a "casa 11")
+            t.ate (14.6); t.g->pressRec (2);
+            t.notas.push_back ({ 16.5, 1500 });
+            t.ate (17.0); t.confere ("faixa 2 gravando com a base tocando", t.estado (1) == "gravando" && t.estado (0) == "tocando");
+            t.g->pressRec (2);
+            t.ate (30.0);
+            t.espera ("faixa 2 volta sempre no mesmo ponto", t.ouve (17.0, 30.0, 1500), { 20.5, 24.5, 28.5 });
+            t.confere ("tamanho do loop nao mudou", std::abs (t.dur() - 4.0) < 0.001);
+
+            // camada na faixa 2, passando do fim do loop: 3 voltas
+            t.ate (31.0); t.g->pressRec (2);        // ponto 1,0 do loop (30,0 = começo)
+            t.notas.push_back ({ 31.5, 2500 });     // volta 1: ponto 1,5
+            t.notas.push_back ({ 35.2, 2500 });     // volta 2: ponto 1,2
+            t.notas.push_back ({ 38.8, 2500 });     // volta 2 (antes de fechar em 39): ponto 0,8
+            t.notas.push_back ({ 39.7, 2500 });     // volta 3: ponto 1,7
+            t.ate (40.0); t.g->pressRec (2);
+            t.ate (46.0);
+            t.espera ("ja ouve a volta anterior enquanto grava", t.ouve (35.0, 36.0, 2500), { 35.5 });
+            t.espera ("3 voltas somadas", t.ouve (42.0, 46.0, 2500), { 42.8, 43.2, 43.5, 43.7 });
+            t.espera ("a camada antiga continua", t.ouve (42.0, 46.0, 1500), { 44.5 });
+            t.g->undo(); t.ate (50.0);
+            t.espera ("Desfazer tira so a ultima volta", t.ouve (46.0, 50.0, 2500), { 46.8, 47.2, 47.5 });
+            t.g->undo(); t.g->undo(); t.ate (54.0);
+            t.confere ("Desfazer mais duas: some tudo da segunda gravacao", t.ouve (50.1, 54.0, 2500).isEmpty());
+            t.espera ("e a primeira camada fica", t.ouve (50.0, 54.0, 1500), { 52.5 });
+
+            // marcador
+            t.g->setPosicao (0.5); t.ate (54.02);      // tocando, vai para 2,0 s do loop
+            t.confere ("marcador tocando: pula", std::abs (t.pos() * 4.0 - 2.02) < 0.012, juce::String (t.pos() * 4.0, 3));
+            const double zero = t.tempo() - t.pos() * 4.0 + saida / fs + folga;
+            t.ate (zero + 4.0);
+            t.espera ("base e faixa 2 pulam juntas (faixa 2)", t.ouve (54.1, zero + 4.0, 1500), { zero + 2.5 });
+            t.espera ("base e faixa 2 pulam juntas (base)", t.ouve (54.1, zero + 4.0, 500), { zero + 3.0 });
+
+            // parar e tocar
+            t.g->stopAll(); t.ate (t.tempo() + 1.0);
+            t.confere ("parado, no inicio", t.pos() == 0.0 && t.estado (0) == "parada" && ! (bool) t.g->describe()["tocando"]);
+            t.g->playAll(); double z = t.tempo() + saida / fs + folga; t.ate (t.tempo() + 4.0);
+            t.espera ("Tocar comeca do inicio, todas juntas", t.ouve (z + 0.1, z + 3.9, 1500), { z + 2.5 });
+            t.g->stopAll(); t.ate (t.tempo() + 0.5);
+            t.g->setPosicao (0.6); t.confere ("parado: marcador fica em 0,6", std::abs (t.pos() - 0.6) < 0.001);
+            t.g->playAll(); z = t.tempo() + saida / fs + folga - 2.4; t.ate (t.tempo() + 1.0);
+            t.espera ("Tocar comeca do marcador", t.ouve (z + 2.4, z + 3.3, 1500), { z + 2.5 });
+
+            // mudo, apagar
+            t.g->setMuted (2, true); t.ate (t.tempo() + 0.3); double a0 = t.tempo(); t.ate (a0 + 4.0);
+            t.confere ("Mudo", t.ouve (a0, a0 + 4.0, 1500).isEmpty() && t.ouve (a0, a0 + 4.0, 500).size() == 4);
+            t.g->setMuted (2, false);
+            t.g->clearTrack (2); t.confere ("Apagar", t.estado (1) == "vazia" && t.estado (0) == "tocando");
+            t.g->undo(); t.confere ("Desfazer o Apagar", t.estado (1) == "tocando");
+
+            // aparar: silencia, não encurta
+            juce::Array<juce::var> um { 0.5, 0.75 }, lista; lista.add (juce::var (um));
+            const double totalAntes = t.dur();
+            t.g->setAparos (2, juce::var (lista)); a0 = t.tempo() + 0.05; t.ate (a0 + 4.0);
+            t.confere ("Aparar silencia o trecho e nao muda o tamanho", t.ouve (a0, a0 + 4.0, 1500).isEmpty() && t.dur() == totalAntes && t.ouve (a0, a0 + 4.0, 500).size() == 4);
+            t.g->setAparos (2, juce::var (juce::Array<juce::var>()));
+
+            // salvar e abrir
+            juce::Array<juce::var> fx;
+            for (int i = 1; i <= 2; ++i) { auto* f = new juce::DynamicObject(); f->setProperty ("id", i); f->setProperty ("nome", "F"); f->setProperty ("vol", 80); f->setProperty ("mudo", false); fx.add (juce::var (f)); }
+            const auto proj = pasta.getChildFile ("loop-teste");
+            t.confere ("salvou", t.g->saveProject (proj, fx, {}));
+            {
+                TesteLoop u;
+                u.confere ("abriu", u.g->loadProject (proj, 10).isObject());
+                u.confere ("mesmo tamanho", std::abs (u.dur() - 4.0) < 0.001, juce::String (u.dur(), 5));
+                u.g->playAll(); u.ate (4.2);
+                u.espera ("faixa 2 no mesmo ponto", u.ouve (0.0, 4.0, 1500), { 2.51 + folga });
+                u.espera ("base no mesmo ponto", u.ouve (0.0, 4.0, 500), { 0.01 + folga, 1.01 + folga, 2.01 + folga, 3.01 + folga });
+                fecha (u, "SALVAR E ABRIR");
+            }
+
+            // cortar: vale para todas
+            const auto ondas = t.g->takePeaks();
+            const double ini = ondas[0]["ini"], fim = ondas[0]["fim"], total = ondas[0]["total"];
+            t.confere ("Cortar", t.g->setCorte (ini + 1.0 / total, fim)); t.confere ("loop de 3 s", std::abs (t.dur() - 3.0) < 0.001, juce::String (t.dur(), 4));
+            t.g->stopAll(); t.ate (t.tempo() + 0.2); t.g->playAll(); z = t.tempo() + saida / fs + folga; t.ate (t.tempo() + 6.0);
+            t.espera ("depois do corte, as duas faixas seguem juntas", t.ouve (z, z + 5.9, 1500), { z + 1.5, z + 4.5 });
+            t.g->autoCorte(); t.confere ("volta ao tamanho da gravacao", std::abs (t.dur() - 4.0) < 0.001);
+
+            // tudo apagado: tamanho livre
+            t.g->clearTrack (1); t.g->clearTrack (2);
+            t.confere ("tudo apagado: sem loop", t.dur() == 0.0);
+            t.notas.clear();
+            double b0 = std::ceil (t.tempo()) + 1.0;
+            t.g->pressRec (3); t.notas = { { b0, 500 }, { b0 + 1, 500 } }; t.ate (b0 + 2.0); t.g->pressRec (3);
+            t.confere ("nova gravacao define outro tamanho", std::abs (t.dur() - 2.0) < 0.001, juce::String (t.dur(), 4));
+
+            // Rec em outra faixa encerra a primeira gravação e segue nela
+            t.g->clearTrack (3); b0 = std::ceil (t.tempo()) + 1.0;
+            t.g->pressRec (1); t.notas = { { b0, 500 }, { b0 + 1, 500 }, { b0 + 2.7, 1500 } }; t.ate (b0 + 2.0); t.g->pressRec (2);
+            t.confere ("Rec na faixa 2 durante a primeira", t.estado (0) == "tocando" && t.estado (1) == "gravando" && std::abs (t.dur() - 2.0) < 0.001);
+            t.confere ("gravando: marcador e corte travados", ! t.g->setCorte (0.2, 0.8));
+            t.ate (b0 + 3.0); t.g->pressRec (2); t.ate (b0 + 6.0);
+            t.espera ("e grava no ponto certo", t.ouve (b0 + 3.0, b0 + 6.0, 1500), { b0 + 4.7 });
+
+            // Desfazer durante a gravação cancela só ela
+            t.g->pressRec (2); t.notas.push_back ({ t.tempo() + 0.5, 2500 }); t.ate (t.tempo() + 0.8); t.g->undo(); a0 = t.tempo() + 0.1; t.ate (a0 + 2.0);
+            t.confere ("Desfazer gravando: cancela", t.estado (1) == "tocando" && t.ouve (a0, a0 + 2.0, 2500).isEmpty() && t.ouve (a0, a0 + 2.0, 1500).size() == 1);
+
+            // Rec com o loop parado: começa a tocar do marcador
+            t.g->stopAll(); t.ate (t.tempo() + 0.3); t.g->pressRec (4); z = t.tempo() + saida / fs; t.notas.push_back ({ z + 0.5, 2500 }); t.ate (t.tempo() + 1.0);
+            t.confere ("Rec com o loop parado: toca e grava", t.estado (0) == "tocando" && t.estado (3) == "gravando");
+            t.g->pressRec (4); t.ate (z + 4.0);
+            t.espera ("no ponto certo", t.ouve (z + 1.0, z + 4.0, 2500), { z + 2.5 });
+            fecha (t, "LOOP");
+        }
+
+        // emenda: som sustentado (período cabe certo no loop) não pode estalar, nem com 2 voltas e Desfazer
+        {
+            TesteLoop t; t.g->addTrack (1); t.g->addTrack (2);
+            auto pulo = [&t] (double t0, double t1) { float m = 0; for (size_t i = (size_t) (t0 * fs); i < (size_t) (t1 * fs) && i + 1 < t.ouvido.size(); ++i) m = juce::jmax (m, std::abs (t.ouvido[i + 1] - t.ouvido[i])); return m; };
+            const float normal = (float) (0.4 * juce::MathConstants<double>::twoPi * 200 / fs);
+            t.continuo = [] (double x) { return x < 1.0 ? 0.0f : (float) (0.4 * std::sin (juce::MathConstants<double>::twoPi * 200 * x)); };
+            t.ate (0.5); t.g->pressRec (1); t.ate (3.0); t.g->pressRec (1); t.continuo = [] (double x) { return x < 3.05 ? (float) (0.4 * std::sin (juce::MathConstants<double>::twoPi * 200 * x)) : 0.0f; };
+            t.ate (9.0);
+            const float p1 = pulo (3.1, 8.9);
+            t.confere ("emenda da primeira gravacao sem estalo", p1 < normal * 1.6f, "maior salto " + juce::String (p1 / normal, 2) + "x o do som normal");
+            t.g->setMuted (1, true); t.ate (9.5);
+            t.continuo = [] (double x) { return x < 15.2 ? (float) (0.4 * std::sin (juce::MathConstants<double>::twoPi * 200 * x) * juce::jlimit (0.0, 1.0, (x - 9.5) * 50)) : 0.0f; };
+            t.g->pressRec (2); t.ate (14.4); t.g->pressRec (2); t.ate (16.0);
+            const float p2 = pulo (14.6, 16.0); t.ate (20.0); t.g->undo(); t.ate (24.0);
+            const float p3 = pulo (20.1, 23.9);
+            t.confere ("camadas de 3 voltas sem estalo", p2 < normal * 3 * 1.6f, juce::String (p2 / normal, 2) + "x");
+            t.confere ("depois do Desfazer sem estalo", p3 < normal * 2 * 1.6f, juce::String (p3 / normal, 2) + "x");
+            fecha (t, "EMENDAS");
+        }
+
+        // contagem e metrônomo (120 bpm)
+        {
+            TesteLoop t; t.g->addTrack (1); t.g->addTrack (2); t.g->setBpm (120); t.g->setCountIn (true);
+            t.ate (1.0); t.g->pressRec (1); t.confere ("contagem", t.estado (0) == "contagem");
+            const double um = 1.0 + 2.0 + saida / fs;                 // quando o 1 depois da contagem é ouvido
+            t.notas = { { um + 0.5, 1500 }, { um + 1.5, 1500 } };     // pausa no primeiro tempo
+            t.ate (um + 2.0);  t.g->pressRec (1);
+            t.confere ("com contagem, a pausa do comeco conta: 2 s", std::abs (t.dur() - 2.0) < 0.001, juce::String (t.dur(), 5));
+            t.ate (um + 8.0);
+            t.espera ("no tempo", t.ouve (um + 2.1, um + 6.0, 1500), { um + 2.5, um + 3.5, um + 4.5, um + 5.5 });
+            t.g->pressRec (2); t.confere ("loop tocando: grava sem contagem", t.estado (1) == "gravando");
+            t.g->undo();
+            fecha (t, "CONTAGEM");
+
+            TesteLoop m; m.g->addTrack (1); m.g->setBpm (120); m.g->setMetronomo (true);
+            m.ate (0.3); m.g->pressRec (1);
+            m.notas = { { 1.3 + saida / fs, 200 } };                  // primeira nota em cima de um clique
+            m.ate (1.4); auto d = m.g->describe();
+            m.confere ("primeira nota = compasso 1, tempo 1", (int) d["compasso"] == 1 && (int) d["batida"] == 1, d["compasso"].toString() + "." + d["batida"].toString());
+            m.ate (1.9); d = m.g->describe(); m.confere ("meio segundo depois = tempo 2", (int) d["batida"] == 2, d["batida"].toString());
+            m.ate (3.31); m.g->pressRec (1);
+            m.g->setMetronomo (false); m.ate (3.5); m.ate (7.5);
+            float pico = 0; for (size_t i = (size_t) (3.6 * fs); i < (size_t) (5.2 * fs); ++i) pico = juce::jmax (pico, std::abs (m.ouvido[i]));
+            m.confere ("o clique nao e gravado", pico < 0.01f, juce::String (pico, 4));
+            m.g->setMetronomo (true); m.ate (11.6);
+            fecha (m, "METRONOMO");
+        }
+
+        tudo << (falhas == 0 ? "TUDO CERTO" : "FALHAS: " + juce::String (falhas)) << "\n";
+        return tudo;
+    }
+};
