@@ -13,6 +13,39 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.2] - 2026-12-23
+
+### Novo
+- **Loop station em camadas**: a primeira gravação define o tamanho do loop e todas as faixas tocam juntas. Rec em uma faixa gravada soma uma camada.
+- **Marcador de tempo** único, móvel, para todas as faixas.
+- **Editor de corte**: início, fim e zoom. Aparar remove trechos do loop, com até 8 regiões restauráveis.
+- **Faixas gravadas**: menu com as faixas de todos os loops salvos, para uso no loop atual.
+- **Metrônomo** na saída de monitoração, com compasso e tempos no visor.
+- **4 pedais**: Wah Wah, Compressor, Fuzz e Distorção Solo.
+- **Afinador** para guitarra, baixo e violão.
+- **Mapa de atalhos**: teclas para gravação, reprodução, pedais, bateria, voz e pré-definições, também em segundo plano.
+- **Launcher**: atualização automática do launcher, instalação inicial e canais Release e Pre-release.
+
+### Alterado
+- Um botão por faixa: gravar, tocar e somar camada. O loop termina no momento em que o Rec é pressionado.
+- Amplificador limpo com mais folga: Reverb, Delay e Compressor sem distorção.
+- Compressor com efeito mais perceptível e Wah Wah sem perda nas notas agudas.
+- Distortion desligado e volume inicial das faixas em 50.
+- Launcher com nova tela de download e menu simplificado.
+- Textos do app e do launcher revisados.
+
+### Corrigido
+- O launcher só abre o PowerLoop ao clicar em Abrir.
+- O ruído da entrada não é gravado nem exibido em faixas sem som.
+
+### Removido
+- Play por faixa. Cada faixa tem Mudo, Volume e Apagar.
+
+## [0.2.13] - 2026-12-23
+
+### Alterado
+- Menu centralizado na tela, com altura fixa em todas as abas.
+
 ## [0.2.12] - 2026-12-23
 
 ### Novo

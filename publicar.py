@@ -184,6 +184,10 @@ def main():
                 elif chave and linha.strip():
                     itens[chave].append(linha)
         notas = "\n\n".join(f"### {k}\n" + "\n".join(itens[k]) for k in ordem if itens.get(k))
+        # texto próprio da Release ("## [0.2]"), quando houver: resume o número, sem o que mudou de uma parte para outra
+        proprio = re.search(r"^## \[" + re.escape(grande) + r"\][^\n]*\n(.*?)(?=^## \[|^\[)", log, re.S | re.M)
+        if proprio and proprio.group(1).strip():
+            notas = proprio.group(1).strip()
         if not notas:
             parar(f"não achei o texto das partes da {grande} no CHANGELOG.md")
 

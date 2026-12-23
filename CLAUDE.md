@@ -16,6 +16,11 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
 - Pedais com nome simples em português, sem marca nem nome registrado; "Wah wah".
 - Antes de publicar, reler cada texto novo e perguntar: "um app profissional escreveria assim?"
 
+## Janelas flutuantes (regra fixa do Ric)
+
+- Toda janela flutuante (afinador, menu de loops e as próximas) abre **no centro da tela**, na horizontal e na vertical.
+  Nunca presa no topo. Usar a classe `.modal`, sem mudar a posição dela.
+
 ## Versões
 
 - Partes da versão: 0.2.1, 0.2.2…; a Release se chama pelo número do meio (0.2).
