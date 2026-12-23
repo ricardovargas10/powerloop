@@ -13,6 +13,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+Versão 0.2.12, em teste.
+
+### Novo
+- **Perfil para decks de botões**: página do PowerLoop com 13 botões para o Ulanzi D200.
+- **Atalhos**: Metrônomo, Guitarra / Baixo e liga/desliga de cada pedal, também em segundo plano.
+
 ## [0.2.11] - 2026-12-22
 
 ### Novo

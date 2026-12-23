@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Ícones dos botões para decks (196 x 196). Cores e fonte iguais às do PowerLoop. O montar.py fotografa esta página e recorta. -->
+<style>
+  @font-face { font-family: "NHBold"; src: local("Neue Haas Grotesk Display Pro 75 Bold"), local("NeueHaasDisplay-Bold"); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 980px; height: 588px; display: grid; grid-template-columns: repeat(5, 196px); grid-auto-rows: 196px; background: #000; font-family: "NHBold", "Neue Haas Grotesk Display Pro", Arial, sans-serif; font-weight: 700; }
+  .k { width: 196px; height: 196px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(165deg, var(--c1), var(--c2)); color: var(--a); text-transform: uppercase; text-align: center; font-size: 24px; line-height: 1.05; }
+  .k svg { width: 104px; height: 88px; fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  .cheio { fill: currentColor; }
+  .loop { --c1: #3d1f6b; --c2: #170b2c; --a: #c7a2ff; } .bat { --c1: #6b5410; --c2: #261c03; --a: #ffd23f; }
+  .gate { --c1: #3c4046; --c2: #15171a; --a: #b8f25c; } .rev { --c1: #0f5560; --c2: #062a31; --a: #5be0ea; }
+  .comp { --c1: #1f3f73; --c2: #0b1a33; --a: #7fb2ff; } .fuzz { --c1: #6b1630; --c2: #2a0612; --a: #ff5c7a; }
+  .dist { --c1: #7a3410; --c2: #3a1505; --a: #ff9442; } .inst { --c1: #6a1424; --c2: #2c0710; --a: #f2c14e; }
+  .rec b { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9d9d, #ff3b3b 45%, #a80f0f); display: grid; place-items: center; color: #fff; font-size: 56px; }
+  .rec { font-size: 34px; color: #fff; }
+</style>
+<div class="k loop rec"><b>1</b>Rec</div>
+<div class="k loop rec"><b>2</b>Rec</div>
+<div class="k loop rec"><b>3</b>Rec</div>
+<div class="k loop rec"><b>4</b>Rec</div>
+<div class="k loop"><svg viewBox="0 0 104 88"><path class="cheio" d="M8 18v52l40-26z"/><rect class="cheio" x="64" y="22" width="32" height="44"/></svg><span>Tocar /<br>Parar</span></div>
+<div class="k loop"><svg viewBox="0 0 104 88"><path d="M38 6h28l18 76H20zM26 58h52M52 58 82 14"/></svg>Metrônomo</div>
+<div class="k bat"><svg viewBox="0 0 104 88"><ellipse cx="52" cy="40" rx="38" ry="13"/><path d="M14 40v28c0 8 17 14 38 14s38-6 38-14V40M44 36 14 6M60 36 90 6"/></svg>Bateria</div>
+<div class="k gate"><svg viewBox="0 0 104 88"><path d="M6 44h20M78 44h20M38 26v36M52 10v68M66 26v36"/></svg>Noise Gate</div>
+<div class="k rev"><svg viewBox="0 0 104 88"><circle class="cheio" cx="16" cy="44" r="7"/><path d="M36 26c10 10 10 26 0 36M56 14c17 17 17 43 0 60M76 4c23 23 23 57 0 80"/></svg>Reverb</div>
+<div class="k comp"><svg viewBox="0 0 104 88"><path d="M8 44h88M52 4v24M40 17l12 12 12-12M52 84V60M40 71l12-12 12 12"/></svg>Compressor</div>
+<div class="k fuzz"><svg viewBox="0 0 104 88"><path d="M6 44V14h23v60h23V14h23v60h23V44"/></svg>Fuzz</div>
+<div class="k dist"><svg viewBox="0 0 104 88"><path d="M6 44 20 12l14 64 18-64 18 64 14-64 14 32"/></svg>Distortion</div>
+<div class="k inst">Guitarra<svg viewBox="0 0 104 60" style="height:58px"><path d="M10 18h82M76 4l16 14-16 14M94 46H12M28 34 12 46l16 12"/></svg>Baixo</div>

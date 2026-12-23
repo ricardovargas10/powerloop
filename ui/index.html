@@ -1209,19 +1209,22 @@
   // ----- atalhos do teclado (definição) -----
   const ACOES = [{ grupo: "Loop station" }];
   for (let n = 1; n <= 9; n++) ACOES.push({ id: "rec" + n, nome: "Rec · faixa " + n }, { id: "mudo" + n, nome: "Mudo · faixa " + n });
-  ACOES.push({ id: "desfazer", nome: "Desfazer" }, { id: "pararTudo", nome: "Tocar / parar faixas" },
+  ACOES.push({ id: "desfazer", nome: "Desfazer" }, { id: "pararTudo", nome: "Tocar / parar faixas" }, { id: "metronomo", nome: "Metrônomo" },
     { grupo: "Bateria" }, { id: "bateria", nome: "Play / stop" }, { id: "virada", nome: "Virada" }, { id: "tap", nome: "Tap tempo" },
-    { grupo: "Pré-definições" });
+    { grupo: "Pedais" });
+  document.querySelectorAll(".pedals .pedal[data-p]").forEach(p => ACOES.push({ id: "pedal." + p.dataset.p.split(".")[0], nome: p.querySelector(".p-title").textContent }));
+  ACOES.push({ grupo: "Pré-definições" });
   for (let n = 1; n <= 4; n++) ACOES.push({ id: "som" + n, nome: "Pré-definição " + n });
   ACOES.push({ grupo: "Voz" }, { id: "mudoVoz", nome: "Mudo" });
-  ACOES.push({ grupo: "Geral" }, { id: "afinador", nome: "Afinador" }, { id: "telaCheia", nome: "Tela cheia" });
+  ACOES.push({ grupo: "Geral" }, { id: "instrumento", nome: "Guitarra / Baixo" }, { id: "afinador", nome: "Afinador" }, { id: "telaCheia", nome: "Tela cheia" });
   const PADRAO = { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT" };
   for (let n = 1; n <= 9; n++) { PADRAO["rec" + n] = "Digit" + n; PADRAO["mudo" + n] = "Shift+Digit" + n; }
   for (let n = 1; n <= 4; n++) PADRAO["som" + n] = "F" + n;
   PADRAO.telaCheia = "F11";
   PADRAO.mudoVoz = "KeyM";
   // globais: funcionam com o PowerLoop em segundo plano e no Stream Deck (ação Atalho); precisam de Ctrl ou Alt
-  const PADRAO_GLOBAL = { desfazer: "Ctrl+Alt+KeyZ", pararTudo: "Ctrl+Alt+Space", bateria: "Ctrl+Alt+KeyB", mudoVoz: "Ctrl+Alt+KeyM" };
+  const PADRAO_GLOBAL = { desfazer: "Ctrl+Alt+KeyZ", pararTudo: "Ctrl+Alt+Space", bateria: "Ctrl+Alt+KeyB", mudoVoz: "Ctrl+Alt+KeyM",
+    metronomo: "Ctrl+Alt+F5", "pedal.gate": "Ctrl+Alt+F6", "pedal.rev": "Ctrl+Alt+F7", "pedal.comp": "Ctrl+Alt+F8", "pedal.fuzz": "Ctrl+Alt+F9", "pedal.dist": "Ctrl+Alt+F10", instrumento: "Ctrl+Alt+F11" };
   for (let n = 1; n <= 4; n++) { PADRAO_GLOBAL["rec" + n] = "Ctrl+Alt+Digit" + n; PADRAO_GLOBAL["mudo" + n] = "Ctrl+Alt+Shift+Digit" + n; PADRAO_GLOBAL["som" + n] = "Ctrl+Alt+F" + n; }
   let atalhos = { ...PADRAO }, globais = { ...PADRAO_GLOBAL }, falhasGlobais = new Set();
   // atalhos salvos até a 0.2.10: o Play de cada faixa agora é o Mudo dela
@@ -1724,8 +1727,9 @@
   const ddInst = makeDropdown(document.getElementById("ddInst"), {
     label: () => INSTRUMENTOS[instAtual < 3 ? instAtual : 0],
     options: () => INSTRUMENTOS.slice(0, 3).map((nome, i) => ({ value: i, title: nome, selected: i === instAtual })),
-    onPick: o => { instAtual = o.value; mostrarInstrumento(instAtual); cmd("instrumento", o.value); }
+    onPick: o => escolherInstrumento(o.value)
   });
+  function escolherInstrumento(i) { instAtual = i; mostrarInstrumento(i); cmd("instrumento", i); }
   function mostrarInstrumento(i) {
     ddInst.refresh();
     const bass = i === 1;
@@ -1811,6 +1815,9 @@
     else if ((m = acao.match(/^som(\d)$/))) loadPreset(+m[1] - 1);
     else if (acao === "desfazer") cmd("loop.desfazer");
     else if (acao === "pararTudo") toggleAll();
+    else if (acao === "metronomo") btnMetro.click();
+    else if (acao.startsWith("pedal.")) { const p = document.querySelector(`.pedals .pedal[data-p="${acao.slice(6)}.on"] .fs`); if (p) p.click(); }
+    else if (acao === "instrumento") escolherInstrumento(instAtual === 1 ? 0 : 1);
     else if (acao === "bateria") toggleDrums();
     else if (acao === "virada") fill();
     else if (acao === "tap") tap();
