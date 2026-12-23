@@ -13,6 +13,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.1] - 2026-12-23
+
+### Novo
+- **Saturação**: pedal de ganho com resposta à palhetada. Toque leve permanece limpo, toque forte satura.
+- **Chorus**: modulação em estéreo, com os modos Chorus e Vibrato.
+- **Eco**: tempo livre de 60 a 1250 ms, nos tipos Analógico, Modulado e Reverso.
+- **Reverb de Mola**: ambiência de mola com ajuste de decaimento.
+- Os quatro pedais no mapa de atalhos.
+
+### Alterado
+- Sinal em estéreo a partir do Chorus, inclusive na gravação das faixas.
+- Pré-definições de versões anteriores mantêm os pedais novos desligados.
+
+### Corrigido
+- Barra de rolagem clara no menu.
+
 ## [0.2] - 2026-12-23
 
 ### Novo

@@ -298,8 +298,40 @@ namespace efx
     };
 }
 
+#include "EfeitosEstereo.h"
+
+namespace efx
+{
+    // Saturação: o som de uma entrada de mesa ou amplificador no limite. Palhetada leve sai limpa, forte satura.
+    // Dois estágios (um suave e um mais seco) e volume compensado: subir o ganho não aumenta o volume.
+    struct Saturacao
+    {
+        Biquad hp, dc, meio, lp;
+        float g = 1, nivel = 1;
+
+        static float seco (float x) noexcept { const float a = std::abs (x); return x / std::cbrt (1.0f + a * a * a); }
+
+        void setup (double fs, float ganho, float tom, float nivelDb)
+        {
+            hp.highPass (fs, 70); dc.highPass (fs, 30); meio.peak (fs, 900, 0.7, 2.5);
+            lp.lowPass (fs, 2200.0 * std::pow (4.0, (double) tom));
+            g = dbToGain (2.0f + ganho * 34.0f);
+            constexpr float ref = 0.12f;   // palhetada firme
+            // com muito ganho o som fica mais cheio e sustenta mais: desconta para o volume percebido não subir
+            nivel = ref / seco (softClip (ref * g, 0.18f) * 1.7f) * dbToGain (nivelDb - 7.0f * ganho * ganho);
+        }
+
+        float process (float x) noexcept
+        {
+            const float w = dc.process (softClip (hp.process (x) * g, 0.18f)) * 1.7f;
+            return lp.process (meio.process (seco (w))) * nivel;
+        }
+    };
+}
+
 // Corrente completa da guitarra:
-// gate → (baixo) → wah wah → compressor → fuzz → distorção solo → distorção → amp → caixa → delay → reverb
+// gate → (baixo) → wah wah → compressor → fuzz → distorção solo → distorção → saturação → amp → caixa
+// → chorus → eco → delay → reverb de mola → reverb   (do chorus em diante, em estéreo)
 class GuitarChain
 {
 public:
@@ -315,6 +347,10 @@ public:
         compOn, compSust, compAtaque, compNivel,
         fuzzOn, fuzzSust, fuzzTom, fuzzVolume,
         soloOn, soloModo, soloDrive, soloTom, soloNivel,
+        satOn, satGanho, satTom, satNivel,
+        chorusOn, chorusModo, chorusVel, chorusProf, chorusNivel,
+        ecoOn, ecoModo, ecoTempo, ecoRep, ecoMix,
+        molaOn, molaDecai, molaTom, molaMix,
         numParams
     };
 
@@ -330,7 +366,11 @@ public:
             "wah.on", "wah.modo", "wah.posicao", "wah.sens", "wah.intens",
             "comp.on", "comp.sust", "comp.ataque", "comp.nivel",
             "fuzz.on", "fuzz.sust", "fuzz.tom", "fuzz.volume",
-            "solo.on", "solo.modo", "solo.drive", "solo.tom", "solo.nivel"
+            "solo.on", "solo.modo", "solo.drive", "solo.tom", "solo.nivel",
+            "sat.on", "sat.ganho", "sat.tom", "sat.nivel",
+            "chorus.on", "chorus.modo", "chorus.vel", "chorus.prof", "chorus.nivel",
+            "eco.on", "eco.modo", "eco.tempo", "eco.rep", "eco.mix",
+            "mola.on", "mola.decai", "mola.tom", "mola.mix"
         };
 
         for (int i = 0; i < numParams; ++i)
@@ -346,7 +386,11 @@ public:
                                             0, 0, 35, 60, 50,                         // wah wah (desligado)
                                             0, 55, 30, 50,                            // compressor
                                             0, 60, 45, 55,                            // fuzz
-                                            0, 0, 55, 55, 55 };                       // distorção solo
+                                            0, 0, 55, 55, 55,                         // distorção solo
+                                            0, 45, 55, 50,                            // saturação
+                                            0, 0, 30, 50, 50,                         // chorus
+                                            0, 0, 28, 35, 30,                         // eco
+                                            0, 40, 60, 30 };                          // reverb de mola
         for (int i = 0; i < numParams; ++i) p[i].store (defaults[i]);
     }
 
@@ -378,7 +422,10 @@ public:
 
         wah.prepare (fs);
         comp.prepare (fs, 10, 150);
-        for (auto* f : { &fGate, &fDist, &fDelay, &fRev, &fAmp, &fAmpPre, &fBass, &fWah, &fComp, &fFuzz, &fSolo }) f->prepare (fs);
+        chorus.prepare (fs); eco.prepare (fs); mola.prepare (fs);
+        molaResto = 0;
+        for (auto* f : { &fGate, &fDist, &fDelay, &fRev, &fAmp, &fAmpPre, &fBass, &fWah, &fComp, &fFuzz, &fSolo, &fSat, &fChorus, &fEco, &fMola }) f->prepare (fs);
+        fSat.value = p[satOn] > 0.5f; fChorus.value = p[chorusOn] > 0.5f; fEco.value = p[ecoOn] > 0.5f; fMola.value = p[molaOn] > 0.5f;
         fWah.value = p[wahOn] > 0.5f; fComp.value = p[compOn] > 0.5f; fFuzz.value = p[fuzzOn] > 0.5f; fSolo.value = p[soloOn] > 0.5f;
         fGate.value = p[gateOn] > 0.5f; fDist.value = p[distOn] > 0.5f; fAmp.value = fAmpPre.value = p[ampOn] > 0.5f;
         fBass.value = p[modoBaixo] > 0.5f; fDelay.value = p[delayOn] > 0.5f; fRev.value = p[revOn] > 0.5f;
@@ -432,7 +479,7 @@ public:
         float* u = up.getChannelPointer (0);
         const int un = (int) up.getNumSamples();
         const bool distWanted = p[distOn] > 0.5f, ampWanted = p[ampOn] > 0.5f;
-        const bool fuzzWanted = p[fuzzOn] > 0.5f, soloWanted = p[soloOn] > 0.5f;
+        const bool fuzzWanted = p[fuzzOn] > 0.5f, soloWanted = p[soloOn] > 0.5f, satWanted = p[satOn] > 0.5f;
 
         for (int i = 0; i < un; ++i)
         {
@@ -472,6 +519,10 @@ public:
                 s += (w - s) * d;
             }
 
+            // saturação
+            const float sa = osFade (fSat, fSatOs, i, satWanted);
+            if (sa > 0) s += (sat.process (s) - s) * sa;
+
             // pré do amplificador
             const float a = ampFadeAt (i, ampWanted);
             if (a > 0)
@@ -487,6 +538,7 @@ public:
         }
 
         oversampler->processSamplesDown (block);
+        const bool chorusWanted = p[chorusOn] > 0.5f, ecoWanted = p[ecoOn] > 0.5f, molaWanted = p[molaOn] > 0.5f;
 
         for (int i = 0; i < n; ++i)
         {
@@ -503,13 +555,45 @@ public:
                 s += (w - s) * a;
             }
 
+            // chorus: daqui em diante o som é estéreo
+            float sl = s, sr = s;
+            const float cf = fChorus.next (chorusWanted);
+            if (cf > 0)
+            {
+                const float ch = cf * cf * (3.0f - 2.0f * cf);   // entra e sai em curva: a cópia pode estar em outra fase
+                float wl, wr;
+                chorus.process (s, wl, wr);
+                sl += (wl - s) * ch; sr += (wr - s) * ch;
+            }
+            else chorus.guardar (s);
+
+            // eco (as repetições continuam soando depois de desligar)
+            {
+                float el, er;
+                eco.process ((sl + sr) * 0.5f * fEco.next (ecoWanted), el, er);
+                sl += el * ecoWet; sr += er * ecoWet;
+            }
+
             // delay (as repetições continuam soando depois de desligar)
             const float dl = fDelay.next (p[delayOn] > 0.5f);
-            s += delay.process (s * dl, delayFeedback) * delayWet;
+            const float dw = delay.process ((sl + sr) * 0.5f * dl, delayFeedback) * delayWet;
+            sl += dw; sr += dw;
 
-            left[(size_t) i] = s * fRev.next (p[revOn] > 0.5f);
-            right[(size_t) i] = left[(size_t) i];
-            outL[i] = outR[i] = s;
+            // reverb de mola: depois de desligar, a cauda termina e as molas param de ser calculadas
+            const float mo = fMola.next (molaWanted);
+            if (mo > 0) molaResto = (int) (fs * 5);
+            if (molaResto > 0)
+            {
+                float ml, mr;
+                mola.process ((sl + sr) * 0.5f * mo, ml, mr);
+                sl += ml * molaWet; sr += mr * molaWet;
+                if (--molaResto == 0) mola.limpar();
+            }
+
+            const float rv = fRev.next (p[revOn] > 0.5f);
+            left[(size_t) i] = sl * rv;
+            right[(size_t) i] = sr * rv;
+            outL[i] = sl; outR[i] = sr;
         }
 
         // reverb estéreo (a cauda também continua depois de desligar)
@@ -531,7 +615,8 @@ private:
     std::vector<efx::Biquad*> allFilters()
     {
         std::vector<efx::Biquad*> v { &distHp, &distLp, &distLp2, &preHp, &stageHp, &dcBlock, &bassF, &midF, &trebleF, &presF,
-                                      &fzHp1, &fzLp1, &fzHp2, &fzLp2, &fzTomLp, &fzTomHp, &soHp, &soMid, &soLp, &soLp2 };
+                                      &fzHp1, &fzLp1, &fzHp2, &fzLp2, &fzTomLp, &fzTomHp, &soHp, &soMid, &soLp, &soLp2,
+                                      &sat.hp, &sat.dc, &sat.meio, &sat.lp };
         for (auto& c : cab) v.push_back (&c);
         return v;
     }
@@ -584,6 +669,16 @@ private:
         const double soTom = 1400.0 * std::pow (5.0, v (soloTom) / 100.0);
         soLp.lowPass (osFs, soTom); soLp2.lowPass (osFs, soTom * 1.6);
         soloLevel = efx::dbToGain (-41.0f + v (soloNivel) * 0.34f - (soloMeio ? 2.0f : 0.0f));
+
+        // saturação
+        sat.setup (osFs, v (satGanho) / 100.0f, v (satTom) / 100.0f, (v (satNivel) - 50.0f) * 0.24f);
+
+        // chorus, eco e reverb de mola
+        chorus.setup (v (chorusModo) > 0.5f, v (chorusVel) / 100.0f, v (chorusProf) / 100.0f, (v (chorusNivel) - 50.0f) * 0.12f);
+        eco.setup (juce::jlimit (0, 2, (int) std::round (v (ecoModo))), 0.060f + v (ecoTempo) / 100.0f * 1.190f, v (ecoRep) / 100.0f);
+        ecoWet = v (ecoMix) / 100.0f;
+        mola.setup (v (molaDecai) / 100.0f, v (molaTom) / 100.0f);
+        molaWet = v (molaMix) / 100.0f * 0.8f;
 
         // amplificador
         bassMode = v (modoBaixo) > 0.5f;
@@ -648,8 +743,14 @@ private:
     efx::OctaveDown octave;
     efx::Delay delay;
     juce::Reverb reverb;
-    efx::Fade fGate, fDist, fDelay, fRev, fAmp, fAmpPre, fBass, fWah, fComp, fFuzz, fSolo;
-    float fDistOs = 0, fAmpOs = 0, fFuzzOs = 0, fSoloOs = 0;
+    efx::Fade fGate, fDist, fDelay, fRev, fAmp, fAmpPre, fBass, fWah, fComp, fFuzz, fSolo, fSat, fChorus, fEco, fMola;
+    float fDistOs = 0, fAmpOs = 0, fFuzzOs = 0, fSoloOs = 0, fSatOs = 0;
+    efx::Saturacao sat;
+    efx::Chorus chorus;
+    efx::Eco eco;
+    efx::ReverbMola mola;
+    float ecoWet = 0.3f, molaWet = 0.3f;
+    int molaResto = 0;
     efx::WahWah wah;
     efx::Compressor comp;
     bool octaveWarm = false, bassMode = false;

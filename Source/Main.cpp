@@ -3,6 +3,7 @@
 #include "AudioEngine.h"
 #include "AtalhosGlobais.h"
 #include "TesteLoop.h"
+#include "TestePedais.h"
 
 void barraEscura (void* nativeHandle);   // Janela.cpp
 
@@ -551,6 +552,14 @@ public:
             { "p5-distorcao-solo", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "solo.on", 1 } } },
             { "p6-distorcao-solo-chave-solo", { { "dist.on", 0 }, { "delay.on", 0 }, { "rev.on", 0 }, { "solo.on", 1 }, { "solo.modo", 1 } } },
             { "p7-tudo-junto-no-max", { { "wah.on", 1 }, { "wah.intens", 100 }, { "comp.on", 1 }, { "comp.sust", 100 }, { "fuzz.on", 1 }, { "fuzz.sust", 100 }, { "solo.on", 1 }, { "solo.drive", 100 }, { "solo.modo", 1 } } },
+            { "p8-saturacao", { { "delay.on", 0 }, { "rev.on", 0 }, { "sat.on", 1 } } },
+            { "p9-saturacao-max", { { "delay.on", 0 }, { "rev.on", 0 }, { "sat.on", 1 }, { "sat.ganho", 100 } } },
+            { "p10-chorus", { { "delay.on", 0 }, { "rev.on", 0 }, { "chorus.on", 1 } } },
+            { "p11-vibrato", { { "delay.on", 0 }, { "rev.on", 0 }, { "chorus.on", 1 }, { "chorus.modo", 1 }, { "chorus.vel", 70 } } },
+            { "p12-eco-analogico", { { "delay.on", 0 }, { "rev.on", 0 }, { "eco.on", 1 } } },
+            { "p13-eco-modulado", { { "delay.on", 0 }, { "rev.on", 0 }, { "eco.on", 1 }, { "eco.modo", 1 } } },
+            { "p14-eco-reverso", { { "delay.on", 0 }, { "rev.on", 0 }, { "eco.on", 1 }, { "eco.modo", 2 }, { "eco.mix", 100 } } },
+            { "p15-reverb-de-mola", { { "delay.on", 0 }, { "rev.on", 0 }, { "mola.on", 1 } } },
         };
         juce::String logPedais;
 
@@ -580,6 +589,9 @@ public:
         }
 
         folder.getChildFile ("13-pedais.txt").replaceWithText (logPedais);
+
+        // saturação, chorus, eco e reverb de mola: medidas e limites
+        folder.getChildFile ("18-pedais-estereo.txt").replaceWithText (TestePedais::rodar (dry, fs));
 
         // loop: gravação, camadas, marcador, corte, salvar e abrir
         folder.getChildFile ("17-loop.txt").replaceWithText (TesteLoop::rodar (folder));

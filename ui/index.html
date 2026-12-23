@@ -133,7 +133,7 @@
   .modal-tabs button.on { color: #f2c14e; border-color: #4a3f1a; background: #1f1a0c; }
   .modal-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #2c3037; background: #0e0f12; color: var(--text); font-size: 18px; cursor: pointer; }
   .modal-close:hover { border-color: #f2c14e; }
-  .modal-body { padding: 16px 20px 20px; overflow: auto; }
+  .modal-body { padding: 16px 20px 20px; overflow: auto; color-scheme: dark; }
   /* menu com abas: altura fixa, para as abas não saírem do lugar ao trocar */
   #modal .modal-box { height: min(620px, calc(100vh - 60px)); }
   #modal .modal-body { flex: 1; }
@@ -405,6 +405,10 @@
   .p-comp  { --c1: #1f3f73; --c2: #0b1a33; --accent: #7fb2ff; }
   .p-fuzz  { --c1: #6b1630; --c2: #2a0612; --accent: #ff5c7a; }
   .p-solo  { --c1: #7a5a08; --c2: #332402; --accent: #ffd04a; }
+  .p-sat   { --c1: #6a5a48; --c2: #2a231b; --accent: #f0d9b0; }
+  .p-chorus { --c1: #3a2f8a; --c2: #15103d; --accent: #a99bff; }
+  .p-eco   { --c1: #4f6312; --c2: #1d2605; --accent: #d3ec5a; }
+  .p-mola  { --c1: #56626f; --c2: #1e252c; --accent: #cfe3f5; }
   .p-seg { align-self: flex-start; margin: -4px 0 14px; }
   .p-seg button { font-size: 10px; padding: 5px 10px; }
   .pedal .p-seg button.on { background: var(--accent); color: #141414; }
@@ -715,6 +719,53 @@
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
+      <div class="pedal p-sat off" data-p="sat.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Saturação</div><div class="p-sub">Ganho de entrada valvulado</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Ganho" data-value="45" data-p="sat.ganho"></div>
+          <div class="knob" data-label="Tom" data-value="55" data-p="sat.tom"></div>
+          <div class="knob" data-label="Nível" data-value="50" data-p="sat.nivel"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-chorus off" data-p="chorus.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Chorus</div><div class="p-sub">Modulação em estéreo</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="seg p-seg" data-group data-p="chorus.modo" title="Chorus: soma o som direto ao modulado. Vibrato: somente o som modulado."><button class="on">Chorus</button><button>Vibrato</button></div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Velocidade" data-value="30" data-p="chorus.vel"></div>
+          <div class="knob" data-label="Profundidade" data-value="50" data-p="chorus.prof"></div>
+          <div class="knob" data-label="Nível" data-value="50" data-p="chorus.nivel"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-eco off" data-p="eco.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Eco</div><div class="p-sub">Repetições com tempo livre</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="seg p-seg" data-group data-p="eco.modo" title="Analógico: repetições progressivamente mais escuras. Modulado: chorus nas repetições. Reverso: repetições invertidas."><button class="on">Analógico</button><button>Modulado</button><button>Reverso</button></div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Tempo" data-value="28" data-p="eco.tempo" data-min="60" data-max="1250" data-suffix=" ms"></div>
+          <div class="knob" data-label="Repetições" data-value="35" data-p="eco.rep"></div>
+          <div class="knob" data-label="Mix" data-value="30" data-p="eco.mix"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
       <div class="pedal p-delay on" data-p="delay.on">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
@@ -727,6 +778,21 @@
           <div class="knob" data-label="Tempo" data-value="62" data-p="delay.tempo" data-steps="1/16,1/8,1/8 pont.,1/4,1/2"></div>
           <div class="knob" data-label="Repetições" data-value="40" data-p="delay.rep"></div>
           <div class="knob" data-label="Mix" data-value="25" data-p="delay.mix"></div>
+        </div>
+        <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
+      </div>
+
+      <div class="pedal p-mola off" data-p="mola.on">
+        <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+        <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
+        <div class="p-head">
+          <div><div class="p-title">Reverb de Mola</div><div class="p-sub">Ambiência de mola</div></div>
+          <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
+        </div>
+        <div class="knobs c3">
+          <div class="knob" data-label="Decaimento" data-value="40" data-p="mola.decai"></div>
+          <div class="knob" data-label="Tom" data-value="60" data-p="mola.tom"></div>
+          <div class="knob" data-label="Mix" data-value="30" data-p="mola.mix"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
@@ -2011,6 +2077,8 @@
       else { p = document.querySelector(`.pedals .pedal[data-p="${key}"]`); fsEl = p && p.querySelector(".fs"); }
       if (p && fsEl && p.classList.contains("on") !== !!on) fsEl.click();
     });
+    // pré-definição salva antes de um pedal existir: ele fica desligado
+    if (st.pedais) document.querySelectorAll(".pedals .pedal[data-p].on").forEach(p => { if (!(p.dataset.p in st.pedais)) p.querySelector(".fs").click(); });
     const g = st.grupos || {};
     if (g.bateriaModo !== undefined) clickIndex("#drMode button", g.bateriaModo);
     if (g.bateriaEstilo !== undefined) clickIndex("#drStyles .chip", g.bateriaEstilo);
