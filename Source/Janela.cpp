@@ -1,4 +1,5 @@
-// O que é direto do Windows nas janelas do app e do launcher: barra de cima escura e trazer o app para a frente.
+// O que é direto do Windows nas janelas do app e do launcher: barra de cima escura, abrir o app no mesmo ícone
+// da barra de tarefas e trazer ele para a frente.
 #include <windows.h>
 #include <dwmapi.h>
 #include <string>
@@ -51,6 +52,27 @@ namespace
         }
         return TRUE;
     }
+}
+
+// Abre o PowerLoop com a identificação do launcher na barra de tarefas. Sem isso o Windows trata os dois .exe como
+// programas diferentes e mostra um segundo ícone ao lado do que a pessoa fixou.
+// A identificação de um programa sem uma própria é o caminho do .exe: a mesma que o atalho fixado do launcher usa.
+bool abrirNoIconeDoLauncher (const wchar_t* exe, const wchar_t* argumentos, const wchar_t* launcher)
+{
+    std::wstring linha = L"\"" + std::wstring (exe) + L"\" " + argumentos, id (launcher);
+
+    STARTUPINFOW inicio {};
+    inicio.cb = sizeof (inicio);
+    inicio.dwFlags = STARTF_TITLEISAPPID;
+    inicio.lpTitle = id.data();
+
+    PROCESS_INFORMATION processo {};
+    if (! CreateProcessW (exe, linha.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &inicio, &processo))
+        return false;
+
+    CloseHandle (processo.hThread);
+    CloseHandle (processo.hProcess);
+    return true;
 }
 
 // Põe a janela do PowerLoop por cima das outras. Devolve false enquanto ela ainda não apareceu.

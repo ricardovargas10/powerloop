@@ -3,6 +3,12 @@
 O PowerLoop Launcher tem versão própria, separada da versão do PowerLoop: correção sobe o último número,
 novidade sobe o do meio.
 
+## [1.0.3] - 2026-12-23
+
+### Corrigido
+- Atalhos recriados a cada abertura do launcher. A criação ocorre somente na primeira instalação.
+- Segundo ícone na barra de tarefas ao abrir o PowerLoop.
+
 ## [1.0.2] - 2026-12-23
 
 ### Alterado

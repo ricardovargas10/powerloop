@@ -6,7 +6,7 @@ project(PowerLoop VERSION 0.3.1 LANGUAGES C CXX)
 set(POWERLOOP_TESTE "")
 # Launcher: versão própria, separada da do app. Suba só quando o launcher mudar (correção = último número, novidade = o do meio).
 # Sempre acima de 0.x: os launchers até a 0.2.1 usavam o número do app e não podem ficar por cima deste.
-set(POWERLOOP_LAUNCHER_VERSAO 1.0.2)
+set(POWERLOOP_LAUNCHER_VERSAO 1.0.3)
 # Número interno que os launchers comparam (1.2.3 = 10203). Sai da versão acima: não editar.
 string(REPLACE "." ";" LV "${POWERLOOP_LAUNCHER_VERSAO}")
 list(GET LV 0 LV_A)

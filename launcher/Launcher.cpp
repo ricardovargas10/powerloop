@@ -17,6 +17,7 @@
 
 void barraEscura (void* nativeHandle);                              // Source/Janela.cpp
 bool trazerPowerLoopPraFrente (const wchar_t* pastaVersoes);        // Source/Janela.cpp
+bool abrirNoIconeDoLauncher (const wchar_t* exe, const wchar_t* argumentos, const wchar_t* launcher);
 
 namespace
 {
@@ -76,7 +77,8 @@ namespace
     juce::File exeDa (const juce::String& tag) { return pastaVersoes().getChildFile (juce::File::createLegalFileName (tag)).getChildFile ("PowerLoop.exe"); }
     juce::File arquivoEscolha() { return pastaBase().getChildFile ("escolha.txt"); }
 
-    // O launcher se instala numa pasta fixa e cria os atalhos "PowerLoop" (área de trabalho e menu Iniciar).
+    // O launcher se instala numa pasta fixa. Os atalhos "PowerLoop" (área de trabalho e menu Iniciar) são criados uma vez só,
+    // na primeira instalação do PC: depois disso são da pessoa, que pode mover, renomear ou apagar.
     // Assim ele sempre abre antes do app. Rodando da pasta do projeto (build), só faz isso com --instalar ou no teste.
     juce::File launcherInstalado() { return pastaBase().getChildFile ("Launcher").getChildFile ("PowerLoop Launcher.exe"); }
     juce::File arquivoGeracao()    { return launcherInstalado().getSiblingFile ("geracao.txt"); }
@@ -128,6 +130,7 @@ namespace
 
         auto eu = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
         auto destino = launcherInstalado();
+        const bool primeiraInstalacao = ! destino.existsAsFile();
         destino.getSiblingFile ("PowerLoop Launcher.exe.old").deleteFile();   // sobra da última atualização
 
         if (eu != destino)
@@ -148,7 +151,7 @@ namespace
                  || destino.getSiblingFile ("versao.txt").loadFileAsString().trim() != versaoLauncher)
             marcarInstalado();
 
-        if (! destino.existsAsFile() || modoTeste())
+        if (! primeiraInstalacao || ! destino.existsAsFile())
             return;
 
         auto atalho = [&destino] (const juce::File& pasta)
@@ -156,9 +159,14 @@ namespace
             if (pasta.isDirectory())
                 destino.createShortcut ("PowerLoop", pasta.getChildFile ("PowerLoop.lnk"));
         };
+        if (modoTeste())   // o teste nunca mexe na área de trabalho de verdade: usa estas pastas, se existirem
+        {
+            atalho (pastaBase().getChildFile ("teste-area-de-trabalho"));
+            atalho (pastaBase().getChildFile ("teste-menu-iniciar"));
+            return;
+        }
         atalho (juce::File::getSpecialLocation (juce::File::userDesktopDirectory));
-        auto menu = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Microsoft/Windows/Start Menu/Programs");
-        atalho (menu);
+        atalho (juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Microsoft/Windows/Start Menu/Programs"));
     }
 
     juce::String perfilEscolhido() { return arquivoEscolha().loadFileAsString().trim() == "teste" ? "teste" : "estavel"; }
@@ -356,7 +364,11 @@ private:
         {
             auto tag = valor.toString().isNotEmpty() ? valor.toString() : versaoAtual (perfilEscolhido());
             auto exe = exeDa (tag);
-            if (exe.existsAsFile() && exe.startAsProcess ("--launcher"))
+            const bool abriu = exe.existsAsFile()
+                && (abrirNoIconeDoLauncher (exe.getFullPathName().toWideCharPointer(), L"--launcher",
+                                            launcherInstalado().getFullPathName().toWideCharPointer())
+                    || exe.startAsProcess ("--launcher"));
+            if (abriu)
             {
                 // abrir não muda a versão de nenhum canal: isso é só do instalar/atualizar
                 anotar ("abriu o PowerLoop " + tag);
