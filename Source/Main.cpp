@@ -1,6 +1,7 @@
 #include <JuceHeader.h>
 #include "BinaryData.h"
 #include "AudioEngine.h"
+#include "Dados.h"
 #include "AtalhosGlobais.h"
 #include "TesteSom.h"
 
@@ -64,12 +65,14 @@ namespace
         if (modoDev && devFile.existsAsFile())
             return fileResource (devFile, mimeFor (path));
 
-        // Senão, usa a tela embutida no programa
-        auto resName = path.removeCharacters ("-").replaceCharacter ('.', '_').replaceCharacter ('/', '_');
-        int size = 0;
+        // Senão, usa a tela embutida no programa. Ela é achada só pelo nome do arquivo: não pode haver dois iguais na pasta ui
+        const auto nome = path.contains ("/") ? path.fromLastOccurrenceOf ("/", false, false) : path;
 
-        if (auto* data = BinaryData::getNamedResource (resName.toRawUTF8(), size))
+        for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
         {
+            if (nome != BinaryData::originalFilenames[i]) continue;
+            int size = 0;
+            auto* data = BinaryData::getNamedResource (BinaryData::namedResourceList[i], size);
             Resource r;
             r.data.resize ((size_t) size);
             std::memcpy (r.data.data(), data, (size_t) size);
@@ -86,11 +89,13 @@ class MainComponent : public juce::Component,
                       private juce::Timer
 {
 public:
-    MainComponent()
+    // roteiro: só nos testes. A tela roda sem abrir os aparelhos de som, e o resultado vai para um arquivo
+    MainComponent (Dados d, const juce::String& roteiro) : dados (std::move (d)), teste (roteiro)
     {
         engine.onDevicesChanged = [this] { sendDevices(); sendStatus(); };
-        migrarPastasAntigas();
-        engine.start (appFolder());
+        if (teste.isEmpty()) migrarPastasAntigas();
+        dados.copiar (POWERLOOP_VERSAO);
+        engine.start (dados.app, teste.isEmpty());
 
         addAndMakeVisible (browser);
         browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
@@ -118,8 +123,8 @@ private:
         return Opt{}
             .withBackend (Opt::Backend::webview2)
             .withWinWebView2Options (Opt::WinWebView2{}
-                                         .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory)
-                                                                  .getChildFile ("PowerLoop"))
+                                         .withUserDataFolder (teste.isEmpty() ? juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("PowerLoop")
+                                                                              : dados.app.getChildFile ("webview"))
                                          .withBackgroundColour (juce::Colour (0xff0d0e10))
                                          .withStatusBarDisabled())
             .withNativeIntegrationEnabled()
@@ -254,9 +259,8 @@ private:
         }
         else if (action == "dados.salvar")
         {
-            auto key = cleanName (value["chave"].toString());
-            if (key.isNotEmpty())
-                dataFolder().getChildFile (key + ".json").replaceWithText (value["valor"].toString());
+            if (const auto chave = cleanName (value["chave"].toString()); chave.isNotEmpty())
+                dados.salvar (chave, value["valor"].toString());
             return true;
         }
         else return false;
@@ -276,18 +280,12 @@ private:
     }
 
 public:
-    static juce::File appFolder()   { return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("PowerLoop"); }
-    static juce::File dataFolder()  { auto f = appFolder().getChildFile ("dados"); f.createDirectory(); return f; }
-    static juce::File loopsFolder()
-    {
-        auto f = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("PowerLoop").getChildFile ("Loops");
-        f.createDirectory();
-        return f;
-    }
+    juce::File loopsFolder() const { dados.loops.createDirectory(); return dados.loops; }
 
     // O app se chamava "Pedaleira do Ric": copia o que já estava salvo (as pastas antigas ficam como estão)
-    static void migrarPastasAntigas()
+    void migrarPastasAntigas()
     {
+        const auto appFolder = [this] { return dados.app; };
         auto velhaApp = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("PedaleiraDoRic");
         if (! appFolder().exists() && velhaApp.isDirectory())
             velhaApp.copyDirectoryTo (appFolder());
@@ -299,8 +297,8 @@ public:
     }
 
     // ----- tela cheia -----
-    static juce::File windowFile()  { return appFolder().getChildFile ("tela-cheia.txt"); }
-    static bool telaCheiaSalva()     { return windowFile().loadFileAsString().trim() == "1"; }
+    juce::File windowFile() const   { return dados.app.getChildFile ("tela-cheia.txt"); }
+    bool telaCheiaSalva() const     { return windowFile().loadFileAsString().trim() == "1"; }
 
     bool telaCheiaAgora()
     {
@@ -375,10 +373,7 @@ private:
 
     void sendStoredData()
     {
-        auto* o = new juce::DynamicObject();
-        for (auto& f : dataFolder().findChildFiles (juce::File::findFiles, false, "*.json"))
-            o->setProperty (f.getFileNameWithoutExtension(), f.loadFileAsString());
-        browser.emitEventIfBrowserIsVisible ("dados", juce::var (o));
+        browser.emitEventIfBrowserIsVisible ("dados", dados.ler());
     }
 
     void sendTransport()
@@ -429,6 +424,7 @@ private:
 
     void timerCallback() override
     {
+        if (teste.isNotEmpty()) engine.semAparelho (1600);   // 1/30 s de som, no lugar da placa
         auto* obj = new juce::DynamicObject();
         obj->setProperty ("guitarra", engine.takeGuitarPeak());
         obj->setProperty ("voz", engine.takeMicPeak());
@@ -458,8 +454,27 @@ private:
 
         if (++ticks % 15 == 0)
             sendStatus();
+
+        if (teste.isNotEmpty())
+            andarTeste();
     }
 
+    // Teste do programa de verdade: roda o roteiro na tela e grava o que ele deixar em window.RESULTADO
+    void andarTeste()
+    {
+        if (ticks == 30) browser.evaluateJavascript (teste);
+        if (ticks > 30 && ticks % 5 == 0)
+            browser.evaluateJavascript ("window.RESULTADO || ''", [this] (juce::WebBrowserComponent::EvaluationResult r)
+            {
+                const auto* v = r.getResult();
+                if ((v == nullptr || v->toString().isEmpty()) && ticks < 30 * 20) return;
+                dados.app.getChildFile ("resultado.txt").replaceWithText (v != nullptr && v->toString().isNotEmpty() ? v->toString() : juce::String ("sem resultado"));
+                juce::JUCEApplication::getInstance()->systemRequestedQuit();
+            });
+    }
+
+    const Dados dados;
+    const juce::String teste;
     AudioEngine engine;
     juce::WebBrowserComponent browser { makeOptions() };
     AtalhosGlobais globais;   // depois do browser: para antes dele ao fechar
@@ -475,7 +490,7 @@ public:
     const juce::String getApplicationName() override       { return JUCE_APPLICATION_NAME_STRING; }
     const juce::String getApplicationVersion() override    { return POWERLOOP_VERSAO; }
     // só um PowerLoop aberto por vez (o teste interno pode rodar junto)
-    bool moreThanOneInstanceAllowed() override             { return getCommandLineParameters().contains ("--teste-som"); }
+    bool moreThanOneInstanceAllowed() override             { return getCommandLineParameters().contains ("--teste-"); }
 
     void initialise (const juce::String& args) override
     {
@@ -483,6 +498,13 @@ public:
         {
             TesteSom::rodar (juce::File (args.fromFirstOccurrenceOf ("--teste-som", false, false).trim().unquoted()));
             quit();
+            return;
+        }
+
+        if (args.contains ("--teste-tela"))   // teste interno: a tela no programa de verdade, com tudo salvo em uma pasta separada (que traz o roteiro.js)
+        {
+            const juce::File pasta (args.fromFirstOccurrenceOf ("--teste-tela", false, false).trim().unquoted());
+            mainWindow.reset (new MainWindow (getApplicationName(), Dados::em (pasta), pasta.getChildFile ("roteiro.js").loadFileAsString()));
             return;
         }
 
@@ -499,7 +521,7 @@ public:
             return;
         }
 
-        mainWindow.reset (new MainWindow (getApplicationName()));
+        mainWindow.reset (new MainWindow (getApplicationName(), Dados::daPessoa(), {}));
     }
 
     void anotherInstanceStarted (const juce::String&) override
@@ -514,19 +536,27 @@ public:
     class MainWindow : public juce::DocumentWindow
     {
     public:
-        explicit MainWindow (const juce::String& name)
-            : DocumentWindow (name, juce::Colour (0xff0d0e10), DocumentWindow::allButtons)
+        MainWindow (const juce::String& name, Dados dados, const juce::String& roteiro)
+            : DocumentWindow (name, juce::Colour (0xff0d0e10), DocumentWindow::allButtons, false), teste (roteiro.isNotEmpty())
         {
+            addToDesktop (getDesktopWindowStyleFlags());
             setUsingNativeTitleBar (true);
-            auto* content = new MainComponent();
+            auto* content = new MainComponent (std::move (dados), roteiro);
             setContentOwned (content, true);
             setResizable (true, true);
-            centreWithSize (getWidth(), getHeight());
+            if (teste) setTopLeftPosition (-8000, -8000);      // fora da tela, para não aparecer
+            else       centreWithSize (getWidth(), getHeight());
             setVisible (true);
             barraEscura (getWindowHandle());
 
-            if (MainComponent::telaCheiaSalva())
+            if (content->telaCheiaSalva())
                 juce::Desktop::getInstance().setKioskModeComponent (this, false);
+        }
+
+        // no teste, a janela não pega o teclado de quem está usando o computador
+        int getDesktopWindowStyleFlags() const override
+        {
+            return DocumentWindow::getDesktopWindowStyleFlags() | (teste ? juce::ComponentPeer::windowIgnoresKeyPresses : 0);
         }
 
         void closeButtonPressed() override
@@ -535,6 +565,8 @@ public:
         }
 
     private:
+        const bool teste;
+
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
     };
 

@@ -29,7 +29,7 @@ AudioEngine::~AudioEngine()
     stop();
 }
 
-void AudioEngine::start (const juce::File& settingsFolder)
+void AudioEngine::start (const juce::File& settingsFolder, bool abrirAparelhos)
 {
     settingsFolder.createDirectory();
     audioFile = settingsFolder.getChildFile ("audio.xml");
@@ -38,6 +38,8 @@ void AudioEngine::start (const juce::File& settingsFolder)
     o.applicationName = "PowerLoop";
     o.filenameSuffix = ".settings";
     props = std::make_unique<juce::PropertiesFile> (settingsFolder.getChildFile ("escolhas.settings"), o);
+
+    if (! abrirAparelhos) { preparar (48000.0, 480, 480, 480); return; }
 
     auto saved = juce::XmlDocument::parse (audioFile);
     deviceManager.initialise (2, 2, saved.get(), true);
@@ -433,11 +435,21 @@ AudioEngine::Status AudioEngine::getStatus()
 
 void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
+    preparar (device->getCurrentSampleRate(), device->getCurrentBufferSizeSamples(), device->getInputLatencyInSamples(), device->getOutputLatencyInSamples());
+}
+
+void AudioEngine::semAparelho (int amostras)
+{
+    juce::AudioBuffer<float> som (2, amostras);
+    audioDeviceIOCallbackWithContext (nullptr, 0, som.getArrayOfWritePointers(), 2, amostras, {});
+}
+
+void AudioEngine::preparar (double fs, int bloco, int atrasoEntrada, int atrasoSaida)
+{
     gain = 0.0f;   // entra do silêncio, sem estalo
     chanEnv[0] = chanEnv[1] = 0.0f;
-    const double fs = device->getCurrentSampleRate();
     afinador.preparar (fs);
-    const int maxBlock = juce::jmax (device->getCurrentBufferSizeSamples(), 1024);
+    const int maxBlock = juce::jmax (bloco, 1024);
     chain.prepare (fs, maxBlock);
     voz.prepare (fs, chain.maxBlockSize());
     violao.prepare (fs);
@@ -445,7 +457,7 @@ void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
         v->assign ((size_t) chain.maxBlockSize(), 0.0f);
     micEnv[0] = micEnv[1] = 0.0f;
     instVisto = -1;
-    groove.prepare (fs, device->getInputLatencyInSamples() + device->getOutputLatencyInSamples(), device->getOutputLatencyInSamples());
+    groove.prepare (fs, atrasoEntrada + atrasoSaida, atrasoSaida);
 }
 
 void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,

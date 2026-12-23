@@ -13,6 +13,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.3] - 2026-12-23
+
+### Novo
+- Volume geral restaurado ao abrir o app.
+- Cópia de segurança automática de pré-definições, atalhos e ajustes a cada nova versão.
+
+### Alterado
+- Valores de pedais, amplificador, voz, bateria e loop centralizados, independentes da interface.
+
 ## [0.3.2] - 2026-12-23
 
 ### Corrigido

@@ -1,0 +1,101 @@
+// Tudo o que tem valor no PowerLoop: nome, valor de fábrica, limites, como o motor recebe e onde é salvo.
+// Pedal novo: uma entrada em PEDAIS, as cores dele na aparência e o som no motor.
+// Os valores vão de 0 a 100; min, max e sufixo dizem só como o número aparece.
+
+export const PEDAIS = [
+  { id: "gate", nome: "Noise Gate", sub: "Reduz ruídos e chiados", ligado: 1,
+    controles: [["limite", "Limite", 45, { min: -80, max: 0, sufixo: " dB" }], ["soltura", "Soltura", 30, { min: 20, max: 300, sufixo: " ms" }]] },
+  { id: "wah", nome: "Wah Wah", sub: "Filtro de timbre variável",
+    modo: { opcoes: ["Automático", "Parado"], dica: "Automático: responde à intensidade da palhetada. Parado: mantém a posição escolhida." },
+    controles: [["posicao", "Posição", 35], ["sens", "Abertura", 60], ["intens", "Intensidade", 50]] },
+  { id: "comp", nome: "Compressor", sub: "Mais sustentação e uniformidade",
+    controles: [["sust", "Sustentação", 55], ["ataque", "Ataque", 30], ["nivel", "Nível", 50]] },
+  { id: "fuzz", nome: "Fuzz", sub: "Distorção saturada e encorpada",
+    controles: [["sust", "Sustentação", 60], ["tom", "Tom", 45], ["volume", "Volume", 55]] },
+  { id: "solo", nome: "Distorção Solo", sub: "Para riffs e solos",
+    modo: { opcoes: ["Normal", "Solo"], dica: "Solo: realça as frequências médias para destacar o solo." },
+    controles: [["drive", "Drive", 55], ["tom", "Tom", 55], ["nivel", "Nível", 55]] },
+  { id: "dist", nome: "Distortion", sub: "Distorção clássica de pedal",
+    controles: [["drive", "Drive", 65], ["tom", "Tom", 50], ["nivel", "Nível", 70]] },
+  { id: "sat", nome: "Saturação", sub: "Ganho de entrada valvulado",
+    controles: [["ganho", "Ganho", 45], ["tom", "Tom", 55], ["nivel", "Nível", 50]] },
+  { id: "chorus", nome: "Chorus", sub: "Modulação em estéreo",
+    modo: { opcoes: ["Chorus", "Vibrato"], dica: "Chorus: soma o som direto ao modulado. Vibrato: somente o som modulado." },
+    controles: [["vel", "Velocidade", 30], ["prof", "Profundidade", 50], ["nivel", "Nível", 50]] },
+  { id: "eco", nome: "Eco", sub: "Repetições com tempo livre",
+    modo: { opcoes: ["Analógico", "Modulado", "Reverso"], dica: "Analógico: repetições progressivamente mais escuras. Modulado: chorus nas repetições. Reverso: repetições invertidas." },
+    controles: [["tempo", "Tempo", 28, { min: 60, max: 1250, sufixo: " ms" }], ["rep", "Repetições", 35], ["mix", "Mix", 30]] },
+  { id: "delay", nome: "Delay", sub: "Eco sincronizado com o andamento", ligado: 1, segueBateria: true,
+    controles: [["tempo", "Tempo", 62, { passos: ["1/16", "1/8", "1/8 pont.", "1/4", "1/2"] }], ["rep", "Repetições", 40], ["mix", "Mix", 25]] },
+  { id: "mola", nome: "Reverb de Mola", sub: "Ambiência de mola",
+    controles: [["decai", "Decaimento", 40], ["tom", "Tom", 60], ["mix", "Mix", 30]] },
+  { id: "rev", nome: "Reverb", sub: "Ambiência de sala", ligado: 1,
+    controles: [["tamanho", "Tamanho", 55], ["tom", "Tom", 45], ["mix", "Mix", 30]] }
+];
+
+export const AMPLIFICADOR = [["ganho", "Ganho", 62], ["grave", "Grave", 55], ["medio", "Médio", 48], ["agudo", "Agudo", 60], ["presenca", "Presença", 40], ["volume", "Volume", 70]];
+
+export const VOZ = {
+  controles: [["limpeza", "Limpeza", 50], ["compressor", "Compressor", 45], ["grave", "Grave", 50], ["médio", "Médio", 50], ["agudo", "Agudo", 55], ["reverb", "Reverb", 20], ["eco", "Eco", 10], ["volume", "Volume", 75]],
+  dobra: ["dobra", "Quantidade", 35],
+  harmonia: ["Desligada", "3ª", "5ª", "Oitava"],
+  zoeira: ["Desligado", "Rádio", "Megafone", "Robô", "Voz grossa", "Voz fina"]
+};
+
+export const INSTRUMENTOS = ["Guitarra", "Baixo", "Violão", "Voz"];      // a Voz existe só como instrumento de faixa
+
+// bateria: 16 passos de bumbo, caixa e chimbal
+export const PECAS_DA_BATERIA = ["Bumbo", "Caixa", "Chimbal"];
+export const MODOS_DA_BATERIA = ["Desligada", "Só clique", "Bateria"];
+export const ESTILOS = [
+  { nome: "Rock",   padrao: ["1000000010100000", "0000100000001000", "1010101010101010"] },
+  { nome: "Pop",    padrao: ["1000001010000000", "0000100000001000", "1010101010101010"] },
+  { nome: "Funk",   padrao: ["1001001000100100", "0000100101001000", "1111111111111111"] },
+  { nome: "Balada", padrao: ["1000000010000000", "0000000000001000", "1010101010101010"] },
+  { nome: "Reggae", padrao: ["0000000010000000", "0000000010000000", "1010101010101010"] },
+  { nome: "Bossa",  padrao: ["1001100110011001", "1001001001001000", "1010101010101010"] }
+];
+
+// ---------- a lista completa, pelo nome ----------
+export const PARAMETROS = {};
+const entre = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function numero(id, fabrica, op = {}) {
+  const { min = 0, max = 100, sufixo = "", passos } = op;
+  PARAMETROS[id] = { id, fabrica, continuo: true,
+    ajusta: v => entre(+v, 0, 100),
+    texto: v => passos ? passos[Math.round(v / 100 * (passos.length - 1))] : Math.round(min + (max - min) * v / 100) + sufixo,
+    ...op };
+}
+const opcao = (id, fabrica, quantas, op = {}) => { PARAMETROS[id] = { id, fabrica, ajusta: v => entre(Math.round(+v), 0, quantas - 1), ...op }; };
+const liga = (id, fabrica, op = {}) => { PARAMETROS[id] = { id, fabrica, ajusta: v => (v ? 1 : 0), ...op }; };
+
+PEDAIS.forEach(p => {
+  liga(p.id + ".on", p.ligado || 0, { salvo: "pedais", pedal: true });
+  if (p.modo) opcao(p.id + ".modo", 0, p.modo.opcoes.length, { salvo: "grupos" });
+  p.controles.forEach(([c, , v, op]) => numero(`${p.id}.${c}`, v, { ...op, salvo: "knobs" }));
+});
+liga("amp.on", 1, { salvo: "pedais" });
+opcao("amp.canal", 0, 1);                                               // o amplificador é sempre limpo
+AMPLIFICADOR.forEach(([c, , v]) => numero("amp." + c, v, { salvo: "knobs" }));
+
+liga("voz.on", 1, { salvo: "pedais" });
+[...VOZ.controles, VOZ.dobra].forEach(([c, , v]) => numero("voz." + c, v, { salvo: "knobs" }));
+opcao("voz.harmonia", 0, VOZ.harmonia.length, { salvo: "grupos" });
+opcao("voz.zoeira", 0, VOZ.zoeira.length, { salvo: "grupos" });
+liga("voz.mudo", 0);
+liga("voz.fone", 0);                                                    // sempre desligado ao abrir: evita microfonia em caixa de som
+
+// comando = como o motor recebe, quando não é um parâmetro de som comum
+const direto = acao => v => [acao, v];
+numero("bateria.volume", 60, { salvo: "knobs", comando: direto("bateria.volume") });
+opcao("bateria.modo", 2, 3, { comando: direto("bateria.modo") });
+opcao("bateria.estilo", 0, ESTILOS.length, { comando: null });
+PARAMETROS["bateria.bpm"] = { id: "bateria.bpm", fabrica: 92, ajusta: v => entre(Math.round(+v), 40, 240), comando: direto("bateria.bpm") };
+PARAMETROS["bateria.padrao"] = { id: "bateria.padrao", fabrica: ESTILOS[0].padrao,
+  ajusta: v => Array.isArray(v) && v.length === 3 && v.every(l => /^[01]{16}$/.test(l)) ? [...v] : NaN,
+  comando: v => ["bateria.padrao", v.map(l => [...l].reduce((m, b, i) => m | (b === "1" ? 1 << i : 0), 0))] };
+opcao("instrumento", 0, 3, { comando: direto("instrumento") });
+numero("geral.volume", 60, { comando: direto("volume") });
+liga("loop.contagem", 0, { comando: v => ["loop.contagem", !!v] });
+liga("loop.metronomo", 0, { comando: v => ["loop.metronomo", !!v] });

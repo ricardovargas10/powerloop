@@ -1,22 +1,22 @@
 // O que a tela precisa fazer, visto de fora: cliques e teclas de um lado, comandos para o programa do outro.
 // Cada caso roda em uma página nova. [nome, opções da URL, função]
 (() => {
-  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  // "#nome" procura o elemento data-e="nome": os componentes não têm id, porque podem aparecer em mais de um lugar
+  const alvo = s => s.replace(/#([A-Za-z]+)/g, '[data-e="$1"]'), $ = s => document.querySelector(alvo(s)), $$ = s => [...document.querySelectorAll(alvo(s))];
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const tecla = (code, key = "", mods = {}) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { code, key, bubbles: true, cancelable: true, ...mods }));
   const aponta = (el, tipo, x = 0, y = 0) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
   const escreve = (el, texto) => { el.value = texto; el.dispatchEvent(new Event("input", { bubbles: true })); };
   const faixa = n => $("#tracks").children[n - 1];
-  const pisa = id => $(`.pedals .pedal[data-p="${id}.on"] .fs`).click();
+  const pisa = id => $(`.pedals .p-${id} .fs`).click();
   const gira = (sel, dy) => { const d = $(sel + " .k-dial"); aponta(d, "pointerdown", 0, 200); aponta(d, "pointermove", 0, 200 - dy); aponta(d, "pointerup", 0, 200 - dy); };
   const abreLista = (raiz, titulo) => { $(raiz + " .dd-btn").click(); $$(raiz + " .dd-opt").find(o => o.querySelector("b").textContent === titulo).click(); };
 
   window.CASOS = [
     ["Valores de fábrica: a tela e o motor começam iguais", "", async t => {
       const fab = await (await fetch("/teste/fabrica.json")).json();
-      // estes dois a tela não manda ao abrir: ficam com o valor do motor
-      const parados = { "modo.baixo": $("#amp").classList.contains("bass") ? 1 : 0, "amp.on": $(".amp-head").classList.contains("on") ? 1 : 0 };
-      const dif = Object.entries(fab).filter(([id, v]) => (MOTOR.param[id] ?? parados[id]) !== v).map(([id, v]) => `${id}: tela ${MOTOR.param[id]}, motor ${v}`);
+      Object.assign(MOTOR.param, { bpm: MOTOR.ultimo["bateria.bpm"], "modo.baixo": MOTOR.ultimo.instrumento === 1 ? 1 : 0 });     // estes dois o programa recebe por outro comando
+      const dif = Object.entries(fab).filter(([id, v]) => MOTOR.param[id] !== v).map(([id, v]) => `${id}: tela ${MOTOR.param[id]}, motor ${v}`);
       t.igual("diferenças", dif, []);
       t.ok("conferiu todos os parâmetros", Object.keys(fab).length > 50, Object.keys(fab).length);
     }],
@@ -45,13 +45,13 @@
     }],
 
     ["Salvar uma pré-definição, mudar tudo e voltar", "", async t => {
-      gira('.knob[data-p="dist.drive"]', 40); pisa("fuzz"); $$('[data-p="eco.modo"] button')[2].click(); await espera(60);
+      gira('.knob[data-p="dist.drive"]', 40); pisa("fuzz"); $$('[data-grupo="eco.modo"] button')[2].click(); await espera(60);
       const antes = { ...MOTOR.param };
       $("#presetSave").click(); escreve($("#presetName"), "Teste"); $("#presetAdd").click();
       const salvo = MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes").pop();
       t.igual("nome salvo", JSON.parse(salvo.valor).map(p => p.nome), ["Teste"]);
       $("#modalClose").click();
-      gira('.knob[data-p="dist.drive"]', -90); gira('.knob[data-s="voz.eco"]', 50); pisa("fuzz"); pisa("mola"); pisa("gate"); $$('[data-p="eco.modo"] button')[0].click(); $("#ampPower").click(); await espera(60);
+      gira('.knob[data-p="dist.drive"]', -90); gira('.knob[data-p="voz.eco"]', 50); pisa("fuzz"); pisa("mola"); pisa("gate"); $$('[data-grupo="eco.modo"] button')[0].click(); $("#ampPower").click(); await espera(60);
       t.ok("mudou", JSON.stringify(antes) !== JSON.stringify(MOTOR.param));
       tecla("F1", "F1"); await espera(60);
       t.igual("voltou igual", Object.keys(antes).filter(id => Math.abs(antes[id] - MOTOR.param[id]) > 0.05).map(id => `${id}: ${antes[id]} → ${MOTOR.param[id]}`), []);
@@ -127,7 +127,7 @@
     }],
 
     ["Salvar o loop", "cena=cheia", async t => {
-      faixa(1).querySelector(".t-input").value = "Base"; faixa(2).querySelector(".b-mute").click(); abreLista("#ddInst", "Guitarra");
+      escreve(faixa(1).querySelector(".t-input"), "Base"); faixa(2).querySelector(".b-mute").click(); abreLista("#ddInst", "Guitarra");
       $("#btnSaveLoop").click(); escreve($("#loopName"), "Meu loop"); $("#loopAdd").click(); const v = MOTOR.ultimo["loop.salvar"];
       t.igual("nome", v.nome, "Meu loop"); t.igual("sem sobrescrever", v.sobrescrever, false);
       t.igual("faixas", v.faixas, [{ id: 1, nome: "Base", vol: 50, mudo: false }, { id: 2, nome: "Faixa 2", vol: 50, mudo: true }, { id: 3, nome: "Faixa 3", vol: 50, mudo: false }, { id: 4, nome: "Faixa 4", vol: 50, mudo: false }]);
@@ -175,13 +175,13 @@
       $("#bpmUp").click(); t.igual("+", MOTOR.ultimo["bateria.bpm"], 93); $("#bpmDown").click(); $("#bpmDown").click(); t.igual("−", MOTOR.ultimo["bateria.bpm"], 91);
       $$("#drStyles .chip")[1].click(); t.igual("estilo Pop", MOTOR.ultimo["bateria.padrao"], [321, 4112, 21845]);
       $$("#steps .cell")[1].click(); t.igual("um passo", MOTOR.ultimo["bateria.padrao"][0], 323);
-      $$("#drMode button")[1].click(); t.igual("Só clique", MOTOR.ultimo["bateria.modo"], 1); $("#drPlay").click(); t.igual("play", MOTOR.log.slice(-1)[0].acao, "bateria.tocar");
+      $$('[data-grupo="bateria.modo"] button')[1].click(); t.igual("Só clique", MOTOR.ultimo["bateria.modo"], 1); $("#drPlay").click(); t.igual("play", MOTOR.log.slice(-1)[0].acao, "bateria.tocar");
       t.igual("delay mostra o andamento", $(".p-delay .sync").textContent.trim(), "Seguindo a bateria · 91");
     }],
 
     ["Voz e amplificador", "", async t => {
       const P = MOTOR.param; $("#vozMudoFs").click(); t.igual("mudo", P["voz.mudo"], 1); $("#vozOuvirFs").click(); t.igual("ouvir no fone", P["voz.fone"], 1); $("#voiceFs").click(); t.igual("efeitos", P["voz.on"], 0);
-      $$('[data-s="voz.harmonia"] .chip')[3].click(); t.igual("harmonia", P["voz.harmonia"], 3); $$('[data-s="voz.zoeira"] .chip')[2].click(); t.igual("modificador", P["voz.zoeira"], 2);
+      $$('[data-grupo="voz.harmonia"] .chip')[3].click(); t.igual("harmonia", P["voz.harmonia"], 3); $$('[data-grupo="voz.zoeira"] .chip')[2].click(); t.igual("modificador", P["voz.zoeira"], 2);
       $("#ampPower").click(); t.igual("amp", P["amp.on"], 0); abreLista("#ddInst", "Violão"); t.igual("instrumento", MOTOR.ultimo.instrumento, 2);
       $("#btnMetro").click(); t.igual("metrônomo", MOTOR.ultimo["loop.metronomo"], true); $("#btnCount").click(); t.igual("contagem", MOTOR.ultimo["loop.contagem"], true);
     }],
@@ -190,7 +190,7 @@
       const U = MOTOR.ultimo; abreLista("#ddGuitarra", "Nenhuma"); t.igual("guitarra", U.guitarra, ""); abreLista("#ddVoz", "Nenhum"); t.igual("microfone", U.voz, "");
       abreLista("#ddSaida", "Alto-falantes · Placa"); t.igual("saída", U.saida, "Alto-falantes (Placa de som)"); abreLista("#ddChamada", "Cabo virtual · Virtual"); t.igual("chamada", U.chamada, "Cabo virtual (Virtual Cable)");
       abreLista("#ddAtraso", "Exclusivo"); t.igual("modo", U.modo, "Windows Audio (Exclusive Mode)"); abreLista("#ddAtraso", "2,7 ms"); t.igual("buffer", U.buffer, 128);
-      escreve($("#volGeral"), 35); t.igual("volume", U.volume, 35);
+      escreve($("#volGeral"), 35); await espera(40); t.igual("volume", U.volume, 35);
     }],
 
     ["Arquivos salvos estragados: o app abre com o som de fábrica", "salvos=estragado", async t => {

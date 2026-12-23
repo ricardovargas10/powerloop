@@ -4,7 +4,8 @@
   if (new URLSearchParams(location.search).get("medir") === null) return;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)], espera = ms => new Promise(r => setTimeout(r, ms));
   const visivel = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
-  const nome = e => (e.id ? "#" + e.id : "." + [...e.classList].slice(0, 2).join(".")) + " " + (e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 28);
+  const nome = e => (e.dataset.e ? "#" + e.dataset.e : "." + [...e.classList].slice(0, 2).join(".")) + " " + (e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 28);
+  const E = (nome, dentro = "") => document.querySelector(`[data-e="${nome}"]${dentro}`);
   const PECAS = ".topbar > *, .scenes > *, .lp-master > *, .track, .track > *:not(.marca), .add-track, .pedals .pedal, .pedals .pedal .knob, .pedals .pedal .seg, .amp, .amp .knob, .cab-badge, .voice, .voice .knob, .voice .chip, .dr-left > *, .dr-styles .chip, .steps, .dr-right > *";
   const GRUPOS = ".topbar, .scenes, .lp-master, .track, .p-head, .knobs, .amp-knobs, .t-actions, .t-btns, .dr-grid, .dr-left, .dr-right, .v-split, .v-row, .v-foot, .pedals, .row2";
   const TEXTOS = ".btn, .chip, .p-title, .p-sub, .p-top span, .k-label, .k-val, .tb-label, .section-title, .seg button, .fs-label, .t-label, .menu-btn, .modal-tabs button, .af-estado, .af-info";
@@ -23,8 +24,8 @@
     return r;
   }
   // janelas flutuantes: inteiras e no centro
-  function confereJanela(sel, qual) {
-    const q = document.querySelector(sel).getBoundingClientRect(), W = innerWidth, H = innerHeight, r = [];
+  function confereJanela(el, qual) {
+    const q = el.getBoundingClientRect(), W = innerWidth, H = innerHeight, r = [];
     if (q.left < 0 || q.top < 0 || q.right > W || q.bottom > H) r.push("janela não cabe: " + qual);
     if (Math.abs((q.left + q.right) / 2 - W / 2) > 1 || Math.abs((q.top + q.bottom) / 2 - H / 2) > 1) r.push("janela fora do centro: " + qual);
     return r;
@@ -37,10 +38,10 @@
       await document.fonts.ready; await espera(150);
       r = confere(document);
       for (const aba of ["sons", "loops", "gravadas", "atalhos"]) {
-        document.querySelector(`#menuPanel [data-tab="${aba}"]`).click(); await espera(30);
-        r.push(...confereJanela("#modal .modal-box", aba)); document.getElementById("modalClose").click();
+        E("menuPanel", ` [data-tab="${aba}"]`).click(); await espera(30);
+        r.push(...confereJanela(E("modal", " .modal-box"), aba)); E("modalClose").click();
       }
-      document.getElementById("btnAfinador").click(); await espera(30); r.push(...confereJanela("#afinador .modal-box", "afinador"));
+      E("btnAfinador").click(); await espera(30); r.push(...confereJanela(E("afinador", " .modal-box"), "afinador"));
     } catch (e) { r.push("parou: " + e.message); }
     MOTOR.erros.forEach(e => r.push("erro na página: " + e));
     parent.postMessage({ largura: innerWidth, altura: innerHeight, problemas: r }, "*");

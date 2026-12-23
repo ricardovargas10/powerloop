@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include "AudioEngine.h"
 #include "AtalhosGlobais.h"
+#include "Dados.h"
 #include "TesteLoop.h"
 #include "TestePedais.h"
 
@@ -251,6 +252,31 @@ inline void rodar (const juce::File& folder)
         g->pressRec (1);
         txt << " | violao + gravar voz -> atual=" << g->instrumentoAtual() << "\n";
         folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
+    }
+
+    // o que a pessoa salvou: cópia por versão, arquivo estragado e limite de cópias
+    {
+        juce::String txt;
+        int falhas = 0;
+        auto confere = [&] (const char* nome, bool ok) { txt << (ok ? "ok     " : "FALHOU ") << nome << "\n"; if (! ok) ++falhas; };
+        const auto d = Dados::em (folder.getChildFile ("dados-teste"));
+        d.app.deleteRecursively();
+        auto le = [&d] (const char* chave) { return d.ler()[chave].toString(); };
+        d.copiar ("0.0.1");
+        confere ("sem nada salvo: nenhuma copia", ! d.copias().exists() && ! d.ler()["atual"].isString());
+        d.salvar ("atual", "{\"bpm\":90}");
+        d.salvar ("predefinicoes", "[1]");
+        d.copiar ("0.0.2");
+        d.salvar ("atual", "{\"bpm\":120}");
+        d.copiar ("0.0.2");
+        confere ("le o que salvou", le ("atual") == "{\"bpm\":120}" && le ("predefinicoes") == "[1]");
+        confere ("a copia da versao fica como estava", d.copias().getChildFile ("0.0.2/atual.json").loadFileAsString() == "{\"bpm\":90}");
+        d.salvar ("atual", "{\"bpm\":12");
+        confere ("arquivo estragado: volta a copia", le ("atual") == "{\"bpm\":90}" && le ("predefinicoes") == "[1]");
+        for (int i = 3; i < 10; ++i) { juce::Thread::sleep (20); d.copiar ("0.0." + juce::String (i)); }
+        confere ("so as 5 ultimas copias", d.copias().getNumberOfChildFiles (juce::File::findDirectories) == 5 && d.copias().getChildFile ("0.0.9").exists() && ! d.copias().getChildFile ("0.0.2").exists());
+        txt << (falhas == 0 ? "TUDO CERTO" : "FALHAS") << "\n";
+        folder.getChildFile ("20-dados.txt").replaceWithText (txt);
     }
 
     // atalhos globais (0.2.9): conversão das teclas e um atalho de verdade disparado pelo Windows

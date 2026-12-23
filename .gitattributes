@@ -1,0 +1,6 @@
+# a tela vai embutida no programa e os testes comparam arquivo por arquivo: sempre com a mesma quebra de linha
+ui/**      text eol=lf
+testes/**  text eol=lf
+*.png      binary
+*.webp     binary
+*.zip      binary

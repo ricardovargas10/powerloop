@@ -95,6 +95,33 @@ def testar_pacote(exe):
     confere("sem caminhos de teste no programa", b"scratchpad" not in dados)
 
 
+# ---------- a tela dentro do programa, em uma pasta separada e sem abrir os aparelhos de som ----------
+def testar_programa(exe, tmp):
+    print("\nPrograma")
+    pasta = os.path.join(tmp, "programa")
+    with zipfile.ZipFile(os.path.join(AQUI, "dados", "loops-antigos.zip")) as z:
+        z.extractall(os.path.join(pasta, "Loops"))
+    os.makedirs(os.path.join(pasta, "dados"))
+    with open(os.path.join(pasta, "dados", "atalhos.json"), "w") as f:
+        f.write('{"play1": "KeyQ"}')
+
+    def rodar(vez):
+        r = os.path.join(pasta, "resultado.txt")
+        if os.path.isfile(r):
+            os.remove(r)
+        js = open(os.path.join(AQUI, "tela", "no-programa.js"), encoding="utf-8").read().replace("VEZ", str(vez))
+        with open(os.path.join(pasta, "roteiro.js"), "w", encoding="utf-8") as f:
+            f.write(js)
+        try:
+            subprocess.run(f'"{exe}" --teste-tela "{pasta}"', timeout=40)
+        except subprocess.TimeoutExpired:
+            return ["o programa não fechou"]
+        return json.loads(open(r, encoding="utf-8-sig").read()) if os.path.isfile(r) and open(r, encoding="utf-8-sig").read(1) == "[" else ["sem resultado"]
+
+    confere("abre, toca nos botões, salva e abre um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
+    confere("aberto de novo, tudo volta como estava", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
+
+
 # ---------- som, loop e arquivos antigos ----------
 def testar_som(exe, tmp):
     print("\nSom")
@@ -111,7 +138,7 @@ def testar_som(exe, tmp):
         return open(p, encoding="utf-8-sig").read().strip().replace("\r\n", "\n") if os.path.isfile(p) else ""
 
     confere("versão do programa", txt("0-versao.txt") == versao(), f"{txt('0-versao.txt') or 'nenhuma'}, no CMakeLists.txt {versao()}")
-    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt")):
+    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt"), ("dados salvos e cópias de segurança", "20-dados.txt")):
         t = txt(arq)
         confere(nome, t.endswith("TUDO CERTO"), "; ".join(re.findall(r"^FALHOU (.*)$", t, re.M)) or "sem resultado")
     confere("atalhos globais do Windows", txt("16-atalhos.txt").endswith("recusadas: nenhuma | disparou: teste"), txt("16-atalhos.txt")[-90:])
@@ -300,6 +327,7 @@ def main():
         if "som" in so:
             testar_pacote(exe)
             testar_som(exe, tmp)       # sozinho: ele mede o uso do processador
+            testar_programa(exe, tmp)
         if so & {"tela", "imagem"}:
             srv = Servidor()
             threading.Thread(target=srv.serve_forever, daemon=True).start()

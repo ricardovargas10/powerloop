@@ -4,7 +4,7 @@
   if (!op.get("parado")) return;
   window.addEventListener("load", async () => {
     while (!MOTOR.pronto) await new Promise(r => setTimeout(r, 10));
-    const clica = s => document.querySelector(s).click();
+    const clica = s => document.querySelector(s.replace(/#([A-Za-z]+)/g, '[data-e="$1"]')).click();
     if (qual === "afinador") { clica("#btnAfinador"); MOTOR.emitir("afinador", { ok: true, nota: 9, oitava: 2, cents: -12, freq: 109.2 }); }
     else if (qual === "corte") clica("#tracks .track .b-cut");
     else if (qual) clica(`#menuPanel [data-tab="${qual}"]`);

@@ -16,8 +16,9 @@ public:
     AudioEngine() = default;
     ~AudioEngine() override;
 
-    void start (const juce::File& settingsFolder);
+    void start (const juce::File& settingsFolder, bool abrirAparelhos = true);
     void stop();
+    void semAparelho (int amostras);   // só nos testes: anda com o motor sem placa de som, com a entrada em silêncio
 
     void setMasterVolume (float zeroToOne)   { master.store (juce::jlimit (0.0f, 1.0f, zeroToOne)); }
     float takeGuitarPeak()                   { return guitarPeak.exchange (0.0f); }
@@ -67,6 +68,8 @@ public:
     void audioDeviceStopped() override {}
 
 private:
+    void preparar (double fs, int bloco, int atrasoEntrada, int atrasoSaida);
+
     // aparelhos a mais: o microfone (só entrada) e a saída da chamada (só saída)
     struct MicCallback : juce::AudioIODeviceCallback
     {

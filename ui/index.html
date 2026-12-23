@@ -50,7 +50,6 @@
     background: none; border: 0; color: var(--muted); padding: 7px 13px; border-radius: 6px; cursor: pointer;
   }
   .seg button.on { background: #f2c14e; color: #1a1306; }
-  #modeSeg.bass button.on { background: #7fb2ff; color: #07152e; }
   .badge { font-family: var(--fb); font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 6px; background: #10261a; color: #3ddc84; border: 1px solid #1f4a31; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; margin-right: 6px; }
   .dot.off { background: #555b66; box-shadow: none; }
@@ -106,10 +105,6 @@
   .t-remove:hover { color: #ff5b5b; border-color: #ff5b5b; }
   .lcd-btn.dd-btn { width: auto; background: none; border: 0; padding: 0; color: inherit; display: block; }
   .lcd-btn small { cursor: pointer; }
-  #ddBars .dd-panel { width: 230px; font-family: var(--fr); text-transform: none; color: var(--text); text-shadow: none; }
-  #ddBars .dd-panel .dd-txt b { font-family: var(--fb); font-size: 13px; line-height: 1.3; color: var(--text); display: block; }
-  #ddBars .dd-panel .dd-opt.sel .dd-txt b { color: #f2c14e; }
-  #ddBars .dd-panel .dd-txt small { font-size: 11px; color: var(--muted); }
   .track.muted .wave { opacity: .4; }
   .toast.sem-botao button { display: none; }
   /* menu */
@@ -120,7 +115,7 @@
   .menu-panel[hidden] { display: none; }
   .menu-panel button { text-align: left; font-family: var(--fb); font-weight: 700; font-size: 13px; color: var(--text); background: none; border: 0; border-radius: 7px; padding: 10px 12px; cursor: pointer; }
   .menu-panel button:hover, .menu-panel button:focus-visible { background: #23262c; outline: none; }
-  .menu-panel #menuFull { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #23262b; border-radius: 0 0 7px 7px; margin-top: 4px; }
+  .menu-panel [data-e="menuFull"] { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #23262b; border-radius: 0 0 7px 7px; margin-top: 4px; }
   .menu-ver { font-size: 11px; color: var(--muted); padding: 8px 12px 4px; }
   .menu-ver:empty { display: none; }
   /* janelas flutuantes: sempre no centro da tela */
@@ -135,11 +130,11 @@
   .modal-close:hover { border-color: #f2c14e; }
   .modal-body { padding: 16px 20px 20px; overflow: auto; color-scheme: dark; }
   /* menu com abas: altura fixa, para as abas não saírem do lugar ao trocar */
-  #modal .modal-box { height: min(620px, calc(100vh - 60px)); }
-  #modal .modal-body { flex: 1; }
-  #modal .tab-page { min-height: 100%; display: flex; flex-direction: column; }
-  #modal .tab-page[hidden] { display: none; }
-  #modal .m-list { flex: 1; }
+  [data-e="modal"] .modal-box { height: min(620px, calc(100vh - 60px)); }
+  [data-e="modal"] .modal-body { flex: 1; }
+  [data-e="modal"] .tab-page { min-height: 100%; display: flex; flex-direction: column; }
+  [data-e="modal"] .tab-page[hidden] { display: none; }
+  [data-e="modal"] .m-list { flex: 1; }
   .tab-page[hidden] { display: none; }
   .modal-hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
   .m-list { display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
@@ -176,7 +171,7 @@
   .dr-led .led-txt { font-size: 10px; }
   .dr-led.on .led { background: radial-gradient(circle at 35% 35%, #fff, var(--accent) 55%); box-shadow: 0 0 10px var(--accent), 0 0 22px var(--accent); }
   .drums.parada .steps .cell.hit { opacity: .55; }
-  #btnFill.on { background: var(--accent); color: #241a00; animation: blink .5s infinite; }
+  [data-e="btnFill"].on { background: var(--accent); color: #241a00; animation: blink .5s infinite; }
   /* faixa: um botão (Rec) */
   .fs.fs-rec i { background: radial-gradient(circle at 38% 32%, #ffd0d0, #e05050 45%, #7a1d1d); }
   .track.rec .fs.fs-rec { box-shadow: none; filter: drop-shadow(0 0 8px #ff3b3b); }
@@ -468,9 +463,9 @@
   .dd-simples .dd-panel { width: 260px; }
   .dd-simples .dd-btn.select { width: 180px; min-width: 0; max-width: 100%; }
   .topbar .tb-item:has(.dd-simples) { min-width: 0; flex: 0 1 auto; }   /* em tela menor, as listas encolhem um pouco */
-  .topbar .tb-item:has(#ddInst) { flex-shrink: 0; }
-  #ddInst .dd-btn.select { width: 106px; }
-  #ddInst .dd-panel { width: 190px; }
+  .topbar .tb-item:has([data-e="ddInst"]) { flex-shrink: 0; }
+  [data-e="ddInst"] .dd-btn.select { width: 106px; }
+  [data-e="ddInst"] .dd-panel { width: 190px; }
 
   /* instrumento da faixa */
   .t-inst { margin-top: 7px; }
@@ -493,7 +488,7 @@
   .w-zoom .w-btn { min-width: 26px; }
 
   /* ---------- afinador ---------- */
-  #afinador[hidden] { display: none; }
+  [data-e="afinador"][hidden] { display: none; }
   .af-abrir { height: 30px; padding: 0 12px; border-radius: 6px; background: #1d2025; border: 1px solid #333840; color: var(--text); font-family: var(--fb); font-size: 12px; text-transform: uppercase; cursor: pointer; }
   .af-abrir:hover { border-color: #5a606b; }
   .af-box { width: 440px; padding: 22px 26px 20px; }
@@ -521,78 +516,78 @@
   <!-- barra de cima -->
   <header class="topbar">
     <div class="menu-wrap">
-      <button class="menu-btn" id="menuBtn" aria-haspopup="menu" aria-expanded="false">☰ Menu</button>
-      <div class="menu-panel" id="menuPanel" role="menu" hidden>
+      <button class="menu-btn" data-e="menuBtn" aria-haspopup="menu" aria-expanded="false">☰ Menu</button>
+      <div class="menu-panel" data-e="menuPanel" role="menu" hidden>
         <button role="menuitem" data-tab="sons">Pré-definições de som</button>
         <button role="menuitem" data-tab="loops">Loops salvos</button>
         <button role="menuitem" data-tab="gravadas">Faixas gravadas</button>
         <button role="menuitem" data-tab="atalhos">Atalhos</button>
-        <button role="menuitem" id="menuFull"><span id="menuFullTxt">Tela cheia</span> <span class="key" data-atalho="telaCheia">F11</span></button>
-        <div class="menu-ver" id="menuVer"></div>
+        <button role="menuitem" data-e="menuFull"><span data-e="menuFullTxt">Tela cheia</span> <span class="key" data-atalho="telaCheia">F11</span></button>
+        <div class="menu-ver" data-e="menuVer"></div>
       </div>
     </div>
     <div class="logo"><img src="icone-256.png" alt="">Power<span>Loop</span></div>
     <div class="tb-item">
-      <div class="tb-label" id="lblGuitarra">Guitarra</div>
-      <div class="dd dd-simples" id="ddGuitarra">
+      <div class="tb-label" id="lblGuitarra" data-e="lblGuitarra">Guitarra</div>
+      <div class="dd dd-simples" data-e="ddGuitarra">
         <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblGuitarra"><span class="dd-value">Automático</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
-      <div class="meter"><i class="mtr" id="mtrGuitarra"></i></div>
+      <div class="meter"><i class="mtr" data-e="mtrGuitarra"></i></div>
     </div>
     <div class="tb-item">
-      <div class="tb-label" id="lblVoz">Microfone</div>
-      <div class="dd dd-simples" id="ddVoz">
+      <div class="tb-label" id="lblVoz" data-e="lblVoz">Microfone</div>
+      <div class="dd dd-simples" data-e="ddVoz">
         <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblVoz"><span class="dd-value">Automático</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
-      <div class="meter"><i class="mtr" id="mtrVoz"></i></div>
+      <div class="meter"><i class="mtr" data-e="mtrVoz"></i></div>
     </div>
     <div class="tb-item">
-      <div class="tb-label" id="lblInst">Instrumento</div>
-      <div class="dd dd-simples" id="ddInst">
+      <div class="tb-label" id="lblInst" data-e="lblInst">Instrumento</div>
+      <div class="dd dd-simples" data-e="ddInst">
         <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblInst" title="Instrumento em uso. Vale para o som ao vivo e para as novas faixas."><span class="dd-value">Guitarra</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
     <div class="tb-item">
-      <div class="tb-label" id="lblAtraso">Atraso</div>
-      <div class="dd" id="ddAtraso">
-        <button class="badge dd-btn" id="atraso" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblAtraso" title="Latência entre tocar e ouvir. Clique para ajustar."><span class="dd-value">— ms</span><span class="chev">▾</span></button>
+      <div class="tb-label" id="lblAtraso" data-e="lblAtraso">Atraso</div>
+      <div class="dd" data-e="ddAtraso">
+        <button class="badge dd-btn" data-e="atraso" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblAtraso" title="Latência entre tocar e ouvir. Clique para ajustar."><span class="dd-value">— ms</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
     <div class="spacer"></div>
     <div class="tb-item">
-      <div class="tb-label" id="lblSaida">Saída</div>
-      <div class="dd dd-right dd-simples" id="ddSaida">
+      <div class="tb-label" id="lblSaida" data-e="lblSaida">Saída</div>
+      <div class="dd dd-right dd-simples" data-e="ddSaida">
         <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblSaida"><span class="dd-value">Igual ao Windows</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
     <div class="tb-item">
-      <div class="tb-label" id="lblChamada">Chamada</div>
-      <div class="dd dd-right dd-simples" id="ddChamada">
+      <div class="tb-label" id="lblChamada" data-e="lblChamada">Chamada</div>
+      <div class="dd dd-right dd-simples" data-e="ddChamada">
         <button class="select dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lblChamada" title="Envia o som do PowerLoop, com a sua voz, para o Discord ou para a transmissão."><span class="dd-value">Desligada</span><span class="chev">▾</span></button>
         <div class="dd-panel" role="listbox" hidden></div>
       </div>
     </div>
     <div class="tb-item">
       <div class="tb-label">Afinador</div>
-      <button class="af-abrir" id="btnAfinador" title="Abre o afinador. O som do instrumento fica mudo enquanto ele estiver aberto.">Afinar</button>
+      <button class="af-abrir" data-e="btnAfinador" title="Abre o afinador. O som do instrumento fica mudo enquanto ele estiver aberto.">Afinar</button>
     </div>
     <div class="tb-item">
       <div class="tb-label">Volume geral</div>
-      <input class="slider" id="volGeral" type="range" value="60">
+      <input class="slider" data-e="volGeral" type="range" value="60">
     </div>
   </header>
 
   <!-- cenas -->
-  <div class="scenes" id="presetBar">
+  <div class="scenes" data-e="presetBar">
     <span class="tb-label">Pré-definições</span>
-    <span id="presetChips" class="preset-chips"></span>
-    <span class="chip ghost" id="presetSave">+ Salvar som atual</span>
-    <span class="chip ghost" id="presetManage">Editar</span>
+    <span data-e="presetChips" class="preset-chips"></span>
+    <span class="chip ghost" data-e="presetSave">+ Salvar som atual</span>
+    <span class="chip ghost" data-e="presetManage">Editar</span>
   </div>
 
   <!-- 1. loop station -->
@@ -606,20 +601,20 @@
         <div><div class="p-title">Loop Station</div><div class="p-sub">Gravação em camadas</div></div>
         <div class="lp-master">
           <div class="lcd">
-            <div><small>Faixa</small><b id="lcdTrack">—</b></div>
-            <div><small>Tempo</small><b id="clock">0:00</b></div>
-            <div><small>Compasso<span class="lcd-tempos" id="lcdTempos"><i></i><i></i><i></i><i></i></span></small><b id="lcdCompasso">—</b></div>
+            <div><small>Faixa</small><b data-e="lcdTrack">—</b></div>
+            <div><small>Tempo</small><b data-e="clock">0:00</b></div>
+            <div><small>Compasso<span class="lcd-tempos" data-e="lcdTempos"><i></i><i></i><i></i><i></i></span></small><b data-e="lcdCompasso">—</b></div>
           </div>
-          <button class="btn" id="btnCount" title="Contagem de 1 a 4 antes de gravar, com o loop parado.">Contagem 1·2·3·4</button>
-          <button class="btn" id="btnMetro" title="Clique em cada tempo, no andamento da bateria. Só no fone: não entra na gravação.">Metrônomo</button>
-          <button class="btn" id="btnUndo" title="Desfaz a última gravação ou exclusão.">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
-          <button class="btn" id="btnStopAll"><span id="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
-          <button class="btn" id="btnGravadas" title="Adicionar uma faixa de um loop salvo.">Faixas gravadas</button>
-          <button class="btn" id="btnSaveLoop" title="Salva as faixas para continuar depois.">Salvar loop</button>
+          <button class="btn" data-e="btnCount" title="Contagem de 1 a 4 antes de gravar, com o loop parado.">Contagem 1·2·3·4</button>
+          <button class="btn" data-e="btnMetro" title="Clique em cada tempo, no andamento da bateria. Só no fone: não entra na gravação.">Metrônomo</button>
+          <button class="btn" data-e="btnUndo" title="Desfaz a última gravação ou exclusão.">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
+          <button class="btn" data-e="btnStopAll"><span data-e="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
+          <button class="btn" data-e="btnGravadas" title="Adicionar uma faixa de um loop salvo.">Faixas gravadas</button>
+          <button class="btn" data-e="btnSaveLoop" title="Salva as faixas para continuar depois.">Salvar loop</button>
         </div>
       </div>
-      <div class="tracks" id="tracks"></div>
-      <div class="add-track" id="addTrack" style="margin-top:12px">+ Adicionar faixa</div>
+      <div class="tracks" data-e="tracks"></div>
+      <div class="add-track" data-e="addTrack" style="margin-top:12px">+ Adicionar faixa</div>
     </div>
 
   </section>
@@ -628,7 +623,7 @@
   <div class="section-title">Pedais <small>Clique no pedal para ligar ou desligar. Arraste os botões para cima ou para baixo para ajustar.</small></div>
   <section class="board">
     <div class="pedals">
-      <div class="pedal p-gate on" data-p="gate.on">
+      <div class="pedal p-gate on">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -636,29 +631,29 @@
           <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
         </div>
         <div class="knobs c2">
-          <div class="knob" data-label="Limite" data-value="45" data-p="gate.limite" data-min="-80" data-max="0" data-suffix=" dB"></div>
-          <div class="knob" data-label="Soltura" data-value="30" data-p="gate.soltura" data-min="20" data-max="300" data-suffix=" ms"></div>
+          <div class="knob" data-p="gate.limite" data-label="Limite"></div>
+          <div class="knob" data-p="gate.soltura" data-label="Soltura"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-wah off" data-p="wah.on">
+      <div class="pedal p-wah off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
           <div><div class="p-title">Wah Wah</div><div class="p-sub">Filtro de timbre variável</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
-        <div class="seg p-seg" data-group data-p="wah.modo" title="Automático: responde à intensidade da palhetada. Parado: mantém a posição escolhida."><button class="on">Automático</button><button>Parado</button></div>
+        <div class="seg p-seg" data-grupo="wah.modo" title="Automático: responde à intensidade da palhetada. Parado: mantém a posição escolhida."><button class="on">Automático</button><button>Parado</button></div>
         <div class="knobs c3">
-          <div class="knob" data-label="Posição" data-value="35" data-p="wah.posicao"></div>
-          <div class="knob" data-label="Abertura" data-value="60" data-p="wah.sens"></div>
-          <div class="knob" data-label="Intensidade" data-value="50" data-p="wah.intens"></div>
+          <div class="knob" data-p="wah.posicao" data-label="Posição"></div>
+          <div class="knob" data-p="wah.sens" data-label="Abertura"></div>
+          <div class="knob" data-p="wah.intens" data-label="Intensidade"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-comp off" data-p="comp.on">
+      <div class="pedal p-comp off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -666,14 +661,14 @@
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
         <div class="knobs c3">
-          <div class="knob" data-label="Sustentação" data-value="55" data-p="comp.sust"></div>
-          <div class="knob" data-label="Ataque" data-value="30" data-p="comp.ataque"></div>
-          <div class="knob" data-label="Nível" data-value="50" data-p="comp.nivel"></div>
+          <div class="knob" data-p="comp.sust" data-label="Sustentação"></div>
+          <div class="knob" data-p="comp.ataque" data-label="Ataque"></div>
+          <div class="knob" data-p="comp.nivel" data-label="Nível"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-fuzz off" data-p="fuzz.on">
+      <div class="pedal p-fuzz off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -681,30 +676,30 @@
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
         <div class="knobs c3">
-          <div class="knob" data-label="Sustentação" data-value="60" data-p="fuzz.sust"></div>
-          <div class="knob" data-label="Tom" data-value="45" data-p="fuzz.tom"></div>
-          <div class="knob" data-label="Volume" data-value="55" data-p="fuzz.volume"></div>
+          <div class="knob" data-p="fuzz.sust" data-label="Sustentação"></div>
+          <div class="knob" data-p="fuzz.tom" data-label="Tom"></div>
+          <div class="knob" data-p="fuzz.volume" data-label="Volume"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-solo off" data-p="solo.on">
+      <div class="pedal p-solo off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
           <div><div class="p-title">Distorção Solo</div><div class="p-sub">Para riffs e solos</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
-        <div class="seg p-seg" data-group data-p="solo.modo" title="Solo: realça as frequências médias para destacar o solo."><button class="on">Normal</button><button>Solo</button></div>
+        <div class="seg p-seg" data-grupo="solo.modo" title="Solo: realça as frequências médias para destacar o solo."><button class="on">Normal</button><button>Solo</button></div>
         <div class="knobs c3">
-          <div class="knob" data-label="Drive" data-value="55" data-p="solo.drive"></div>
-          <div class="knob" data-label="Tom" data-value="55" data-p="solo.tom"></div>
-          <div class="knob" data-label="Nível" data-value="55" data-p="solo.nivel"></div>
+          <div class="knob" data-p="solo.drive" data-label="Drive"></div>
+          <div class="knob" data-p="solo.tom" data-label="Tom"></div>
+          <div class="knob" data-p="solo.nivel" data-label="Nível"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-dist off" data-p="dist.on">
+      <div class="pedal p-dist off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -712,14 +707,14 @@
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
         <div class="knobs c3">
-          <div class="knob" data-label="Drive" data-value="65" data-p="dist.drive"></div>
-          <div class="knob" data-label="Tom" data-value="50" data-p="dist.tom"></div>
-          <div class="knob" data-label="Nível" data-value="70" data-p="dist.nivel"></div>
+          <div class="knob" data-p="dist.drive" data-label="Drive"></div>
+          <div class="knob" data-p="dist.tom" data-label="Tom"></div>
+          <div class="knob" data-p="dist.nivel" data-label="Nível"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-sat off" data-p="sat.on">
+      <div class="pedal p-sat off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -727,46 +722,46 @@
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
         <div class="knobs c3">
-          <div class="knob" data-label="Ganho" data-value="45" data-p="sat.ganho"></div>
-          <div class="knob" data-label="Tom" data-value="55" data-p="sat.tom"></div>
-          <div class="knob" data-label="Nível" data-value="50" data-p="sat.nivel"></div>
+          <div class="knob" data-p="sat.ganho" data-label="Ganho"></div>
+          <div class="knob" data-p="sat.tom" data-label="Tom"></div>
+          <div class="knob" data-p="sat.nivel" data-label="Nível"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-chorus off" data-p="chorus.on">
+      <div class="pedal p-chorus off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
           <div><div class="p-title">Chorus</div><div class="p-sub">Modulação em estéreo</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
-        <div class="seg p-seg" data-group data-p="chorus.modo" title="Chorus: soma o som direto ao modulado. Vibrato: somente o som modulado."><button class="on">Chorus</button><button>Vibrato</button></div>
+        <div class="seg p-seg" data-grupo="chorus.modo" title="Chorus: soma o som direto ao modulado. Vibrato: somente o som modulado."><button class="on">Chorus</button><button>Vibrato</button></div>
         <div class="knobs c3">
-          <div class="knob" data-label="Velocidade" data-value="30" data-p="chorus.vel"></div>
-          <div class="knob" data-label="Profundidade" data-value="50" data-p="chorus.prof"></div>
-          <div class="knob" data-label="Nível" data-value="50" data-p="chorus.nivel"></div>
+          <div class="knob" data-p="chorus.vel" data-label="Velocidade"></div>
+          <div class="knob" data-p="chorus.prof" data-label="Profundidade"></div>
+          <div class="knob" data-p="chorus.nivel" data-label="Nível"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-eco off" data-p="eco.on">
+      <div class="pedal p-eco off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
           <div><div class="p-title">Eco</div><div class="p-sub">Repetições com tempo livre</div></div>
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
-        <div class="seg p-seg" data-group data-p="eco.modo" title="Analógico: repetições progressivamente mais escuras. Modulado: chorus nas repetições. Reverso: repetições invertidas."><button class="on">Analógico</button><button>Modulado</button><button>Reverso</button></div>
+        <div class="seg p-seg" data-grupo="eco.modo" title="Analógico: repetições progressivamente mais escuras. Modulado: chorus nas repetições. Reverso: repetições invertidas."><button class="on">Analógico</button><button>Modulado</button><button>Reverso</button></div>
         <div class="knobs c3">
-          <div class="knob" data-label="Tempo" data-value="28" data-p="eco.tempo" data-min="60" data-max="1250" data-suffix=" ms"></div>
-          <div class="knob" data-label="Repetições" data-value="35" data-p="eco.rep"></div>
-          <div class="knob" data-label="Mix" data-value="30" data-p="eco.mix"></div>
+          <div class="knob" data-p="eco.tempo" data-label="Tempo"></div>
+          <div class="knob" data-p="eco.rep" data-label="Repetições"></div>
+          <div class="knob" data-p="eco.mix" data-label="Mix"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-delay on" data-p="delay.on">
+      <div class="pedal p-delay on">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -775,14 +770,14 @@
         </div>
         <div class="sync"><span class="led sm lit"></span>Seguindo a bateria · 92</div>
         <div class="knobs c3">
-          <div class="knob" data-label="Tempo" data-value="62" data-p="delay.tempo" data-steps="1/16,1/8,1/8 pont.,1/4,1/2"></div>
-          <div class="knob" data-label="Repetições" data-value="40" data-p="delay.rep"></div>
-          <div class="knob" data-label="Mix" data-value="25" data-p="delay.mix"></div>
+          <div class="knob" data-p="delay.tempo" data-label="Tempo"></div>
+          <div class="knob" data-p="delay.rep" data-label="Repetições"></div>
+          <div class="knob" data-p="delay.mix" data-label="Mix"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-mola off" data-p="mola.on">
+      <div class="pedal p-mola off">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -790,14 +785,14 @@
           <div class="led-box"><span class="led"></span><span class="led-txt">OFF</span></div>
         </div>
         <div class="knobs c3">
-          <div class="knob" data-label="Decaimento" data-value="40" data-p="mola.decai"></div>
-          <div class="knob" data-label="Tom" data-value="60" data-p="mola.tom"></div>
-          <div class="knob" data-label="Mix" data-value="30" data-p="mola.mix"></div>
+          <div class="knob" data-p="mola.decai" data-label="Decaimento"></div>
+          <div class="knob" data-p="mola.tom" data-label="Tom"></div>
+          <div class="knob" data-p="mola.mix" data-label="Mix"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
 
-      <div class="pedal p-rev on" data-p="rev.on">
+      <div class="pedal p-rev on">
         <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
         <div class="p-top"><span>9V DC</span><span>True bypass</span></div>
         <div class="p-head">
@@ -805,9 +800,9 @@
           <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
         </div>
         <div class="knobs c3">
-          <div class="knob" data-label="Tamanho" data-value="55" data-p="rev.tamanho"></div>
-          <div class="knob" data-label="Tom" data-value="45" data-p="rev.tom"></div>
-          <div class="knob" data-label="Mix" data-value="30" data-p="rev.mix"></div>
+          <div class="knob" data-p="rev.tamanho" data-label="Tamanho"></div>
+          <div class="knob" data-p="rev.tom" data-label="Tom"></div>
+          <div class="knob" data-p="rev.mix" data-label="Mix"></div>
         </div>
         <div class="fs-box"><div class="fs"><i></i></div><div class="fs-label">Pedal</div></div>
       </div>
@@ -819,31 +814,31 @@
     <div>
       <div class="section-title">Amplificador <small>No modo Baixo, a guitarra soa uma oitava abaixo.</small></div>
       <section class="board">
-        <div class="amp" id="amp">
+        <div class="amp" data-e="amp">
           <div class="pedal amp-head on">
             <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
             <div class="p-top"><span>Simulador valvulado</span><span>Caixa simulada</span></div>
             <div class="amp-row">
               <div class="amp-brand">
-                <div class="p-title" id="ampTitle">Amp Guitarra</div>
-                <div class="p-sub" id="ampSub">Valvulado · limpo</div>
+                <div class="p-title" data-e="ampTitle">Amp Guitarra</div>
+                <div class="p-sub" data-e="ampSub">Valvulado · limpo</div>
               </div>
-              <div class="power" id="ampPower" title="Liga e desliga o amplificador" style="cursor:pointer"><div class="jewel"></div><div class="toggle"></div></div>
+              <div class="power" data-e="ampPower" title="Liga e desliga o amplificador" style="cursor:pointer"><div class="jewel"></div><div class="toggle"></div></div>
             </div>
             <div class="amp-row">
               <div class="amp-knobs">
-                <div class="knob" data-label="Ganho" data-value="62" data-p="amp.ganho"></div>
-                <div class="knob" data-label="Grave" data-value="55" data-p="amp.grave"></div>
-                <div class="knob" data-label="Médio" data-value="48" data-p="amp.medio"></div>
-                <div class="knob" data-label="Agudo" data-value="60" data-p="amp.agudo"></div>
-                <div class="knob" data-label="Presença" data-value="40" data-p="amp.presenca"></div>
-                <div class="knob" data-label="Volume" data-value="70" data-p="amp.volume"></div>
+                <div class="knob" data-p="amp.ganho" data-label="Ganho"></div>
+                <div class="knob" data-p="amp.grave" data-label="Grave"></div>
+                <div class="knob" data-p="amp.medio" data-label="Médio"></div>
+                <div class="knob" data-p="amp.agudo" data-label="Agudo"></div>
+                <div class="knob" data-p="amp.presenca" data-label="Presença"></div>
+                <div class="knob" data-p="amp.volume" data-label="Volume"></div>
               </div>
             </div>
           </div>
           <div class="amp-cab">
             <div class="grille"></div>
-            <div class="cab-badge" id="cabBadge">Caixa 2x12</div>
+            <div class="cab-badge" data-e="cabBadge">Caixa 2x12</div>
             <div class="speaker"><i class="cap"></i></div>
             <div class="speaker"><i class="cap"></i></div>
           </div>
@@ -854,7 +849,7 @@
     <div>
       <div class="section-title">Voz <small>Processamento do microfone USB</small></div>
       <section class="board">
-        <div class="pedal voice on" id="voice" data-p="voz.on">
+        <div class="pedal voice on" data-e="voice">
           <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
           <div class="p-top"><span>Microfone USB</span><span>Canal de voz</span></div>
           <div class="p-head">
@@ -862,23 +857,23 @@
             <div class="led-box"><span class="led"></span><span class="led-txt">ON</span></div>
           </div>
           <div class="knobs c4">
-            <div class="knob sm" data-s="voz.limpeza" data-label="Limpeza" data-value="50"></div>
-            <div class="knob sm" data-s="voz.compressor" data-label="Compressor" data-value="45"></div>
-            <div class="knob sm" data-s="voz.grave" data-label="Grave" data-value="50"></div>
-            <div class="knob sm" data-s="voz.médio" data-label="Médio" data-value="50"></div>
-            <div class="knob sm" data-s="voz.agudo" data-label="Agudo" data-value="55"></div>
-            <div class="knob sm" data-s="voz.reverb" data-label="Reverb" data-value="20"></div>
-            <div class="knob sm" data-s="voz.eco" data-label="Eco" data-value="10"></div>
-            <div class="knob sm" data-s="voz.volume" data-label="Volume" data-value="75"></div>
+            <div class="knob sm" data-p="voz.limpeza" data-label="Limpeza"></div>
+            <div class="knob sm" data-p="voz.compressor" data-label="Compressor"></div>
+            <div class="knob sm" data-p="voz.grave" data-label="Grave"></div>
+            <div class="knob sm" data-p="voz.médio" data-label="Médio"></div>
+            <div class="knob sm" data-p="voz.agudo" data-label="Agudo"></div>
+            <div class="knob sm" data-p="voz.reverb" data-label="Reverb"></div>
+            <div class="knob sm" data-p="voz.eco" data-label="Eco"></div>
+            <div class="knob sm" data-p="voz.volume" data-label="Volume"></div>
           </div>
           <div class="v-split">
             <div class="v-block">
               <div class="v-block-title"><span>Dobra</span><span class="led sm lit"></span></div>
-              <div class="v-row" style="justify-content:center"><div class="knob sm" data-s="voz.dobra" data-label="Quantidade" data-value="35"></div></div>
+              <div class="v-row" style="justify-content:center"><div class="knob sm" data-p="voz.dobra" data-label="Quantidade"></div></div>
             </div>
             <div class="v-block">
-              <div class="v-block-title"><span>Harmonia</span><span class="led sm"></span></div>
-              <div class="v-row" data-group data-s="voz.harmonia">
+              <div class="v-block-title"><span>Harmonia</span><span class="led sm" data-e="luzHarmonia"></span></div>
+              <div class="v-row" data-grupo="voz.harmonia">
                 <span class="chip on">Desligada</span><span class="chip">3ª</span><span class="chip">5ª</span><span class="chip">Oitava</span>
               </div>
               <div class="p-sub" style="margin-top:10px">Segunda voz cantando junto</div>
@@ -886,15 +881,15 @@
           </div>
           <div class="v-block">
             <div class="v-block-title"><span>Modificador de voz</span></div>
-            <div class="v-row" data-group data-s="voz.zoeira">
+            <div class="v-row" data-grupo="voz.zoeira">
               <span class="chip on">Desligado</span><span class="chip">Rádio</span><span class="chip">Megafone</span>
               <span class="chip">Robô</span><span class="chip">Voz grossa</span><span class="chip">Voz fina</span>
             </div>
           </div>
           <div class="v-foot">
-            <div class="fs-box"><div class="fs" id="voiceFs"><i></i></div><div class="fs-label">Efeitos</div></div>
-            <div class="fs-box"><div class="fs fs-mudo" id="vozMudoFs" title="Silencia o microfone"><i></i></div><div class="fs-label">Mudo <span class="key" data-atalho="mudoVoz">M</span></div></div>
-            <div class="fs-box"><div class="fs fs-ouvir" id="vozOuvirFs" title="Retorno da voz no fone de ouvido. Mantenha desligado ao usar caixas de som."><i></i></div><div class="fs-label">Ouvir no fone</div></div>
+            <div class="fs-box"><div class="fs" data-e="voiceFs"><i></i></div><div class="fs-label">Efeitos</div></div>
+            <div class="fs-box"><div class="fs fs-mudo" data-e="vozMudoFs" title="Silencia o microfone"><i></i></div><div class="fs-label">Mudo <span class="key" data-atalho="mudoVoz">M</span></div></div>
+            <div class="fs-box"><div class="fs fs-ouvir" data-e="vozOuvirFs" title="Retorno da voz no fone de ouvido. Mantenha desligado ao usar caixas de som."><i></i></div><div class="fs-label">Ouvir no fone</div></div>
           </div>
         </div>
       </section>
@@ -910,35 +905,35 @@
       <div class="dr-grid">
         <div class="dr-left">
           <div class="dr-head"><div><div class="p-title">Bateria</div><div class="p-sub">Clique ou bateria completa</div></div>
-            <div class="led-box dr-led" id="drLed"><span class="led"></span><span class="led-txt">Parada</span></div></div>
-          <div class="seg" id="drMode">
+            <div class="led-box dr-led" data-e="drLed"><span class="led"></span><span class="led-txt">Parada</span></div></div>
+          <div class="seg" data-grupo="bateria.modo">
             <button>Desligada</button>
             <button>Só clique</button>
             <button class="on">Bateria</button>
           </div>
           <div class="dr-bpm">
-            <button class="btn" id="bpmDown" title="Mais devagar">−</button>
-            <div class="lcd"><div><small>Andamento</small><b id="bpm">92</b></div><div><small>Compasso</small><b>4/4</b></div></div>
-            <button class="btn" id="bpmUp" title="Mais rápido">+</button>
+            <button class="btn" data-e="bpmDown" title="Mais devagar">−</button>
+            <div class="lcd"><div><small>Andamento</small><b data-e="bpm">92</b></div><div><small>Compasso</small><b>4/4</b></div></div>
+            <button class="btn" data-e="bpmUp" title="Mais rápido">+</button>
           </div>
-          <button class="btn" id="btnTap" style="align-self:flex-start" title="Toque no ritmo para definir o andamento.">Tap tempo <span class="key" data-atalho="tap">T</span></button>
+          <button class="btn" data-e="btnTap" style="align-self:flex-start" title="Toque no ritmo para definir o andamento.">Tap tempo <span class="key" data-atalho="tap">T</span></button>
         </div>
         <div>
-          <div class="dr-styles" id="drStyles">
-            <span class="chip on" data-st="rock">Rock</span>
-            <span class="chip" data-st="pop">Pop</span>
-            <span class="chip" data-st="funk">Funk</span>
-            <span class="chip" data-st="balada">Balada</span>
-            <span class="chip" data-st="reggae">Reggae</span>
-            <span class="chip" data-st="bossa">Bossa</span>
+          <div class="dr-styles" data-e="drStyles">
+            <span class="chip on">Rock</span>
+            <span class="chip">Pop</span>
+            <span class="chip">Funk</span>
+            <span class="chip">Balada</span>
+            <span class="chip">Reggae</span>
+            <span class="chip">Bossa</span>
           </div>
-          <div class="steps" id="steps"></div>
+          <div class="steps" data-e="steps"></div>
           <div class="beats"><span></span><span>1</span><span></span><span></span><span></span><span>2</span><span></span><span></span><span></span><span>3</span><span></span><span></span><span></span><span>4</span><span></span><span></span><span></span></div>
         </div>
         <div class="dr-right">
-          <div class="knob sm" id="drVol" data-s="bateria.volume" data-label="Volume" data-value="60"></div>
-          <button class="btn" id="btnFill" title="Executa uma virada no próximo compasso.">Virada <span class="key" data-atalho="virada">V</span></button>
-          <div class="fs-box" style="margin-top:4px"><div class="fs" id="drPlay"><i></i></div><div class="fs-label">Play / Stop <span class="key" data-atalho="bateria">B</span></div></div>
+          <div class="knob sm" data-p="bateria.volume" data-label="Volume"></div>
+          <button class="btn" data-e="btnFill" title="Executa uma virada no próximo compasso.">Virada <span class="key" data-atalho="virada">V</span></button>
+          <div class="fs-box" style="margin-top:4px"><div class="fs" data-e="drPlay"><i></i></div><div class="fs-label">Play / Stop <span class="key" data-atalho="bateria">B</span></div></div>
         </div>
       </div>
     </div>
@@ -946,1437 +941,55 @@
 
 </div>
 
-<div class="modal" id="afinador" role="dialog" aria-modal="true" aria-labelledby="afTit" hidden>
+<div class="modal" data-e="afinador" role="dialog" aria-modal="true" aria-labelledby="afTit" hidden>
   <div class="modal-box af-box">
-    <div class="af-topo"><b id="afTit">Afinador</b><button class="af-fechar" id="afFechar" aria-label="Fechar">✕</button></div>
-    <div class="af-nota" id="afNota">–<small></small></div>
-    <div class="af-escala"><div class="af-centro"></div><div class="af-ponteiro sem" id="afPonteiro"></div></div>
+    <div class="af-topo"><b id="afTit" data-e="afTit">Afinador</b><button class="af-fechar" data-e="afFechar" aria-label="Fechar">✕</button></div>
+    <div class="af-nota" data-e="afNota">–<small></small></div>
+    <div class="af-escala"><div class="af-centro"></div><div class="af-ponteiro sem" data-e="afPonteiro"></div></div>
     <div class="af-marcas"><span>−50</span><span>0</span><span>+50</span></div>
-    <div class="af-estado" id="afEstado"></div>
-    <div class="af-info" id="afInfo"></div>
+    <div class="af-estado" data-e="afEstado"></div>
+    <div class="af-info" data-e="afInfo"></div>
     <p class="af-aviso">O som do instrumento fica mudo enquanto o afinador estiver aberto.</p>
   </div>
 </div>
-<div class="modal" id="modal" hidden>
+<div class="modal" data-e="modal" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head">
-      <div class="p-title" id="modalTitle">Menu</div>
+      <div class="p-title" id="modalTitle" data-e="modalTitle">Menu</div>
       <div class="modal-tabs" role="tablist">
         <button role="tab" data-tab="sons">Pré-definições</button>
         <button role="tab" data-tab="loops">Loops salvos</button>
         <button role="tab" data-tab="gravadas">Faixas gravadas</button>
         <button role="tab" data-tab="atalhos">Atalhos</button>
       </div>
-      <button class="modal-close" id="modalClose" aria-label="Fechar">×</button>
+      <button class="modal-close" data-e="modalClose" aria-label="Fechar">×</button>
     </div>
     <div class="modal-body">
       <div class="tab-page" data-page="sons">
         <p class="modal-hint">Salve o som montado (pedais, amplificador, bateria e voz). O som atual é guardado automaticamente e restaurado ao abrir o PowerLoop. As 4 primeiras pré-definições da lista recebem atalho.</p>
-        <div class="m-list" id="presetList"></div>
-        <div class="m-new"><input id="presetName" placeholder="Nome (ex.: Base da live)" maxlength="60" spellcheck="false"><button class="btn on" id="presetAdd">Salvar som atual</button></div>
+        <div class="m-list" data-e="presetList"></div>
+        <div class="m-new"><input data-e="presetName" placeholder="Nome (ex.: Base da live)" maxlength="60" spellcheck="false"><button class="btn on" data-e="presetAdd">Salvar som atual</button></div>
       </div>
       <div class="tab-page" data-page="loops">
-        <p class="modal-hint">Salve as faixas do loop para continuar depois. As gravações do loop só são guardadas quando você as salva aqui. <span id="loopsPath"></span></p>
-        <div class="m-list" id="loopList"></div>
-        <div class="m-new"><input id="loopName" placeholder="Nome do loop (ex.: Ideia do refrão)" maxlength="60" spellcheck="false"><button class="btn on" id="loopAdd">Salvar loop atual</button></div>
+        <p class="modal-hint">Salve as faixas do loop para continuar depois. As gravações do loop só são guardadas quando você as salva aqui. <span data-e="loopsPath"></span></p>
+        <div class="m-list" data-e="loopList"></div>
+        <div class="m-new"><input data-e="loopName" placeholder="Nome do loop (ex.: Ideia do refrão)" maxlength="60" spellcheck="false"><button class="btn on" data-e="loopAdd">Salvar loop atual</button></div>
       </div>
       <div class="tab-page" data-page="gravadas">
         <p class="modal-hint">Faixas dos loops salvos, adicionadas na primeira posição vazia. Em um loop de outro tamanho, a faixa se repete até preencher.</p>
-        <div class="m-list" id="gravadasList"></div>
+        <div class="m-list" data-e="gravadasList"></div>
       </div>
       <div class="tab-page" data-page="atalhos">
         <p class="modal-hint">Clique em um atalho e pressione as teclas. Esc cancela, Delete remove.<br>Global: funciona com o PowerLoop em segundo plano e no Stream Deck (ação Atalho). Exige Ctrl ou Alt.</p>
-        <div class="m-keys" id="keyList"></div>
-        <div class="m-new"><span></span><button class="btn" id="keysReset">Restaurar padrão</button></div>
+        <div class="m-keys" data-e="keyList"></div>
+        <div class="m-new"><span></span><button class="btn" data-e="keysReset">Restaurar padrão</button></div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn">Desfazer</button></div>
+<div class="toast" data-e="toast" role="status" hidden><span data-e="toastMsg"></span><button data-e="toastBtn">Desfazer</button></div>
 
-<script>
-  const NS = "http://www.w3.org/2000/svg";
-
-  // ----- ponte com o programa (motor de áudio) -----
-  const JB = window.__JUCE__ && window.__JUCE__.backend;
-  const cmd = (acao, valor) => JB && JB.emitEvent("comando", { acao, valor });
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-  // aparelhos (quando abre fora do programa, mostra um exemplo)
-  let dev = {
-    tipo: "Windows Audio (Low Latency Mode)",
-    tipos: ["Windows Audio", "Windows Audio (Low Latency Mode)", "Windows Audio (Exclusive Mode)", "DirectSound"],
-    entradas: ["Entrada (Realtek(R) Audio)", "Microfone (fifine Microphone)", "Voicemeeter Out B1 (VB-Audio Voicemeeter VAIO)"],
-    saidas: ["Fones de ouvido (Realtek(R) Audio)", "Alto-falantes (Realtek(R) Audio)", "FHD (NVIDIA High Definition Audio)", "Voicemeeter Input (VB-Audio Voicemeeter VAIO)", "CABLE Input (VB-Audio Virtual Cable)"],
-    entrada: "Entrada (Realtek(R) Audio)", saida: "Fones de ouvido (Realtek(R) Audio)",
-    saidaEscolha: "windows", saidaWindows: "Fones de ouvido (Realtek(R) Audio)", chamadaEscolha: "",
-    guitarraEscolha: "auto", guitarraDetectada: "Entrada (Realtek(R) Audio)",
-    vozEscolha: "auto", vozDetectada: "Microfone (fifine Microphone)",
-    buffers: [480], buffer: 480, taxa: 48000
-  };
-
-  const splitName = n => { const m = String(n).match(/^(.*?)\s*\((.*)\)$/); return m ? [m[1], m[2]] : [String(n), ""]; };
-  const kindOf = n => {
-    const l = String(n).toLowerCase();
-    if (/voicemeeter|vb-audio|cable/.test(l)) return "virtual";
-    if (/fifine|emeet|cam|usb/.test(l)) return "usb";
-    if (/realtek|high definition|line in/.test(l)) return "placa";
-    return "outro";
-  };
-  const groupNames = { placa: "Placa de som do PC", usb: "Microfones e USB", virtual: "Virtuais (Voicemeeter)", outro: "Outros" };
-
-  function deviceOptions(list, selectedName, tagFor) {
-    const out = [];
-    ["placa", "usb", "virtual", "outro"].forEach(k => {
-      const items = list.filter(n => kindOf(n) === k);
-      if (!items.length) return;
-      out.push({ group: groupNames[k] });
-      items.forEach(n => {
-        const [title, sub] = splitName(n), tag = tagFor ? tagFor(n) : null;
-        out.push({ value: n, title, sub, selected: n === selectedName, tag: tag && tag[0], tagClass: tag && tag[1] });
-      });
-    });
-    return out;
-  }
-
-  // ----- componente: menu que abre abaixo do campo (padrão "select-only combobox" do W3C) -----
-  const openMenus = [];
-  function makeDropdown(root, cfg) {
-    const btn = root.querySelector(".dd-btn"), panel = root.querySelector(".dd-panel"), valueEl = btn.querySelector(".dd-value");
-    let items = [], active = -1;
-    const api = {
-      isOpen: () => !panel.hidden,
-      refresh() { if (valueEl && cfg.label) valueEl.textContent = cfg.label(); if (!panel.hidden) render(); },
-      close
-    };
-    function render() {
-      panel.innerHTML = ""; items = [];
-      cfg.options().forEach(o => {
-        if (o.group) { const g = document.createElement("div"); g.className = "dd-group"; g.textContent = o.group; panel.appendChild(g); return; }
-        const el = document.createElement("div"), i = items.length;
-        el.className = "dd-opt" + (o.selected ? " sel" : "") + (o.disabled ? " dis" : "");
-        el.setAttribute("role", "option"); el.setAttribute("aria-selected", o.selected ? "true" : "false");
-        el.innerHTML = `<span class="dd-check">${o.selected ? "✓" : ""}</span><span class="dd-txt"><b>${esc(o.title)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</span>${o.tag ? `<span class="dd-tag ${o.tagClass || ""}">${esc(o.tag)}</span>` : ""}`;
-        el.addEventListener("mousemove", () => setActive(i));
-        el.addEventListener("click", () => pick(i));
-        panel.appendChild(el); items.push({ o, el });
-      });
-      const foot = cfg.footer && cfg.footer();
-      if (foot) { const f = document.createElement("div"); f.className = "dd-foot"; f.textContent = foot; panel.appendChild(f); }
-    }
-    function setActive(i) {
-      if (active >= 0 && items[active]) items[active].el.classList.remove("act");
-      active = i;
-      if (items[active]) { items[active].el.classList.add("act"); items[active].el.scrollIntoView({ block: "nearest" }); }
-    }
-    function open() {
-      openMenus.forEach(m => m !== api && m.close());
-      render(); panel.hidden = false; root.classList.add("open"); btn.setAttribute("aria-expanded", "true");
-      const sel = items.findIndex(x => x.o.selected);
-      setActive(sel >= 0 ? sel : 0);
-    }
-    function close(focus) {
-      if (panel.hidden) return;
-      panel.hidden = true; root.classList.remove("open"); btn.setAttribute("aria-expanded", "false");
-      if (focus) btn.focus();
-    }
-    function pick(i) {
-      const it = items[i]; if (!it || it.o.disabled) return;
-      cfg.onPick(it.o); close(true); api.refresh();
-    }
-    function move(d) {
-      if (!items.length) return;
-      let i = active;
-      for (let n = 0; n < items.length; n++) { i = (i + d + items.length) % items.length; if (!items[i].o.disabled) break; }
-      setActive(i);
-    }
-    btn.addEventListener("click", () => panel.hidden ? open() : close(true));
-    btn.addEventListener("keydown", e => {
-      if (panel.hidden) {
-        if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); open(); }
-        return;
-      }
-      if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-      else if (e.key === "Home") { e.preventDefault(); setActive(0); }
-      else if (e.key === "End") { e.preventDefault(); setActive(items.length - 1); }
-      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(active); }
-      else if (e.key === "Escape") { e.preventDefault(); close(true); }
-      else if (e.key === "Tab") close(false);
-      else if (e.key.length === 1) {
-        const k = e.key.toLowerCase();
-        for (let n = 1; n <= items.length; n++) {
-          const i = (active + n) % items.length;
-          if (items[i].o.title.toLowerCase().startsWith(k)) { setActive(i); break; }
-        }
-      }
-    });
-    document.addEventListener("mousedown", e => { if (!root.contains(e.target)) close(false); });
-    openMenus.push(api);
-    api.refresh();
-    return api;
-  }
-
-  // nome curto do aparelho, numa linha só (ex.: "Microfone · fifine")
-  const nomeCurto = n => {
-    const [a, b] = splitName(n);
-    if (/voicemeeter|cable/i.test(a)) return a;
-    const marca = b.replace(/\((R|TM)\)/gi, "").replace(/\b(High Definition Audio|Audio|Microphone|Device|VB-Audio)\b/gi, "").trim().split(/\s+/)[0];
-    return marca ? a + " · " + marca : a;
-  };
-  const listaAparelhos = (lista, escolhido) => lista.map(n => ({ value: n, title: nomeCurto(n), selected: n === escolhido }));
-
-  // Guitarra
-  const ddGuitarra = makeDropdown(document.getElementById("ddGuitarra"), {
-    label: () => dev.guitarraEscolha === "" ? "Nenhuma"
-      : dev.guitarraEscolha === "auto" ? (dev.guitarraDetectada ? nomeCurto(dev.guitarraDetectada) : "Conecte a guitarra")
-      : nomeCurto(dev.guitarraEscolha),
-    options: () => [
-      { value: "auto", title: "Automático", selected: dev.guitarraEscolha === "auto" },
-      ...listaAparelhos(dev.entradas, dev.guitarraEscolha),
-      { value: "", title: "Nenhuma", selected: dev.guitarraEscolha === "" }
-    ],
-    onPick: o => { dev.guitarraEscolha = o.value; cmd("guitarra", o.value); }
-  });
-
-  // Microfone (voz e violão)
-  const ddVoz = makeDropdown(document.getElementById("ddVoz"), {
-    label: () => dev.vozEscolha === "" ? "Nenhum"
-      : dev.vozEscolha === "auto" ? (dev.vozDetectada ? nomeCurto(dev.vozDetectada) : "Sem microfone")
-      : nomeCurto(dev.vozEscolha),
-    options: () => [
-      { value: "auto", title: "Automático", selected: dev.vozEscolha === "auto" },
-      ...listaAparelhos(dev.entradas, dev.vozEscolha),
-      { value: "", title: "Nenhum", selected: dev.vozEscolha === "" }
-    ],
-    onPick: o => { dev.vozEscolha = o.value; cmd("voz", o.value); }
-  });
-
-  // Saída: igual ao Windows (fone ou caixa), ou uma fixa
-  const saidaEsc = () => dev.saidaEscolha || "windows";
-  const ddSaida = makeDropdown(document.getElementById("ddSaida"), {
-    label: () => {
-      const win = saidaEsc() === "windows";
-      document.getElementById("lblSaida").textContent = win ? "Saída · igual ao Windows" : "Saída";
-      return win ? splitName(dev.saidaWindows || dev.saida || "")[0] : nomeCurto(saidaEsc());
-    },
-    options: () => [
-      { value: "windows", title: "Igual ao Windows", selected: saidaEsc() === "windows" },
-      ...listaAparelhos(dev.saidas, saidaEsc())
-    ],
-    onPick: o => { dev.saidaEscolha = o.value; cmd("saida", o.value); }
-  });
-
-  // Chamada: uma segunda saída com tudo + a voz (Discord, live)
-  const ddChamada = makeDropdown(document.getElementById("ddChamada"), {
-    label: () => dev.chamadaEscolha ? nomeCurto(dev.chamadaEscolha) : "Desligada",
-    options: () => [
-      { value: "", title: "Desligada", selected: !dev.chamadaEscolha },
-      ...listaAparelhos(dev.saidas, dev.chamadaEscolha)
-    ],
-    onPick: o => { dev.chamadaEscolha = o.value; cmd("chamada", o.value); }
-  });
-
-  // Atraso: modo do áudio e tamanho do buffer
-  const modeInfo = {
-    "Windows Audio": ["Normal", "Maior compatibilidade, com mais latência"],
-    "Windows Audio (Low Latency Mode)": ["Baixa latência", "Os demais sons do computador continuam funcionando"],
-    "Windows Audio (Exclusive Mode)": ["Exclusivo", "Menor latência. Os demais sons do computador ficam indisponíveis nesta saída enquanto o PowerLoop estiver aberto"],
-    "ASIO": ["ASIO", "Para interface de áudio ou driver ASIO"]
-  };
-  const ddAtraso = makeDropdown(document.getElementById("ddAtraso"), {
-    label: null,
-    options: () => {
-      const out = [{ group: "Modo do áudio" }];
-      Object.keys(modeInfo).filter(t => dev.tipos.includes(t)).forEach(t => out.push({ value: { modo: t }, title: modeInfo[t][0], sub: modeInfo[t][1], selected: t === dev.tipo, tag: t === "Windows Audio (Low Latency Mode)" ? "Padrão" : null }));
-      out.push({ group: "Tamanho do buffer" });
-      const only = dev.buffers.length <= 1;
-      dev.buffers.forEach((b, i) => out.push({
-        value: { buffer: b }, title: (b / dev.taxa * 1000).toFixed(1).replace(".", ",") + " ms",
-        sub: b + " amostras" + (only ? " · tamanho fixo neste modo" : ""), selected: b === dev.buffer,
-        tag: i === 0 && !only ? "Menor atraso" : null, tagClass: "ok"
-      }));
-      return out;
-    },
-    onPick: o => {
-      if (o.value.modo) { dev.tipo = o.value.modo; cmd("modo", o.value.modo); }
-      else { dev.buffer = o.value.buffer; cmd("buffer", o.value.buffer); }
-    },
-    footer: () => "Buffers menores reduzem a latência. Se o som falhar, escolha um tamanho maior."
-  });
-
-  const refreshMenus = () => [ddGuitarra, ddVoz, ddSaida, ddChamada, ddAtraso].forEach(m => m.refresh());
-
-  if (JB) {
-    const mtrG = document.getElementById("mtrGuitarra"), mtrV = document.getElementById("mtrVoz"), atraso = document.getElementById("atraso"), atrasoTxt = atraso.querySelector(".dd-value");
-    mtrV.style.width = "0%";
-    let shown = 0, shownV = 0, cone = 0, flip = 1;
-    const speakers = [...document.querySelectorAll(".speaker")];
-    JB.addEventListener("nivel", d => {
-      const db = d.guitarra > 0 ? 20 * Math.log10(d.guitarra) : -100;
-      const w = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
-      shown = Math.max(w, shown - 4);
-      mtrG.style.width = shown + "%";
-      const dbV = d.voz > 0 ? 20 * Math.log10(d.voz) : -100;
-      shownV = Math.max(Math.max(0, Math.min(100, (dbV + 60) / 60 * 100)), shownV - 4);
-      mtrV.style.width = shownV + "%";
-      // alto-falantes: o cone mexe com o som que sai
-      const dbS = d.saida > 0 ? 20 * Math.log10(d.saida) : -100;
-      const o = Math.max(0, Math.min(1, (dbS + 42) / 40));   // -42 dB parado, 0 dB no máximo
-      cone = Math.max(o, cone * 0.6); flip = -flip;
-      const k = cone < 0.01 ? 0 : cone * (flip > 0 ? 1 : 0.35);
-      speakers.forEach(sp => sp.style.setProperty("--k", k.toFixed(3)));
-    });
-    JB.addEventListener("dispositivos", d => { dev = d; refreshMenus(); });
-    JB.addEventListener("status", d => {
-      const set = (t, c) => { atrasoTxt.textContent = t; atraso.className = "badge dd-btn" + (c ? " " + c : ""); };
-      if (!d.ligado) return set("Sem som", "alto");
-      if (!d.entrada) return set(dev.guitarraEscolha === "" ? "Guitarra desligada" : "Plugue a guitarra", dev.guitarraEscolha === "" ? "medio" : "alto");
-      const ms = Math.round(d.atrasoMs);
-      set(ms + " ms", ms <= 15 ? "" : ms <= 25 ? "medio" : "alto");
-    });
-    const vol = document.getElementById("volGeral");
-    vol.addEventListener("input", () => cmd("volume", +vol.value));
-    cmd("volume", +vol.value);
-    cmd("pronto");
-  } else {
-    document.querySelector("#atraso .dd-value").textContent = "20 ms";
-  }
-
-  // ----- botões giratórios -----
-  function makeKnob(k) {
-    let v = +k.dataset.value;
-    const dial = document.createElement("div"); dial.className = "k-dial";
-    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 76 76");
-    for (let i = 0; i <= 10; i++) {
-      const a = (-135 + i * 27) * Math.PI / 180, l = document.createElementNS(NS, "line");
-      l.setAttribute("x1", 38 + Math.sin(a) * 31); l.setAttribute("y1", 38 - Math.cos(a) * 31);
-      l.setAttribute("x2", 38 + Math.sin(a) * 36); l.setAttribute("y2", 38 - Math.cos(a) * 36);
-      l.setAttribute("stroke", "var(--accent)"); l.setAttribute("stroke-width", i % 5 === 0 ? 2.4 : 1.4);
-      l.setAttribute("stroke-linecap", "round"); l.setAttribute("opacity", i % 5 === 0 ? .95 : .55);
-      svg.appendChild(l);
-    }
-    dial.appendChild(svg);
-    dial.insertAdjacentHTML("beforeend", '<div class="k-body"><div class="k-cap"></div><div class="k-rot"><div class="k-ptr"></div></div></div>');
-    const lab = document.createElement("div"); lab.className = "k-label"; lab.textContent = k.dataset.label;
-    const val = document.createElement("div"); val.className = "k-val";
-    k.append(dial, lab, val);
-    const rot = dial.querySelector(".k-rot");
-    const steps = k.dataset.steps ? k.dataset.steps.split(",") : null;
-    const lo = k.dataset.min !== undefined ? +k.dataset.min : 0, hi = k.dataset.max !== undefined ? +k.dataset.max : 100;
-    let sendTimer = null;
-    const send = () => {
-      if (k._onValue) k._onValue(v);
-      else if (k.dataset.p) cmd("param", { id: k.dataset.p, v });
-      else if (k.dataset.s && k.dataset.s.startsWith("voz.")) cmd("param", { id: k.dataset.s, v });
-    };
-    const draw = () => {
-      rot.style.transform = `rotate(${-135 + v * 2.7}deg)`;
-      if (!sendTimer) sendTimer = setTimeout(() => { sendTimer = null; send(); }, 15);
-      val.textContent = steps ? steps[Math.round(v / 100 * (steps.length - 1))] : Math.round(lo + (hi - lo) * v / 100) + (k.dataset.suffix || "");
-    };
-    draw();
-    k._get = () => v;
-    k._set = nv => { v = Math.max(0, Math.min(100, +nv)); draw(); };
-    dial.addEventListener("pointerdown", e => {
-      const y0 = e.clientY, v0 = v; dial.setPointerCapture(e.pointerId);
-      const move = ev => { v = Math.max(0, Math.min(100, v0 + (y0 - ev.clientY) * .6)); draw(); };
-      dial.addEventListener("pointermove", move);
-      dial.addEventListener("pointerup", () => dial.removeEventListener("pointermove", move), { once: true });
-    });
-  }
-
-  // ----- atalhos do teclado (definição) -----
-  const ACOES = [{ grupo: "Loop station" }];
-  for (let n = 1; n <= 9; n++) ACOES.push({ id: "rec" + n, nome: "Rec · faixa " + n }, { id: "mudo" + n, nome: "Mudo · faixa " + n });
-  ACOES.push({ id: "desfazer", nome: "Desfazer" }, { id: "pararTudo", nome: "Tocar / parar faixas" }, { id: "metronomo", nome: "Metrônomo" },
-    { grupo: "Bateria" }, { id: "bateria", nome: "Play / stop" }, { id: "virada", nome: "Virada" }, { id: "tap", nome: "Tap tempo" },
-    { grupo: "Pedais" });
-  document.querySelectorAll(".pedals .pedal[data-p]").forEach(p => ACOES.push({ id: "pedal." + p.dataset.p.split(".")[0], nome: p.querySelector(".p-title").textContent }));
-  ACOES.push({ grupo: "Pré-definições" });
-  for (let n = 1; n <= 4; n++) ACOES.push({ id: "som" + n, nome: "Pré-definição " + n });
-  ACOES.push({ grupo: "Voz" }, { id: "mudoVoz", nome: "Mudo" });
-  ACOES.push({ grupo: "Geral" }, { id: "instrumento", nome: "Guitarra / Baixo" }, { id: "afinador", nome: "Afinador" }, { id: "telaCheia", nome: "Tela cheia" });
-  const PADRAO = { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT" };
-  for (let n = 1; n <= 9; n++) { PADRAO["rec" + n] = "Digit" + n; PADRAO["mudo" + n] = "Shift+Digit" + n; }
-  for (let n = 1; n <= 4; n++) PADRAO["som" + n] = "F" + n;
-  PADRAO.telaCheia = "F11";
-  PADRAO.mudoVoz = "KeyM";
-  // globais: funcionam com o PowerLoop em segundo plano e no Stream Deck (ação Atalho); precisam de Ctrl ou Alt
-  const PADRAO_GLOBAL = { desfazer: "Ctrl+Alt+KeyZ", pararTudo: "Ctrl+Alt+Space", bateria: "Ctrl+Alt+KeyB", mudoVoz: "Ctrl+Alt+KeyM",
-    metronomo: "Ctrl+Alt+F5", "pedal.gate": "Ctrl+Alt+F6", "pedal.rev": "Ctrl+Alt+F7", "pedal.comp": "Ctrl+Alt+F8", "pedal.fuzz": "Ctrl+Alt+F9", "pedal.dist": "Ctrl+Alt+F10", instrumento: "Ctrl+Alt+F11" };
-  for (let n = 1; n <= 4; n++) { PADRAO_GLOBAL["rec" + n] = "Ctrl+Alt+Digit" + n; PADRAO_GLOBAL["mudo" + n] = "Ctrl+Alt+Shift+Digit" + n; PADRAO_GLOBAL["som" + n] = "Ctrl+Alt+F" + n; }
-  let atalhos = { ...PADRAO }, globais = { ...PADRAO_GLOBAL }, falhasGlobais = new Set();
-  // atalhos salvos até a 0.2.10: o Play de cada faixa agora é o Mudo dela
-  function migraAtalhos(m) {
-    for (let n = 1; n <= 9; n++) if (("play" + n) in m) { if (!(("mudo" + n) in m)) m["mudo" + n] = m["play" + n]; delete m["play" + n]; }
-    return m;
-  }
-  const comboDe = e => (e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + e.code;
-  const enviarGlobais = () => cmd("atalhos.globais", Object.entries(globais).filter(([, c]) => c).map(([acao, combo]) => ({ acao, combo })));
-  function keyText(combo) {
-    if (!combo) return "";
-    const mods = combo.split("+"), base = mods.pop();
-    const pre = (mods.includes("Ctrl") ? "Ctrl+" : "") + (mods.includes("Alt") ? "Alt+" : "");
-    return pre + keyTextBase((mods.includes("Shift") ? "Shift+" : "") + base);
-  }
-  function keyTextBase(combo) {
-    const shift = combo.startsWith("Shift+"), c = shift ? combo.slice(6) : combo;
-    const nomes = { Space: "Espaço", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Enter: "Enter", Tab: "Tab",
-      Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: ";", Semicolon: "Ç", BracketLeft: "´", BracketRight: "[", Backslash: "]",
-      Quote: "~", Backquote: "'", IntlRo: "/", Home: "Home", End: "End", PageUp: "PgUp", PageDown: "PgDn", Insert: "Insert" };
-    const t = nomes[c] || c.replace(/^Key/, "").replace(/^Digit/, "").replace(/^Numpad/, "Num ");
-    return (shift ? "⇧" : "") + t;
-  }
-  const keyLabel = acao => keyText(atalhos[acao]);
-  const acaoDaTecla = e => { const c = comboDe(e); return Object.keys(atalhos).find(a => atalhos[a] === c); };
-  function refreshKeyLabels() {
-    document.querySelectorAll("[data-atalho]").forEach(el => { const t = keyLabel(el.dataset.atalho); el.textContent = t; el.hidden = !t; });
-  }
-
-  // ----- loop station: faixas -----
-  const tracksEl = document.getElementById("tracks");
-  let nextTrackId = 1, lastTouched = null, estados = {}, instAtual = 0;
-  const INSTRUMENTOS = ["Guitarra", "Baixo", "Violão", "Voz"];
-  const trackById = id => tracksEl.querySelector(`.track[data-id="${id}"]`);
-  const fmt = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
-  const keySpan = acao => `<span class="key" data-atalho="${acao}">${keyLabel(acao)}</span>`;
-  const emptyText = n => n <= 9 && keyLabel("rec" + n) ? `Pressione Rec (${esc(keyLabel("rec" + n))}) para gravar` : "Pressione Rec para gravar";
-  // Rec: manda junto a hora em que o botão foi apertado, para o loop fechar nesse ponto
-  function gravar(t, e) {
-    const id = +t.dataset.id;
-    lastTouched = id;
-    cmd("faixa.rec", { id, quando: Math.round(Date.now() - (e ? performance.now() - e.timeStamp : 0)) });
-  }
-  function addTrack(n, opts = {}) {
-    const t = document.createElement("div"), id = opts.id || nextTrackId++;
-    if (opts.id && opts.id >= nextTrackId) nextTrackId = opts.id + 1;
-    const demo = opts.demo;
-    t.dataset.id = id;
-    t.className = "track" + (demo === "play" ? " play" : demo === "rec" ? " rec" : "");
-    const label = demo === "play" ? "Tocando" : demo === "rec" ? "Gravando" : "Vazia";
-    t.innerHTML = `
-      <div class="t-name"><div class="t-num">${n}</div><div>
-        <div><input class="t-input" value="${esc(opts.nome || "Faixa " + n)}" spellcheck="false"><span class="t-edit">✎</span></div>
-        <div class="t-state"><span class="led sm"></span><span class="t-label">${label}</span></div>
-        <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="Instrumento desta faixa"><span class="dd-value">Guitarra</span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
-      <div class="wave"><canvas class="w-cv"></canvas>${demo ? "" : `<div class="empty">${emptyText(n)}</div>`}
-        <div class="w-info"></div>
-        <div class="w-fora w-fora-l"></div><div class="w-fora w-fora-r"></div>
-        <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="Início" aria-valuemin="0" aria-valuemax="100"></div>
-        <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="Fim" aria-valuemin="0" aria-valuemax="100"></div>
-        <div class="w-aparos"></div>
-        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar">−</button><button class="w-btn b-zin" title="Aproximar">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Editar início e fim">✂ Cortar</button><button class="w-btn b-aparar" title="Aparar um trecho do loop, no ponto clicado">Aparar</button><button class="w-btn b-auto" title="Restaurar o corte automático">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
-      <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 50 : 70 + (n * 7) % 20)}"></div></div>
-      <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
-      <div class="t-actions">
-        <div class="t-btns"><button class="btn b-mute">Mudo</button><button class="btn b-clear" title="Apaga a gravação da faixa. Use Desfazer para recuperar.">Apagar</button></div>
-        <div class="fs-box"><div class="fs fs-rec" title="Rec: grava, encerra e soma camadas"><i></i></div><div class="fs-label lb-rec"></div></div>
-      </div>
-      <div class="marca"></div>`;
-    tracksEl.appendChild(t);
-    if (JB && !opts.id) cmd("faixa.nova", { id });
-    t.querySelector(".t-remove").addEventListener("click", () => removeTrack(t));
-    t.querySelector(".fs-rec").addEventListener("pointerdown", e => { if (e.button === 0) gravar(t, e); });   // no toque, e não ao soltar: é o tempo do loop
-    const mute = t.querySelector(".b-mute");
-    const setMute = (on, send) => { mute.classList.toggle("on", on); t.classList.toggle("muted", on); if (send) cmd("faixa.mudo", { id, v: on }); };
-    mute.addEventListener("click", () => setMute(!mute.classList.contains("on"), true));
-    if (opts.mudo) setMute(true, false);
-    t._setMute = setMute;
-    t.querySelector(".b-clear").addEventListener("click", () => { lastTouched = id; cmd("faixa.apagar", { id }); });
-    const knob = t.querySelector(".knob");
-    knob._onValue = v => cmd("faixa.vol", { id, v });
-    makeKnob(knob);
-    if (demo) drawWave(t.querySelector(".wave"), opts.seed, opts.partial || 1, demo === "rec");
-    setupCorte(t, id);
-    t._inst = opts.inst !== undefined ? opts.inst : instAtual;
-    t._ddInst = makeDropdown(t.querySelector(".t-inst"), {
-      label: () => INSTRUMENTOS[t._inst] || INSTRUMENTOS[0],
-      options: () => INSTRUMENTOS.map((nome, i) => ({ value: i, title: nome, selected: i === t._inst })),
-      onPick: o => {
-        t._inst = o.value; lastTouched = id; cmd("faixa.instrumento", { id, v: o.value });
-        if (o.value < 3) { instAtual = o.value; mostrarInstrumento(instAtual); }
-      }
-    });
-    renumber(); medirOnda();
-    return t;
-  }
-
-  // ----- marcador de tempo: um só para todas as faixas -----
-  let posLoop = 0, temLoop = false, gravandoAlgo = false, marcadorPreso = false;
-  function mostrarMarcador() {
-    tracksEl.classList.toggle("com-loop", temLoop);
-    tracksEl.classList.toggle("gravando", gravandoAlgo);
-    tracksEl.style.setProperty("--pos", posLoop);
-    // faixa aberta no corte: a onda tem zoom, então o marcador dela é o da própria onda
-    tracksEl.querySelectorAll(".track.cortando").forEach(t => {
-      const ph = t.querySelector(".playhead"), v = t._vista; if (!ph) return;
-      t._marcador = temLoop ? posGravacao(t, posLoop) : null;
-      const x = temLoop ? (t._marcador - v.a) / (v.b - v.a) : -1;
-      ph.style.display = x >= 0 && x <= 1 ? "" : "none"; ph.style.left = (x * 100) + "%";
-    });
-  }
-  // onde a onda começa e a largura dela dentro da faixa (igual em todas)
-  function medirOnda() {
-    const w = tracksEl.querySelector(".track:not(.cortando) .wave"); if (!w) return;
-    tracksEl.style.setProperty("--onda-x", (w.offsetLeft + w.clientLeft) + "px"); tracksEl.style.setProperty("--onda-l", w.clientWidth + "px");
-  }
-  new ResizeObserver(medirOnda).observe(tracksEl);
-  // leva o marcador (todas as faixas) até o ponto x da onda (0 a 1). Tocando, o som pula para lá; parado, o próximo Tocar começa dali.
-  function irPara(t, x, enviar) {
-    const v = t._vista;
-    if (t.classList.contains("cortando")) { const g = v.a + x * (v.b - v.a); posLoop = posTocada(t, g); if (enviar) t._alvo = g; }
-    else posLoop = x;
-    mostrarMarcador();
-    if (enviar) cmd("loop.posicao", posLoop);
-  }
-  function arrastarMarcador(t, e) {
-    if (!temLoop || gravandoAlgo || e.button !== 0) return;
-    const w = t.querySelector(".wave"), alvo = e.currentTarget;
-    e.preventDefault(); e.stopPropagation(); alvo.setPointerCapture(e.pointerId); marcadorPreso = true;
-    const mv = ev => irPara(t, xNaOnda(w, ev), false);
-    mv(e);
-    const up = ev => {
-      alvo.removeEventListener("pointermove", mv); marcadorPreso = false;
-      if (ev.type === "pointerup") irPara(t, xNaOnda(w, ev), true);
-    };
-    alvo.addEventListener("pointermove", mv);
-    alvo.addEventListener("pointerup", up, { once: true }); alvo.addEventListener("pointercancel", up, { once: true });
-  }
-  // ----- corte: alças amarelas no começo e no fim da faixa, com zoom -----
-  function setupCorte(t, id) {
-    const w = t.querySelector(".wave");
-    t._corte = { ini: 0, fim: 1, aparos: [], total: 0, arrastando: null };
-    t._vista = { a: 0, b: 1 };
-    t._det = null;
-    t.querySelector(".b-cut").addEventListener("click", () => {
-      t._alvo = t._ultimoFim = null;
-      t.classList.add("cortando"); medirOnda(); vistaInicial(t); mostrarMarcador(); renderOnda(t); pedirDet(t); t.querySelector(".w-ini").focus();
-    });
-    t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); medirOnda(); renderOnda(t); });
-    t.querySelector(".b-auto").addEventListener("click", () => cmd("loop.corteAuto"));
-    t.querySelector(".b-zin").addEventListener("click", () => zoom(t, 0.5, 0.5));
-    t.querySelector(".b-zout").addEventListener("click", () => zoom(t, 2, 0.5));
-    t.querySelector(".b-ztudo").addEventListener("click", () => setVista(t, 0, 1));
-    let ultimoEnvio = 0;
-    const enviar = final => {
-      const agora = performance.now();
-      if (final || agora - ultimoEnvio > 60) {
-        ultimoEnvio = agora; const c = t._corte;
-        cmd("loop.corte", { ini: c.ini, fim: c.fim, aparos: c.aparos.map(r => [r.a, r.b]) });
-      }
-    };
-    const minimo = () => t._corte.total > 0 ? Math.min(1, 0.15 / t._corte.total) : 0.02;
-    // qual: "ini" / "fim" (corte) ou "a2" / "b2" (início e fim da região aparada 2)
-    const valor = qual => qual === "ini" || qual === "fim" ? t._corte[qual] : t._corte.aparos[+qual.slice(1)]?.[qual[0]];
-    const mover = (qual, x) => {
-      const c = t._corte, m = minimo(), mt = minAparo(t);
-      if (qual === "ini") c.ini = Math.max(0, Math.min(c.fim - m, x));
-      else if (qual === "fim") c.fim = Math.min(1, Math.max(c.ini + m, x));
-      else {
-        const i = +qual.slice(1), r = c.aparos[i]; if (!r) return;
-        const antes = i > 0 ? c.aparos[i - 1].b : c.ini, depois = i < c.aparos.length - 1 ? c.aparos[i + 1].a : c.fim;
-        if (qual[0] === "a") r.a = Math.max(antes + mt, Math.min(r.b - mt, x));
-        else r.b = Math.min(depois - mt, Math.max(r.a + mt, x));
-        t._alvo = null; t._ultimoFim = r.b;
-      }
-      ajustaAparos(t);
-      posCorte(t);
-    };
-    // Aparar: o trecho novo surge no ponto clicado; sem clique, à direita do último trecho ajustado;
-    // sem nenhum dos dois, no maior espaço livre do que aparece na tela
-    t.querySelector(".b-aparar").addEventListener("click", () => {
-      const c = t._corte, v = t._vista, mt = minAparo(t);
-      if (c.aparos.length >= MAX_APAROS) return;
-      const hi = Math.min(v.b, c.fim), livres = [];
-      let x = Math.max(v.a, c.ini);
-      for (const r of [...c.aparos, { a: hi, b: hi }]) {
-        const b = Math.min(r.a, hi);
-        if (b - x >= mt * 4) livres.push({ a: x, b });
-        x = Math.max(x, r.b);
-      }
-      if (!livres.length) { showToast(TXT_CORTE.semEspaco); return; }
-      let meio = t._alvo, g = meio != null ? livres.find(l => meio >= l.a && meio <= l.b) : null;
-      if (!g) {
-        g = (t._ultimoFim != null && livres.find(l => l.a >= t._ultimoFim - mt)) || livres.reduce((m, l) => l.b - l.a > m.b - m.a ? l : m);
-        meio = (g.a + g.b) / 2;
-      }
-      const larg = Math.min((g.b - g.a - 2 * mt) / 2, Math.max(mt, Math.min((v.b - v.a) * 0.04, (g.b - g.a) * 0.2)));
-      meio = Math.max(g.a + mt + larg, Math.min(g.b - mt - larg, meio));
-      t._alvo = null; t._ultimoFim = meio + larg;
-      c.aparos.push({ a: meio - larg, b: meio + larg });
-      c.aparos.sort((p, q) => p.a - q.a);
-      ajustaAparos(t); posCorte(t); enviar(true);
-      const i = c.aparos.findIndex(r => r.a <= meio && r.b >= meio);
-      t.querySelector(`.w-alca[data-q="a${i}"]`)?.focus();
-    });
-    const restaurar = i => { t._corte.aparos.splice(i, 1); t._ultimoFim = null; posCorte(t); enviar(true); };
-    t._ligarAlca = h => {
-      const qual = h.dataset.q;
-      h.addEventListener("pointerdown", e => { e.preventDefault(); h.focus(); h.setPointerCapture(e.pointerId); t._corte.arrastando = qual; });
-      h.addEventListener("pointermove", e => {
-        if (t._corte.arrastando !== qual) return;
-        const r = w.getBoundingClientRect(), v = t._vista;
-        mover(qual, v.a + (e.clientX - r.left) / r.width * (v.b - v.a)); enviar(false);
-      });
-      const soltar = () => { if (t._corte.arrastando !== qual) return; t._corte.arrastando = null; enviar(true); };
-      h.addEventListener("pointerup", soltar); h.addEventListener("pointercancel", soltar);
-      h.addEventListener("keydown", e => {
-        if ((e.key === "Delete" || e.key === "Backspace") && qual !== "ini" && qual !== "fim") { e.preventDefault(); e.stopPropagation(); restaurar(+qual.slice(1)); return; }
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-        e.preventDefault(); e.stopPropagation();
-        const passo = (t._vista.b - t._vista.a) * (e.shiftKey ? 0.05 : 0.004);
-        mover(qual, valor(qual) + (e.key === "ArrowLeft" ? -passo : passo)); enviar(true);
-      });
-    };
-    t._restaurarAparo = restaurar;
-    t.querySelectorAll(".w-alca").forEach(t._ligarAlca);
-    // roda do mouse: aproxima onde está o mouse; Shift + roda: anda pros lados
-    w.addEventListener("wheel", e => {
-      if (!t.classList.contains("cortando")) return;
-      e.preventDefault();
-      const r = w.getBoundingClientRect(), v = t._vista;
-      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        const d = ((e.deltaX || e.deltaY) > 0 ? 0.12 : -0.12) * (v.b - v.a);
-        setVista(t, v.a + d, v.b + d);
-      } else zoom(t, e.deltaY < 0 ? 0.75 : 1.33, (e.clientX - r.left) / r.width);
-    }, { passive: false });
-    // arrastar o fundo: anda pela gravação
-    w.addEventListener("pointerdown", e => {
-      if (!t.classList.contains("cortando") || e.target.closest(".w-alca, .w-tools, .w-aparo-x, .playhead")) return;
-      e.preventDefault(); w.setPointerCapture(e.pointerId); w.classList.add("andando");
-      const r = w.getBoundingClientRect(), x0 = e.clientX, v0 = { ...t._vista };
-      const mv = ev => { const d = (x0 - ev.clientX) / r.width * (v0.b - v0.a); setVista(t, v0.a + d, v0.b + d); };
-      const up = ev => {
-        w.removeEventListener("pointermove", mv); w.classList.remove("andando");
-        if (ev.type === "pointerup" && Math.abs(ev.clientX - x0) < 4 && temLoop && !gravandoAlgo) irPara(t, xNaOnda(w, ev), true);   // clique sem arrastar
-      };
-      w.addEventListener("pointermove", mv);
-      w.addEventListener("pointerup", up, { once: true }); w.addEventListener("pointercancel", up, { once: true });
-    });
-    // marcador de tempo: clique ou arraste na onda ou na linha; no corte, arraste o próprio marcador
-    w.addEventListener("pointerdown", e => {
-      if (e.target.closest("button, .w-tools, .w-alca, .w-aparo-x")) return;
-      if (t.classList.contains("cortando") && !e.target.closest(".playhead")) return;
-      arrastarMarcador(t, e);
-    });
-    t.querySelector(".marca").addEventListener("pointerdown", e => arrastarMarcador(t, e));
-  }
-  const xNaOnda = (w, e) => { const r = w.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
-  // trechos aparados (saem do loop, em todas as faixas): até 8, com no mínimo 20 ms, dentro do corte e sem se sobrepor
-  const MAX_APAROS = 8;
-  const TXT_CORTE = { aparar: "Aparar", restaurar: "Restaurar", semEspaco: "Sem espaço livre nesta área" };
-  function minAparo(t) { return t._corte.total > 0 ? 0.02 / t._corte.total : 0.005; }
-  function ajustaAparos(t) {
-    const c = t._corte, mt = minAparo(t);
-    const ok = [];
-    for (const r of [...c.aparos].sort((p, q) => p.a - q.a)) {
-      const a = Math.max(r.a, c.ini + mt), b = Math.min(r.b, c.fim - mt);
-      if (b - a < mt) continue;
-      if (ok.length && a <= ok[ok.length - 1].b) ok[ok.length - 1].b = Math.max(ok[ok.length - 1].b, b);
-      else ok.push({ a, b });
-    }
-    c.aparos = ok;
-  }
-  // o pedaço da gravação que aparece na tela (0 a 1 = gravação inteira)
-  function limitaVista(t, a, b) {
-    const tot = t._corte.total || 1, span = Math.max(Math.min(1, 0.04 / tot), Math.min(1, b - a));
-    a = Math.max(0, Math.min(1 - span, a));
-    return { a, b: a + span };
-  }
-  function setVista(t, a, b) { t._vista = limitaVista(t, a, b); posCorte(t); mostrarMarcador(); desenharCorte(t); pedirDet(t); }
-  // zoom pelo marcador de tempo: se ele está na tela, fica parado onde está; se está fora, a tela vai até ele.
-  // Sem marcador (faixa sem tocar), aproxima no ponto indicado (mouse ou meio da tela).
-  function zoom(t, f, x) {
-    const v = t._vista, span = (v.b - v.a) * f, m = t._marcador;
-    if (m != null) {
-      const xm = (m - v.a) / (v.b - v.a);
-      if (xm < 0 || xm > 1) return setVista(t, m - span / 2, m + span / 2);
-      x = xm;
-    }
-    const c = v.a + x * (v.b - v.a);
-    setVista(t, c - x * span, c - x * span + span);
-  }
-  // marcador: ponto da gravação inteira (0 a 1) ↔ ponto do loop (0 a 1)
-  const aparado = c => c.aparos.reduce((s, r) => s + r.b - r.a, 0), duracao = c => c.fim - c.ini - aparado(c);
-  const posTocada = (t, g) => {
-    const c = t._corte, d = duracao(c);
-    const x = c.aparos.reduce((x, r) => g > r.a ? x - (Math.min(g, r.b) - r.a) : x, g - c.ini);
-    return d > 0 ? Math.max(0, Math.min(1, x / d)) : 0;
-  };
-  const posGravacao = (t, pos) => { const c = t._corte; return c.aparos.reduce((x, r) => x >= r.a ? x + r.b - r.a : x, c.ini + pos * duracao(c)); };
-  function vistaInicial(t) {
-    const lo = t._corte.ini, hi = t._corte.fim, c = t._corte;
-    const m = Math.max((hi - lo) * 0.12, 0.25 / (c.total || 1));
-    t._vista = limitaVista(t, lo - m, hi + m);
-  }
-  function pedirDet(t) {
-    clearTimeout(t._detTimer);
-    t._detTimer = setTimeout(() => { const v = t._vista; cmd("faixa.detalhe", { id: +t.dataset.id, de: v.a, ate: v.b }); }, 40);
-  }
-  function posCorte(t) {
-    const c = t._corte; if (!c) return;
-    const v = t.classList.contains("cortando") ? t._vista : { a: 0, b: 1 }, span = v.b - v.a;
-    const px = f => (f - v.a) / span, lim = x => Math.max(0, Math.min(1, x));
-    t.querySelector(".w-fora-l").style.width = (lim(px(c.ini)) * 100) + "%";
-    t.querySelector(".w-fora-r").style.width = (lim(1 - px(c.fim)) * 100) + "%";
-    const seg = f => (f * c.total).toFixed(2).replace(".", ",") + " s";
-    // regiões aparadas: refaz os elementos só quando muda a quantidade
-    const box = t.querySelector(".w-aparos");
-    if (box.childElementCount !== c.aparos.length * 3) {
-      box.innerHTML = "";
-      c.aparos.forEach((r, i) => {
-        box.insertAdjacentHTML("beforeend",
-          `<div class="w-aparo"><button class="w-aparo-x" type="button" title="${TXT_CORTE.restaurar}" aria-label="${TXT_CORTE.restaurar}">×</button></div>` +
-          `<div class="w-alca w-tr" data-q="a${i}" role="slider" tabindex="0" aria-label="Início da região aparada ${i + 1}" aria-valuemin="0" aria-valuemax="100"></div>` +
-          `<div class="w-alca w-tr" data-q="b${i}" role="slider" tabindex="0" aria-label="Fim da região aparada ${i + 1}" aria-valuemin="0" aria-valuemax="100"></div>`);
-      });
-      box.querySelectorAll(".w-alca").forEach(h => t._ligarAlca && t._ligarAlca(h));
-      box.querySelectorAll(".w-aparo-x").forEach((x, i) => x.addEventListener("click", () => t._restaurarAparo(i)));
-    }
-    box.querySelectorAll(".w-aparo").forEach((el, i) => {
-      const r = c.aparos[i], x0 = lim(px(r.a)), x1 = lim(px(r.b));
-      el.style.left = (x0 * 100) + "%"; el.style.width = (Math.max(0, x1 - x0) * 100) + "%";
-    });
-    t.querySelector(".b-aparar").disabled = c.aparos.length >= MAX_APAROS;
-    [["w-ini", c.ini], ["w-fim", c.fim]].map(([cl, f]) => [t.querySelector("." + cl), f])
-      .concat(c.aparos.flatMap((r, i) => [[box.querySelector(`[data-q="a${i}"]`), r.a], [box.querySelector(`[data-q="b${i}"]`), r.b]]))
-      .forEach(([h, f]) => {
-      const x = px(f);
-      h.style.left = (x * 100) + "%"; h.style.visibility = x < -0.001 || x > 1.001 ? "hidden" : "";
-      h.setAttribute("aria-valuenow", Math.round(f * 100)); h.setAttribute("aria-valuetext", seg(f));
-    });
-    const info = t.querySelector(".w-info");
-    if (info && c.total) info.textContent = `Início ${seg(c.ini)}  ·  Fim ${seg(c.fim)}` + (c.aparos.length ? `  ·  Aparado ${seg(aparado(c))}` : "") + `  ·  Duração ${seg(duracao(c))}`;
-  }
-  // onda grande do corte, desenhada no canvas (com régua de tempo)
-  function desenharCorte(t) {
-    if (!t.classList.contains("cortando")) return;
-    const cv = t.querySelector(".w-cv"), o = t._onda; if (!cv || !o) return;
-    const dpr = window.devicePixelRatio || 1, W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const g = cv.getContext("2d"); g.clearRect(0, 0, W, H);
-    const v = t._vista, span = v.b - v.a, tot = t._corte.total || 0;
-    const base = o.inteiro || o.picos || [], top = Math.max(0.05, ...base);
-    const d = t._det, cobre = d && d.de <= v.a + span * 0.02 && d.ate >= v.b - span * 0.02;
-    const fonte = cobre ? d : { de: 0, ate: 1, picos: base };
-    // régua: risquinhos de tempo
-    if (tot > 0) {
-      const passos = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60];
-      const vis = span * tot, passo = passos.find(p => vis / p <= 9) || 60, casas = passo < 0.1 ? 2 : passo < 1 ? 1 : 0;
-      g.font = `${10 * dpr}px Arial, sans-serif`; g.lineWidth = 1;
-      for (let s0 = Math.ceil(v.a * tot / passo) * passo; s0 <= v.b * tot + 1e-9; s0 += passo) {
-        const x = Math.round((s0 / tot - v.a) / span * W) + 0.5;
-        g.strokeStyle = "rgba(255,255,255,.07)"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
-        g.fillStyle = "rgba(255,255,255,.4)"; g.fillText(s0.toFixed(casas).replace(".", ",") + " s", x + 4 * dpr, H - 6 * dpr);
-      }
-    }
-    // onda: uma barrinha a cada 3 px
-    const n = fonte.picos.length, fspan = fonte.ate - fonte.de, mid = H / 2, alt = H / 2 - 20 * dpr;
-    const passoX = Math.max(2, Math.round(3 * dpr)), larg = Math.max(1, passoX - Math.max(1, Math.round(dpr)));
-    g.fillStyle = "#c7a2ff";
-    for (let x = 0; x < W; x += passoX) {
-      const f0 = v.a + x / W * span, f1 = v.a + (x + passoX) / W * span;
-      let i0 = Math.floor((f0 - fonte.de) / fspan * n), i1 = Math.ceil((f1 - fonte.de) / fspan * n);
-      i0 = Math.max(0, i0); i1 = Math.min(n, Math.max(i0 + 1, i1));
-      let m = 0; for (let i = i0; i < i1; i++) m = Math.max(m, fonte.picos[i] || 0);
-      if (m <= 0.002) continue;
-      const h = Math.max(1, Math.min(1, m / top) * alt);
-      g.fillRect(x, mid - h, larg, h * 2);
-    }
-  }
-  function renderOnda(t) {
-    const o = t._onda; if (!o) return;
-    drawPeaks(t, o.picos, o.picosRec);
-    posCorte(t); desenharCorte(t);
-  }
-  window.addEventListener("resize", () => document.querySelectorAll(".track.cortando").forEach(desenharCorte));
-  function rand(seed) { return () => (seed = (seed * 9301 + 49297) % 233280) / 233280; }
-  function drawWave(w, seed, part, red) {
-    const r = rand(seed), n = 140;
-    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${n * 4} 62`); svg.setAttribute("preserveAspectRatio", "none");
-    for (let i = 0; i < n * part; i++) {
-      const env = .35 + .65 * Math.abs(Math.sin(i / 9 + seed)), h = 4 + r() * 24 * env;
-      const rect = document.createElementNS(NS, "rect");
-      rect.setAttribute("x", i * 4); rect.setAttribute("width", 2.6); rect.setAttribute("y", 31 - h); rect.setAttribute("height", h * 2); rect.setAttribute("rx", 1);
-      rect.setAttribute("fill", red ? "#ff5b5b" : "#c7a2ff");
-      svg.appendChild(rect);
-    }
-    w.appendChild(svg);
-  }
-  // onda de verdade, com os picos que o programa manda: roxo o que já está no loop, vermelho a gravação em andamento
-  function drawPeaks(t, picos, picosRec) {
-    const w = t.querySelector(".wave"), series = [[picos, "#c7a2ff"], [picosRec, "#ff5b5b"]].filter(([p]) => p && p.some(x => x > 0.002));
-    w.querySelectorAll("svg, .empty").forEach(e => e.remove());
-    if (!w.querySelector(".playhead")) { const ph = document.createElement("div"); ph.className = "playhead"; w.appendChild(ph); }
-    if (!series.length) {
-      if (!t.dataset.estado || t.dataset.estado === "vazia") w.insertAdjacentHTML("afterbegin", `<div class="empty">${emptyText([...tracksEl.children].indexOf(t) + 1)}</div>`);
-      return;
-    }
-    const top = Math.max(0.05, ...series.flatMap(([p]) => p)), n = series[0][0].length;
-    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${n * 4} 62`); svg.setAttribute("preserveAspectRatio", "none");
-    series.forEach(([p, cor]) => p.forEach((v, i) => {
-      if (v <= 0.002) return;
-      const h = Math.max(1, Math.min(1, v / top) * 28);
-      const rect = document.createElementNS(NS, "rect");
-      rect.setAttribute("x", i * 4); rect.setAttribute("width", 2.6); rect.setAttribute("y", 31 - h); rect.setAttribute("height", h * 2); rect.setAttribute("rx", 1);
-      rect.setAttribute("fill", cor);
-      svg.appendChild(rect);
-    }));
-    w.insertBefore(svg, w.firstChild);
-  }
-  function renumber() {
-    [...tracksEl.children].forEach((t, i) => {
-      const n = i + 1, inp = t.querySelector(".t-input");
-      t.querySelector(".t-num").textContent = n;
-      if (/^Faixa \d+$/.test(inp.value)) inp.value = "Faixa " + n;
-      t.querySelector(".lb-rec").innerHTML = "Rec " + (n <= 9 ? keySpan("rec" + n) : "");
-      t.querySelector(".b-mute").innerHTML = "Mudo " + (n <= 9 ? keySpan("mudo" + n) : "");
-      const em = t.querySelector(".empty"); if (em) em.textContent = emptyText(n);
-    });
-    refreshKeyLabels();
-  }
-  const toast = document.getElementById("toast"); let toastTimer = null, undoAction = null, expireAction = null;
-  function showToast(msg, onUndo, onExpire) {
-    if (expireAction) { const f = expireAction; expireAction = null; f(); }
-    document.getElementById("toastMsg").textContent = msg; undoAction = onUndo || null; expireAction = onExpire || null;
-    toast.classList.toggle("sem-botao", !onUndo); toast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.hidden = true; undoAction = null;
-      if (expireAction) { const f = expireAction; expireAction = null; f(); }
-    }, onUndo ? 7000 : 3500);
-  }
-  document.getElementById("toastBtn").addEventListener("click", () => {
-    if (undoAction) undoAction();
-    toast.hidden = true; undoAction = null; expireAction = null; clearTimeout(toastTimer);
-  });
-  function removeTrack(t) {
-    const idx = [...tracksEl.children].indexOf(t), name = t.querySelector(".t-input").value, id = +t.dataset.id;
-    t.remove(); renumber(); cmd("faixa.remover", { id });
-    showToast(`${name} removida`,
-      () => { tracksEl.insertBefore(t, tracksEl.children[idx] || null); renumber(); cmd("faixa.restaurar", { id }); },
-      () => cmd("faixa.descartar", { id }));
-  }
-  if (JB) {
-    cmd("loop.reiniciar");
-    for (let i = 1; i <= 4; i++) addTrack(i);
-  } else {
-    addTrack(1, { demo: "play", seed: 3 }); addTrack(2, { demo: "play", seed: 7 }); addTrack(3, { demo: "rec", seed: 11, partial: .55 }); addTrack(4);
-  }
-  document.getElementById("addTrack").addEventListener("click", () => addTrack(tracksEl.children.length + 1));
-
-  // ----- bateria -----
-  const P = {
-    rock:   ["1000000010100000", "0000100000001000", "1010101010101010"],
-    pop:    ["1000001010000000", "0000100000001000", "1010101010101010"],
-    funk:   ["1001001000100100", "0000100101001000", "1111111111111111"],
-    balada: ["1000000010000000", "0000000000001000", "1010101010101010"],
-    reggae: ["0000000010000000", "0000000010000000", "1010101010101010"],
-    bossa:  ["1001100110011001", "1001001001001000", "1010101010101010"],
-  };
-  const stepsEl = document.getElementById("steps"), lanes = ["Bumbo", "Caixa", "Chimbal"], cells = [];
-  lanes.forEach((name, li) => {
-    const l = document.createElement("div"); l.className = "lane"; l.textContent = name; stepsEl.appendChild(l);
-    cells[li] = [];
-    for (let s = 0; s < 16; s++) {
-      const c = document.createElement("div"); c.className = "cell" + (Math.floor(s / 4) % 2 ? " q" : "");
-      c.addEventListener("click", () => { c.classList.toggle("hit"); sendPattern(); });
-      stepsEl.appendChild(c); cells[li].push(c);
-    }
-  });
-  function setStyle(st) { P[st].forEach((row, li) => [...row].forEach((b, s) => cells[li][s].classList.toggle("hit", b === "1"))); sendPattern(); }
-  function sendPattern() { if (cells.length === 3) cmd("bateria.padrao", cells.map(row => row.reduce((m, c, s) => m | (c.classList.contains("hit") ? 1 << s : 0), 0))); }
-  setStyle("rock");
-  document.querySelectorAll("#drStyles .chip").forEach(ch => ch.addEventListener("click", () => {
-    document.querySelectorAll("#drStyles .chip").forEach(x => x.classList.remove("on")); ch.classList.add("on"); setStyle(ch.dataset.st);
-  }));
-
-  // ----- grupos de escolha (segmentos e chips) -----
-  const enviarGrupoPedal = g => cmd("param", { id: g.dataset.p, v: Math.max(0, [...g.querySelectorAll("button")].findIndex(x => x.classList.contains("on"))) });
-  const enviarGrupoVoz = g => {
-    const i = Math.max(0, [...g.querySelectorAll(".chip")].findIndex(x => x.classList.contains("on")));
-    cmd("param", { id: g.dataset.s, v: i });
-    const led = g.closest(".v-block") && g.closest(".v-block").querySelector(".v-block-title .led");
-    if (led) led.classList.toggle("lit", i > 0);
-  };
-  document.querySelectorAll(".seg, [data-group]").forEach(g => {
-    g.querySelectorAll("button, .chip:not(.ghost)").forEach(b => b.addEventListener("click", () => {
-      g.querySelectorAll("button, .chip").forEach(x => { x.classList.remove("on"); const l = x.querySelector(".led"); if (l) l.classList.remove("lit"); });
-      b.classList.add("on"); const l = b.querySelector(".led"); if (l) l.classList.add("lit");
-      if (g.dataset.s && g.dataset.s.startsWith("voz.")) enviarGrupoVoz(g);
-      if (g.dataset.p) enviarGrupoPedal(g);
-    }));
-    if (g.dataset.s && g.dataset.s.startsWith("voz.")) enviarGrupoVoz(g);
-    if (g.dataset.p) enviarGrupoPedal(g);
-  });
-
-  // voz: mudo e ouvir no fone
-  const mudoFs = document.getElementById("vozMudoFs"), ouvirFs = document.getElementById("vozOuvirFs");
-  mudoFs.addEventListener("click", () => { const on = mudoFs.classList.toggle("ligado"); cmd("param", { id: "voz.mudo", v: on ? 1 : 0 }); });
-  ouvirFs.addEventListener("click", () => { const on = ouvirFs.classList.toggle("ligado"); cmd("param", { id: "voz.fone", v: on ? 1 : 0 }); });
-  cmd("param", { id: "voz.mudo", v: 0 }); cmd("param", { id: "voz.fone", v: 0 });
-
-  // ----- instrumento: escolhido lá em cima (tocar sem gravar) ou pela faixa que vai gravar -----
-  const amp = document.getElementById("amp");
-  const ddInst = makeDropdown(document.getElementById("ddInst"), {
-    label: () => INSTRUMENTOS[instAtual < 3 ? instAtual : 0],
-    options: () => INSTRUMENTOS.slice(0, 3).map((nome, i) => ({ value: i, title: nome, selected: i === instAtual })),
-    onPick: o => escolherInstrumento(o.value)
-  });
-  function escolherInstrumento(i) { instAtual = i; mostrarInstrumento(i); cmd("instrumento", i); }
-  function mostrarInstrumento(i) {
-    ddInst.refresh();
-    const bass = i === 1;
-    amp.classList.toggle("bass", bass);
-    document.getElementById("ampTitle").textContent = bass ? "Amp Baixo" : "Amp Guitarra";
-    document.getElementById("ampSub").textContent = bass ? "Guitarra uma oitava abaixo" : "Valvulado · limpo";
-    document.getElementById("cabBadge").textContent = bass ? "Caixa 2x10 de baixo" : "Caixa 2x12";
-  }
-  cmd("param", { id: "amp.canal", v: 0 });   // amp é só amp: sempre limpo
-  const ampHead = document.querySelector(".amp-head");
-  document.getElementById("ampPower").addEventListener("click", () => {
-    const on = !ampHead.classList.contains("on");
-    ampHead.classList.toggle("on", on); ampHead.classList.toggle("off", !on);
-    cmd("param", { id: "amp.on", v: on ? 1 : 0 });
-  });
-  cmd("param", { id: "bpm", v: +document.getElementById("bpm").textContent || 92 });
-
-  // ----- botões giratórios fixos + pedais liga/desliga -----
-  document.querySelectorAll(".knob:not(.track .knob)").forEach(makeKnob);
-  document.querySelectorAll(".pedals .pedal, #voice").forEach(p => {
-    const txt = p.querySelector(".led-txt");
-    p.querySelector(".fs").addEventListener("click", () => {
-      p.classList.toggle("on"); p.classList.toggle("off");
-      txt.textContent = p.classList.contains("on") ? "ON" : "OFF";
-      if (p.dataset.p) cmd("param", { id: p.dataset.p, v: p.classList.contains("on") ? 1 : 0 });
-    });
-    if (p.dataset.p) cmd("param", { id: p.dataset.p, v: p.classList.contains("on") ? 1 : 0 });
-  });
-
-  // ----- bateria: controles (independente do loop) -----
-  const drumsPedal = document.querySelector(".pedal.drums"), drLed = document.getElementById("drLed"), btnFill = document.getElementById("btnFill");
-  const ampHead2 = document.querySelector(".amp-head"), voiceEl = document.getElementById("voice");
-  drumsPedal.classList.add("parada");
-  const drModeBtns = [...document.querySelectorAll("#drMode button")];
-  drModeBtns.forEach((b, i) => b.addEventListener("click", () => cmd("bateria.modo", i)));
-  cmd("bateria.modo", Math.max(0, drModeBtns.findIndex(b => b.classList.contains("on"))));
-  document.getElementById("drVol")._onValue = v => cmd("bateria.volume", v);
-  const bpmEl = document.getElementById("bpm"), syncTxt = document.querySelector(".p-delay .sync");
-  let curBpm = +bpmEl.textContent || 92, tocandoAlgo = false, bateriaLigada = false;
-  const showBpm = v => { curBpm = v; bpmEl.textContent = v; if (syncTxt) syncTxt.lastChild.textContent = "Seguindo a bateria · " + v; };
-  const setBpm = v => {
-    v = Math.max(40, Math.min(240, Math.round(v)));
-    showBpm(v);
-    if (JB) cmd("bateria.bpm", v); else cmd("param", { id: "bpm", v });
-  };
-  document.getElementById("bpmDown").addEventListener("click", () => setBpm(curBpm - 1));
-  document.getElementById("bpmUp").addEventListener("click", () => setBpm(curBpm + 1));
-  let taps = [];
-  function tap() {
-    const now = performance.now();
-    taps = taps.filter(t => now - t < 2500); taps.push(now);
-    if (taps.length >= 2) {
-      const gaps = taps.slice(1).map((t, i) => t - taps[i]);
-      setBpm(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length));
-    }
-  }
-  const fill = () => { if (bateriaLigada) btnFill.classList.add("on"); else showToast("Ligue a bateria para usar a virada"); cmd("bateria.virada"); };
-  const toggleDrums = () => cmd("bateria.tocar");
-  document.getElementById("btnTap").addEventListener("click", tap);
-  btnFill.addEventListener("click", fill);
-  document.getElementById("drPlay").addEventListener("click", toggleDrums);
-  cmd("bateria.bpm", curBpm);
-
-  // ----- loop: controles -----
-  const toggleAll = () => cmd(tocandoAlgo ? "loop.pararTudo" : "loop.tocarTudo");
-  document.getElementById("btnStopAll").addEventListener("click", toggleAll);
-  const btnCount = document.getElementById("btnCount");
-  btnCount.addEventListener("click", () => { btnCount.classList.toggle("on"); cmd("loop.contagem", btnCount.classList.contains("on")); });
-  cmd("loop.contagem", btnCount.classList.contains("on"));
-  const btnMetro = document.getElementById("btnMetro");
-  btnMetro.addEventListener("click", () => { btnMetro.classList.toggle("on"); cmd("loop.metronomo", btnMetro.classList.contains("on")); });
-  cmd("loop.metronomo", false);
-
-  document.getElementById("btnUndo").addEventListener("click", () => cmd("loop.desfazer"));
-  document.getElementById("btnSaveLoop").addEventListener("click", () => openModal("loops", true));
-  document.getElementById("btnGravadas").addEventListener("click", () => openModal("gravadas"));
-
-  function runAction(acao, e) {
-    let m;
-    if ((m = acao.match(/^(rec|mudo)(\d)$/))) {
-      const t = tracksEl.children[+m[2] - 1];
-      if (t) m[1] === "rec" ? gravar(t, e) : t.querySelector(".b-mute").click();
-    }
-    else if ((m = acao.match(/^som(\d)$/))) loadPreset(+m[1] - 1);
-    else if (acao === "desfazer") cmd("loop.desfazer");
-    else if (acao === "pararTudo") toggleAll();
-    else if (acao === "metronomo") btnMetro.click();
-    else if (acao.startsWith("pedal.")) { const p = document.querySelector(`.pedals .pedal[data-p="${acao.slice(6)}.on"] .fs`); if (p) p.click(); }
-    else if (acao === "instrumento") escolherInstrumento(instAtual === 1 ? 0 : 1);
-    else if (acao === "bateria") toggleDrums();
-    else if (acao === "virada") fill();
-    else if (acao === "tap") tap();
-    else if (acao === "telaCheia") cmd("telaCheia");
-    else if (acao === "mudoVoz") document.getElementById("vozMudoFs").click();
-    else if (acao === "afinador") { const af = document.getElementById("afinador"); (af.hidden ? document.getElementById("btnAfinador") : document.getElementById("afFechar")).click(); }
-  }
-
-  // ----- janela do menu -----
-  const modal = document.getElementById("modal"), menuBtn = document.getElementById("menuBtn"), menuPanel = document.getElementById("menuPanel");
-  let capturing = null;
-  function openModal(tab, focusNew) {
-    closeMenu();
-    modal.hidden = false;
-    showTab(tab);
-    if (focusNew) setTimeout(() => { const i = modal.querySelector(`.tab-page[data-page="${tab}"] .m-new input`); if (i) i.focus(); }, 30);
-  }
-  function closeModal() { modal.hidden = true; capturing = null; }
-  function showTab(tab) {
-    modal.querySelectorAll(".modal-tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-    modal.querySelectorAll(".tab-page").forEach(pg => pg.hidden = pg.dataset.page !== tab);
-    if (tab === "sons") renderPresetList();
-    if (tab === "loops") { renderLoopList(); cmd("loop.lista"); }
-    if (tab === "gravadas") { renderGravadas(); cmd("loop.lista"); }
-    if (tab === "atalhos") renderKeys();
-  }
-  modal.querySelectorAll(".modal-tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
-  document.getElementById("modalClose").addEventListener("click", closeModal);
-  modal.addEventListener("mousedown", e => { if (e.target === modal) closeModal(); });
-  function closeMenu() { menuPanel.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); }
-  menuBtn.addEventListener("click", () => {
-    const open = menuPanel.hidden;
-    menuPanel.hidden = !open; menuBtn.setAttribute("aria-expanded", String(open));
-    if (open) menuPanel.querySelector("button").focus();
-  });
-  menuPanel.querySelectorAll("button[data-tab]").forEach(b => b.addEventListener("click", () => openModal(b.dataset.tab)));
-  document.getElementById("menuFull").addEventListener("click", () => { closeMenu(); cmd("telaCheia"); });
-  menuPanel.addEventListener("keydown", e => {
-    const items = [...menuPanel.querySelectorAll("button")], i = items.indexOf(document.activeElement);
-    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-    else if (e.key === "Escape") { closeMenu(); menuBtn.focus(); }
-  });
-  document.addEventListener("mousedown", e => { if (!e.target.closest(".menu-wrap")) closeMenu(); });
-
-  // linhas das listas: confirmar e renomear sem janela separada
-  function rowConfirm(row, msg, yes) {
-    const keep = [...row.childNodes];
-    row.innerHTML = `<span class="m-name ask">${esc(msg)}</span><button class="btn perigo">Sim</button><button class="btn">Não</button>`;
-    const [bYes, bNo] = row.querySelectorAll("button");
-    bYes.addEventListener("click", yes);
-    bNo.addEventListener("click", () => { row.innerHTML = ""; keep.forEach(n => row.appendChild(n)); });
-    bNo.focus();
-  }
-  function rowRename(row, current, save) {
-    const keep = [...row.childNodes];
-    row.innerHTML = `<input maxlength="60" spellcheck="false"><button class="btn on">Salvar</button><button class="btn">Cancelar</button>`;
-    const inp = row.querySelector("input"), [bOk, bNo] = row.querySelectorAll("button");
-    inp.value = current; inp.focus(); inp.select();
-    const back = () => { row.innerHTML = ""; keep.forEach(n => row.appendChild(n)); };
-    const ok = () => { const v = inp.value.trim(); if (v && v !== current) save(v); else back(); };
-    bOk.addEventListener("click", ok); bNo.addEventListener("click", back);
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); if (e.key === "Escape") { e.stopPropagation(); back(); } });
-  }
-
-  // ----- atalhos: tela de edição -----
-  function renderKeys() {
-    const box = document.getElementById("keyList");
-    box.innerHTML = `<span class="m-col">Ação</span><span class="m-col">Atalho</span><span class="m-col">Global</span>`;
-    ACOES.forEach(a => {
-      if (a.grupo) { const h = document.createElement("h4"); h.textContent = a.grupo; box.appendChild(h); return; }
-      const row = document.createElement("div"); row.className = "m-key";
-      row.innerHTML = `<span>${esc(a.nome)}</span><button data-tipo="local"></button><button data-tipo="global"></button>`;
-      row.querySelectorAll("button").forEach(b => {
-        const tipo = b.dataset.tipo, mapa = tipo === "global" ? globais : atalhos, t = keyText(mapa[a.id]);
-        const esperando = capturing && capturing.acao === a.id && capturing.tipo === tipo;
-        const falha = tipo === "global" && t && falhasGlobais.has(a.id);
-        b.textContent = esperando ? "Pressione…" : (t || "—");
-        b.title = falha ? "Em uso por outro programa" : "";
-        b.classList.toggle("esperando", !!esperando); b.classList.toggle("vazio", !t); b.classList.toggle("falha", !!falha);
-        b.addEventListener("click", () => {
-          capturing = esperando ? null : { acao: a.id, tipo };
-          if (capturing && tipo === "global") cmd("atalhos.globais", []); else enviarGlobais();
-          renderKeys();
-        });
-      });
-      box.appendChild(row);
-    });
-  }
-  function saveAtalhos() {
-    cmd("dados.salvar", { chave: "atalhos", valor: JSON.stringify(atalhos) });
-    cmd("dados.salvar", { chave: "atalhosGlobais", valor: JSON.stringify(globais) });
-    enviarGlobais(); refreshKeyLabels(); renumber(); renderPresetBar();
-  }
-  window.addEventListener("keydown", e => {
-    if (!capturing) return;
-    e.preventDefault(); e.stopPropagation();
-    if (["Shift", "Control", "Alt", "AltGraph", "Meta"].includes(e.key)) return;
-    const { acao, tipo } = capturing, mapa = tipo === "global" ? globais : atalhos;
-    if (e.key === "Escape" && !e.ctrlKey && !e.altKey) { capturing = null; enviarGlobais(); renderKeys(); return; }
-    if ((e.key === "Delete" || e.key === "Backspace") && !e.ctrlKey && !e.altKey) { capturing = null; mapa[acao] = ""; saveAtalhos(); renderKeys(); return; }
-    const c = comboDe(e);
-    if (tipo === "global" && !e.ctrlKey && !e.altKey) { showToast("Atalhos globais exigem Ctrl ou Alt"); return; }
-    capturing = null;
-    const outra = Object.keys(mapa).find(a => a !== acao && mapa[a] === c);
-    if (outra) { mapa[outra] = ""; showToast(`${keyText(c)} removido de "${(ACOES.find(x => x.id === outra) || {}).nome}"`); }
-    mapa[acao] = c;
-    saveAtalhos(); renderKeys();
-  }, true);
-  document.getElementById("keysReset").addEventListener("click", () => { atalhos = { ...PADRAO }; globais = { ...PADRAO_GLOBAL }; saveAtalhos(); renderKeys(); showToast("Atalhos padrão restaurados"); });
-
-  // teclado: atalhos do app (e bloqueia o F5 e outros do navegador que atrapalhariam)
-  document.addEventListener("keydown", e => {
-    const k = e.key.toLowerCase();
-    if (e.key === "F5" || e.key === "F3" || e.key === "F7" || ((e.ctrlKey || e.metaKey) && ["r", "f", "p", "g", "u"].includes(k))) e.preventDefault();
-    if (!modal.hidden) { if (e.key === "Escape") closeModal(); return; }
-    if (e.metaKey || e.repeat || ["Control", "Alt", "Shift"].includes(e.key)) return;
-    if (e.target.closest && (e.target.closest("input, textarea") || e.target.closest(".dd") || e.target.closest(".menu-wrap"))) return;
-    const acao = acaoDaTecla(e);
-    if (!acao) return;
-    if (!document.getElementById("afinador").hidden && acao !== "afinador" && acao !== "telaCheia") return;   // o instrumento está mudo: nada de gravar ou tocar
-    e.preventDefault();
-    runAction(acao, e);
-  });
-  // botão clicado não fica "preso" na barra de espaço
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest(".dd") && !b.closest(".modal") && !b.closest(".menu-wrap")) b.blur(); });
-
-  // ----- pré-definições de som -----
-  const idxOn = sel => Math.max(0, [...document.querySelectorAll(sel)].findIndex(b => b.classList.contains("on")));
-  function drumsState() {
-    return {
-      knobs: { "bateria.volume": +document.getElementById("drVol")._get().toFixed(1) },
-      grupos: { bateriaModo: idxOn("#drMode button"), bateriaEstilo: idxOn("#drStyles .chip") },
-      padrao: cells.map(row => row.map(c => c.classList.contains("hit") ? 1 : 0).join("")),
-      bpm: curBpm
-    };
-  }
-  function getState() {
-    const st = drumsState();
-    document.querySelectorAll(".knob").forEach(k => { const key = k.dataset.p || k.dataset.s; if (key && k._get) st.knobs[key] = +k._get().toFixed(1); });
-    st.pedais = {};
-    document.querySelectorAll(".pedals .pedal[data-p]").forEach(p => st.pedais[p.dataset.p] = p.classList.contains("on"));
-    st.pedais["amp.on"] = ampHead2.classList.contains("on");
-    st.pedais["voz.on"] = voiceEl.classList.contains("on");
-    document.querySelectorAll("[data-group][data-s]").forEach(g => st.grupos[g.dataset.s] = idxOn(`[data-s="${g.dataset.s}"] .chip`));
-    document.querySelectorAll("[data-group][data-p]").forEach(g => st.grupos[g.dataset.p] = idxOn(`[data-group][data-p="${g.dataset.p}"] button`));
-    st.grupos.instrumento = instAtual < 3 ? instAtual : 0;
-    return st;
-  }
-  function clickIndex(sel, i) { const b = document.querySelectorAll(sel)[i]; if (b && !b.classList.contains("on")) b.click(); }
-  function applyState(st) {
-    if (!st) return;
-    Object.entries(st.knobs || {}).forEach(([key, v]) => {
-      const k = document.querySelector(`.knob[data-p="${key}"], .knob[data-s="${key}"]`);
-      if (k && k._set) k._set(v);
-    });
-    Object.entries(st.pedais || {}).forEach(([key, on]) => {
-      let p = null, fsEl = null;
-      if (key === "amp.on") { p = ampHead2; fsEl = document.getElementById("ampPower"); }
-      else if (key === "voz.on") { p = voiceEl; fsEl = voiceEl.querySelector(".fs"); }
-      else { p = document.querySelector(`.pedals .pedal[data-p="${key}"]`); fsEl = p && p.querySelector(".fs"); }
-      if (p && fsEl && p.classList.contains("on") !== !!on) fsEl.click();
-    });
-    // pré-definição salva antes de um pedal existir: ele fica desligado
-    if (st.pedais) document.querySelectorAll(".pedals .pedal[data-p].on").forEach(p => { if (!(p.dataset.p in st.pedais)) p.querySelector(".fs").click(); });
-    const g = st.grupos || {};
-    if (g.bateriaModo !== undefined) clickIndex("#drMode button", g.bateriaModo);
-    if (g.bateriaEstilo !== undefined) clickIndex("#drStyles .chip", g.bateriaEstilo);
-    if (g.instrumento >= 0 && g.instrumento <= 2 && g.instrumento !== instAtual) { instAtual = g.instrumento; mostrarInstrumento(instAtual); cmd("instrumento", instAtual); }
-    Object.entries(g).forEach(([key, i]) => {
-      if (key.startsWith("voz.")) clickIndex(`[data-s="${key}"] .chip`, i);
-      else if (document.querySelector(`[data-group][data-p="${key}"]`)) clickIndex(`[data-group][data-p="${key}"] button`, i);
-    });
-    if (Array.isArray(st.padrao)) { st.padrao.forEach((row, li) => [...row].forEach((b, si) => cells[li] && cells[li][si] && cells[li][si].classList.toggle("hit", b === "1"))); sendPattern(); }
-    if (st.bpm) setBpm(st.bpm);
-  }
-
-  let presets = [], presetAtivo = -1, restored = false, lastSaved = "";
-  const savePresets = () => cmd("dados.salvar", { chave: "predefinicoes", valor: JSON.stringify(presets) });
-  function loadPreset(i) {
-    if (!presets[i]) return;
-    applyState(presets[i].estado); presetAtivo = i; renderPresetBar(); renderPresetList();
-  }
-  function addPreset(nome) {
-    nome = (nome || "").trim() || "Som " + (presets.length + 1);
-    presets.push({ nome, estado: getState() }); presetAtivo = presets.length - 1;
-    savePresets(); renderPresetBar(); renderPresetList();
-    showToast(`"${nome}" salva`);
-  }
-  function renderPresetBar() {
-    const box = document.getElementById("presetChips");
-    box.innerHTML = "";
-    if (!presets.length) { box.innerHTML = '<span class="vazio">Nenhuma ainda</span>'; return; }
-    presets.forEach((p, i) => {
-      const c = document.createElement("span");
-      c.className = "chip" + (i === presetAtivo ? " on" : "");
-      c.innerHTML = esc(p.nome) + (i < 4 ? " " + keySpan("som" + (i + 1)) : "");
-      c.addEventListener("click", () => loadPreset(i));
-      box.appendChild(c);
-    });
-    refreshKeyLabels();
-  }
-  function renderPresetList() {
-    const box = document.getElementById("presetList");
-    box.innerHTML = "";
-    if (!presets.length) { box.innerHTML = '<div class="m-empty">Nenhuma pré-definição salva. Monte o som e salve-o abaixo.</div>'; return; }
-    presets.forEach((p, i) => {
-      const row = document.createElement("div");
-      row.className = "m-row" + (i === presetAtivo ? " on" : "");
-      const tecla = i < 4 && keyLabel("som" + (i + 1)) ? `atalho ${esc(keyLabel("som" + (i + 1)))}` : "sem atalho";
-      row.innerHTML = `<div class="m-name">${esc(p.nome)}<small>${i === presetAtivo ? "em uso · " : ""}${tecla}</small></div>
-        <button class="btn on" data-a="usar">Usar</button><button class="btn" data-a="atualizar" title="Substitui esta pré-definição pelo som atual">Atualizar</button>
-        <button class="btn" data-a="subir" title="Subir na lista" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn" data-a="descer" title="Descer na lista" ${i === presets.length - 1 ? "disabled" : ""}>↓</button>
-        <button class="btn" data-a="renomear">Renomear</button><button class="btn perigo" data-a="excluir">Excluir</button>`;
-      row.querySelector('[data-a="usar"]').addEventListener("click", () => loadPreset(i));
-      row.querySelector('[data-a="atualizar"]').addEventListener("click", () => rowConfirm(row, `Trocar "${p.nome}" pelo som atual?`, () => {
-        p.estado = getState(); presetAtivo = i; savePresets(); renderPresetBar(); renderPresetList(); showToast(`"${p.nome}" atualizada`);
-      }));
-      const move = d => { const [x] = presets.splice(i, 1); presets.splice(i + d, 0, x); if (presetAtivo === i) presetAtivo = i + d; else if (presetAtivo === i + d) presetAtivo = i; savePresets(); renderPresetBar(); renderPresetList(); };
-      row.querySelector('[data-a="subir"]').addEventListener("click", () => move(-1));
-      row.querySelector('[data-a="descer"]').addEventListener("click", () => move(1));
-      row.querySelector('[data-a="renomear"]').addEventListener("click", () => rowRename(row, p.nome, v => { p.nome = v; savePresets(); renderPresetBar(); renderPresetList(); }));
-      row.querySelector('[data-a="excluir"]').addEventListener("click", () => rowConfirm(row, `Excluir "${p.nome}"?`, () => {
-        presets.splice(i, 1); if (presetAtivo === i) presetAtivo = -1; else if (presetAtivo > i) presetAtivo--;
-        savePresets(); renderPresetBar(); renderPresetList(); showToast(`"${p.nome}" excluída`);
-      }));
-      box.appendChild(row);
-    });
-  }
-  const presetName = document.getElementById("presetName");
-  document.getElementById("presetAdd").addEventListener("click", () => { addPreset(presetName.value); presetName.value = ""; });
-  presetName.addEventListener("keydown", e => { if (e.key === "Enter") { addPreset(presetName.value); presetName.value = ""; } });
-  document.getElementById("presetSave").addEventListener("click", () => openModal("sons", true));
-  document.getElementById("presetManage").addEventListener("click", () => openModal("sons"));
-  renderPresetBar();
-
-  // o som atual fica guardado sozinho (volta quando abre o programa)
-  setInterval(() => {
-    if (!restored) return;
-    const j = JSON.stringify(getState());
-    if (j !== lastSaved) { lastSaved = j; cmd("dados.salvar", { chave: "atual", valor: j }); }
-  }, 1500);
-
-  // ----- loops salvos -----
-  let loops = [], loopsPasta = "", loopAtual = "";
-  const temSom = () => Object.values(estados).some(e => e !== "vazia");
-  function saveLoop(nome, sobrescrever) {
-    nome = (nome || "").trim();
-    if (!nome) { showToast("Dê um nome ao loop"); return; }
-    const faixas = [...tracksEl.children].map(t => ({
-      id: +t.dataset.id, nome: t.querySelector(".t-input").value,
-      vol: +t.querySelector(".knob")._get().toFixed(1), mudo: t.querySelector(".b-mute").classList.contains("on")
-    }));
-    cmd("loop.salvar", { nome, faixas, extra: { bateria: drumsState() }, sobrescrever: !!sobrescrever });
-  }
-  function renderLoopList() {
-    const box = document.getElementById("loopList");
-    document.getElementById("loopsPath").textContent = loopsPasta ? "Ficam em " + loopsPasta : "";
-    box.innerHTML = "";
-    if (!loops.length) { box.innerHTML = '<div class="m-empty">Nenhum loop salvo ainda.</div>'; return; }
-    loops.forEach(l => {
-      const row = document.createElement("div");
-      row.className = "m-row" + (l.nome === loopAtual ? " on" : "");
-      const dt = new Date(l.data);
-      const quando = dt.toLocaleDateString("pt-BR") + " " + dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      row.innerHTML = `<div class="m-name">${esc(l.nome)}<small>${l.faixas} ${l.faixas === 1 ? "faixa gravada" : "faixas gravadas"} · ${quando}${l.nome === loopAtual ? " · aberto agora" : ""}</small></div>
-        <button class="btn on" data-a="abrir">Abrir</button><button class="btn" data-a="sobre" title="Substitui este loop pelas faixas atuais">Salvar por cima</button>
-        <button class="btn" data-a="renomear">Renomear</button><button class="btn perigo" data-a="excluir">Excluir</button>`;
-      const abrir = () => cmd("loop.abrir", { nome: l.nome, primeiroId: nextTrackId + 100 });
-      row.querySelector('[data-a="abrir"]').addEventListener("click", () => temSom()
-        ? rowConfirm(row, "As faixas atuais serão fechadas. Deseja abrir este loop?", abrir) : abrir());
-      row.querySelector('[data-a="sobre"]').addEventListener("click", () => rowConfirm(row, `Trocar "${l.nome}" pelas faixas de agora?`, () => saveLoop(l.nome, true)));
-      row.querySelector('[data-a="renomear"]').addEventListener("click", () => rowRename(row, l.nome, v => { cmd("loop.renomear", { de: l.nome, para: v }); if (loopAtual === l.nome) loopAtual = v; }));
-      row.querySelector('[data-a="excluir"]').addEventListener("click", () => rowConfirm(row, `Excluir "${l.nome}"? O loop será movido para a Lixeira.`, () => cmd("loop.excluir", { nome: l.nome })));
-      box.appendChild(row);
-    });
-  }
-  // ----- faixas gravadas: uma faixa de um loop salvo, no loop atual -----
-  const TXT_GRAVADAS = {
-    vazio: "Nenhuma faixa gravada nos loops salvos", adicionar: "Adicionar", ocupado: "Indisponível durante a gravação",
-    adicionada: nome => `"${nome}" adicionada`,
-  };
-  function renderGravadas() {
-    const box = document.getElementById("gravadasList"), lista = loops.filter(l => (l.gravadas || []).length);
-    box.innerHTML = lista.length ? "" : `<div class="m-empty">${TXT_GRAVADAS.vazio}</div>`;
-    lista.forEach(l => {
-      box.insertAdjacentHTML("beforeend", `<h4>${esc(l.nome)}</h4>`);
-      l.gravadas.forEach(f => {
-        const row = document.createElement("div"); row.className = "m-row";
-        const info = [INSTRUMENTOS[f.instrumento] || INSTRUMENTOS[0]].concat(l.seg > 0 ? l.seg.toFixed(1).replace(".", ",") + " s" : []).join(" · ");
-        row.innerHTML = `<div class="m-name">${esc(f.nome)}<small>${info}</small></div><button class="btn on">${TXT_GRAVADAS.adicionar}</button>`;
-        row.querySelector("button").addEventListener("click", () => adicionarGravada(l.nome, f.indice));
-        box.appendChild(row);
-      });
-    });
-  }
-  function adicionarGravada(loop, indice) {
-    if (gravandoAlgo) { showToast(TXT_GRAVADAS.ocupado); return; }
-    const t = [...tracksEl.children].find(x => (estados[x.dataset.id] || "vazia") === "vazia") || addTrack(tracksEl.children.length + 1);
-    estados[t.dataset.id] = "parada";   // a próxima vai para outra posição
-    cmd("faixa.gravada", { id: +t.dataset.id, loop, indice });
-  }
-  const loopName = document.getElementById("loopName");
-  document.getElementById("loopAdd").addEventListener("click", () => saveLoop(loopName.value, false));
-  loopName.addEventListener("keydown", e => { if (e.key === "Enter") saveLoop(loopName.value, false); });
-
-  // ----- o que o programa manda -----
-  if (JB) {
-    const clock = document.getElementById("clock"), stopTxt = document.getElementById("stopAllTxt"), lcdTrack = document.getElementById("lcdTrack");
-    const labels = { vazia: "Vazia", contagem: "Contando", aguardando: "Aguardando som", gravando: "Gravando", tocando: "Tocando", parada: "Parada" };
-    let lastStepShown = -1;
-    JB.addEventListener("transporte", d => {
-      tocandoAlgo = d.tocando; bateriaLigada = d.bateria;
-      if (d.instrumento !== undefined && d.instrumento !== instAtual) { instAtual = d.instrumento; mostrarInstrumento(instAtual); }
-      if (Math.round(d.bpm) !== curBpm) showBpm(Math.round(d.bpm));
-      stopTxt.textContent = d.tocando ? "Parar tudo" : "Tocar faixas";
-      drLed.classList.toggle("on", d.bateria);
-      drLed.querySelector(".led-txt").textContent = d.bateria ? "Tocando" : "Parada";
-      drumsPedal.classList.toggle("parada", !d.bateria);
-      btnFill.classList.toggle("on", !!d.virada);
-      if (d.passo !== lastStepShown) {
-        cells.forEach(row => row.forEach((c, s) => c.classList.toggle("now", s === d.passo)));
-        lastStepShown = d.passo;
-      }
-      estados = {};
-      temLoop = d.dur > 0; gravandoAlgo = d.faixas.some(f => f.estado === "gravando" || f.estado === "aguardando");
-      if (!marcadorPreso) posLoop = d.pos;
-      mostrarMarcador();
-      d.faixas.forEach(f => {
-        estados[f.id] = f.estado;
-        const t = trackById(f.id); if (!t) return;
-        if (f.instrumento !== undefined && f.instrumento !== t._inst) { t._inst = f.instrumento; t._ddInst.refresh(); }
-        if (t.dataset.estado !== f.estado) {
-          t.dataset.estado = f.estado;
-          const rec = f.estado === "gravando" || f.estado === "aguardando" || f.estado === "contagem";
-          t.classList.toggle("rec", rec); t.classList.toggle("play", f.estado === "tocando");
-          if (f.estado !== "tocando" && f.estado !== "parada" && t.classList.contains("cortando")) { t.classList.remove("cortando"); medirOnda(); }
-          if (f.estado === "vazia" || (!temLoop && rec)) { t._onda = null; drawPeaks(t); }
-        }
-        t.querySelector(".t-label").textContent = f.estado === "contagem" ? "Contando… " + f.contagem
-          : f.estado === "gravando" ? "Gravando " + fmt(f.gravado)
-          : f.estado === "tocando" || f.estado === "parada" ? labels[f.estado] + " · " + fmt(d.dur) : labels[f.estado];
-      });
-      const lt = d.faixas.find(f => f.id === lastTouched && trackById(f.id)) || d.faixas.find(f => (f.estado === "gravando" || f.estado === "tocando") && trackById(f.id));
-      if (lt || temLoop) {
-        lcdTrack.textContent = lt ? [...tracksEl.children].indexOf(trackById(lt.id)) + 1 : "—";
-        clock.textContent = lt && lt.estado === "contagem" ? String(lt.contagem) : temLoop ? fmt(d.seg) : fmt(lt.gravado);
-      } else { lcdTrack.textContent = "—"; clock.textContent = "0:00"; }
-      // marcação de compasso: gravando, tocando ou com o metrônomo ligado (na contagem, o Tempo já mostra o número)
-      const marcando = (d.faixas.some(f => f.estado === "gravando" || f.estado === "tocando") || btnMetro.classList.contains("on"))
-        && !d.faixas.some(f => f.estado === "contagem");
-      document.getElementById("lcdCompasso").textContent = marcando && d.compasso ? d.compasso : "—";
-      document.querySelectorAll("#lcdTempos i").forEach((el, i) => el.classList.toggle("on", marcando && d.batida === i + 1));
-    });
-    JB.addEventListener("ondas", list => list.forEach(f => {
-      const t = trackById(f.id); if (!t) return;
-      t._onda = f;
-      if (f.detalhe) t._det = f.detalhe;
-      if (f.inteiro && t._corte && !t._corte.arrastando) {
-        const novo = Math.abs((t._corte.total || 0) - f.total) > 0.0005;
-        Object.assign(t._corte, { ini: f.ini, fim: f.fim, aparos: (f.aparos || []).map(([a, b]) => ({ a, b })), total: f.total });
-        if (novo) { t._det = null; if (t.classList.contains("cortando")) { vistaInicial(t); pedirDet(t); } }
-      }
-      if (!f.inteiro) { if (t.classList.contains("cortando")) { t.classList.remove("cortando"); medirOnda(); } t._det = null; }
-      renderOnda(t);
-    }));
-    JB.addEventListener("aviso", msg => showToast(msg));
-    JB.addEventListener("janela", d => {
-      document.getElementById("menuFullTxt").textContent = d.telaCheia ? "Sair da tela cheia" : "Tela cheia";
-      document.getElementById("menuVer").textContent = "PowerLoop · versão " + d.versao;
-    });
-    JB.addEventListener("atalho", acao => runAction(acao));
-    JB.addEventListener("atalhosFalha", lista => {
-      falhasGlobais = new Set(lista || []);
-      if (!document.querySelector('.tab-page[data-page="atalhos"]').hidden) renderKeys();
-    });
-    JB.addEventListener("dados", d => {
-      try { if (d.atalhos) atalhos = { ...PADRAO, ...migraAtalhos(JSON.parse(d.atalhos)) }; } catch (e) {}
-      try { if (d.atalhosGlobais) globais = { ...PADRAO_GLOBAL, ...migraAtalhos(JSON.parse(d.atalhosGlobais)) }; } catch (e) {}
-      enviarGlobais();
-      try { if (d.predefinicoes) presets = JSON.parse(d.predefinicoes) || []; } catch (e) {}
-      try { if (d.atual) applyState(JSON.parse(d.atual)); } catch (e) {}
-      refreshKeyLabels(); renumber(); renderPresetBar();
-      setTimeout(() => { lastSaved = JSON.stringify(getState()); restored = true; }, 300);
-    });
-    JB.addEventListener("loops", d => { loops = (d.lista || []).sort((a, b) => b.data - a.data); loopsPasta = d.pasta || ""; if (!modal.hidden) { renderLoopList(); renderGravadas(); } });
-    JB.addEventListener("faixaGravada", d => {
-      const t = trackById(d.id); if (!t) return;
-      t.querySelector(".t-input").value = d.nome; t.querySelector(".knob")._set(d.vol); t._setMute(!!d.mudo, false);
-      lastTouched = d.id; renumber(); showToast(TXT_GRAVADAS.adicionada(t.querySelector(".t-input").value));
-    });
-    JB.addEventListener("loopSalvo", d => { loopAtual = d.nome; loopName.value = ""; showToast(`Loop "${d.nome}" salvo`); });
-    JB.addEventListener("loopAberto", d => {
-      tracksEl.innerHTML = ""; estados = {}; lastTouched = null;
-      (d.faixas || []).forEach((f, i) => addTrack(i + 1, { id: f.id, nome: f.nome, vol: f.vol, mudo: f.mudo, inst: f.instrumento }));
-      if (d.extra && d.extra.bateria) applyState(d.extra.bateria);
-      loopAtual = d.nome; closeModal();
-      showToast(`Loop "${d.nome}" aberto`);
-    });
-  } else {
-    restored = false;
-  }
-  refreshKeyLabels();
-
-  // ----- animação (só visual, fora do programa): cursor das faixas, passo da bateria, relógio, medidores -----
-  const bpm = 92, loopLen = 8 * 4 * 60 / bpm, t0 = performance.now();
-  let lastStep = -1;
-  function tick(now) {
-    const sec = (now - t0) / 1000, s = sec % loopLen;
-    posLoop = s / loopLen; temLoop = true; mostrarMarcador();
-    document.getElementById("clock").textContent = `0:${String(Math.floor(s)).padStart(2, "0")}`;
-    const step = Math.floor(sec / (60 / bpm / 4)) % 16;
-    if (step !== lastStep) {
-      cells.forEach(row => { row[lastStep < 0 ? 0 : lastStep].classList.remove("now"); row[step].classList.add("now"); });
-      lastStep = step;
-      if (!JB) document.querySelectorAll(".mtr").forEach(m => m.style.width = (25 + Math.random() * 50) + "%");
-    }
-    requestAnimationFrame(tick);
-  }
-  if (!JB) requestAnimationFrame(tick);
-
-  // ----- afinador -----
-  {
-    const AF = {
-      tocar: "Toque uma corda",
-      afinado: "Afinado",
-      abaixo: "Abaixo do tom",
-      acima: "Acima do tom",
-      cordas: ["Guitarra · afinação padrão: E2 A2 D3 G3 B3 E4", "Baixo · afinação padrão: E1 A1 D2 G2", "Violão (microfone) · afinação padrão: E2 A2 D3 G3 B3 E4"],
-    };
-    const NOTAS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    const caixa = document.getElementById("afinador"), nota = document.getElementById("afNota"), ponteiro = document.getElementById("afPonteiro");
-    const estadoAf = document.getElementById("afEstado"), info = document.getElementById("afInfo");
-    let semSinal = 0;
-    function mostrar(d) {
-      const inst = Number(instAtual) || 0;
-      if (!d || !d.ok) {
-        if (d && ++semSinal < 8) return;   // segura a última leitura por um instante
-        nota.innerHTML = "–<small></small>"; nota.classList.remove("certo");
-        ponteiro.classList.add("sem"); ponteiro.style.left = "50%";
-        estadoAf.textContent = AF.tocar; estadoAf.classList.remove("certo");
-        info.textContent = AF.cordas[inst] || AF.cordas[0];
-        return;
-      }
-      semSinal = 0;
-      const c = Math.max(-50, Math.min(50, d.cents)), certo = Math.abs(d.cents) <= 5;
-      nota.innerHTML = NOTAS[d.nota] + "<small>" + d.oitava + "</small>";
-      nota.classList.toggle("certo", certo);
-      ponteiro.classList.remove("sem"); ponteiro.style.left = (50 + c) + "%";
-      estadoAf.textContent = certo ? AF.afinado : d.cents < 0 ? AF.abaixo : AF.acima;
-      estadoAf.classList.toggle("certo", certo);
-      info.textContent = d.freq.toFixed(1).replace(".", ",") + " Hz · " + (d.cents >= 0 ? "+" : "−") + Math.abs(Math.round(d.cents)) + " cents";
-    }
-    function abrir() { caixa.hidden = false; semSinal = 99; mostrar(null); cmd("afinador", true); document.getElementById("afFechar").focus(); }
-    function fechar() { if (caixa.hidden) return; caixa.hidden = true; cmd("afinador", false); }
-    document.getElementById("btnAfinador").addEventListener("click", abrir);
-    document.getElementById("afFechar").addEventListener("click", fechar);
-    caixa.addEventListener("mousedown", e => { if (e.target === caixa) fechar(); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && !caixa.hidden) { e.stopPropagation(); fechar(); } }, true);
-    if (JB) JB.addEventListener("afinador", mostrar);
-    window.addEventListener("beforeunload", () => cmd("afinador", false));
-  }
-</script>
+<script type="module" src="telas/principal.js"></script>
 </body>
 </html>
