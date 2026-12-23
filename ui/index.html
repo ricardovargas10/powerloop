@@ -2035,6 +2035,7 @@
     if (e.target.closest && (e.target.closest("input, textarea") || e.target.closest(".dd") || e.target.closest(".menu-wrap"))) return;
     const acao = acaoDaTecla(e);
     if (!acao) return;
+    if (!document.getElementById("afinador").hidden && acao !== "afinador" && acao !== "telaCheia") return;   // o instrumento está mudo: nada de gravar ou tocar
     e.preventDefault();
     runAction(acao, e);
   });

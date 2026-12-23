@@ -7,6 +7,9 @@ Uso (na pasta do PowerLoop):
     python publicar.py --sim      não pergunta antes de publicar
     python publicar.py --launcher publica o launcher (junta com --simular ou --sim)
 
+Antes de publicar o app (e também no --simular), roda o testes/testar.py no .zip que vai subir.
+Se um teste falhar, nada é publicado.
+
 Launcher: versão própria (POWERLOOP_LAUNCHER_VERSAO), Release própria (tag launcher-v<versão>, texto em
 launcher/CHANGELOG.md) e sempre a "Latest" do GitHub. Assim o destaque da página e o link
 .../releases/latest/download/PowerLoop-Launcher.zip entregam o launcher mais novo, e ele se atualiza por ela.
@@ -190,6 +193,10 @@ def main():
             notas = proprio.group(1).strip()
         if not notas:
             parar(f"não achei o texto das partes da {grande} no CHANGELOG.md")
+
+    if subprocess.run([sys.executable, os.path.join(PASTA, "testes", "testar.py"), "--zip", zips[0]], cwd=PASTA).returncode != 0:
+        parar("os testes falharam. Nada foi publicado.")
+    print()
 
     repo = achar_repo()
 

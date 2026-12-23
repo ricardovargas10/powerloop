@@ -118,6 +118,36 @@ struct TesteLoop
         g->pressRec (1);
     }
 
+    // abre os loops salvos por versões anteriores e toca duas voltas: tamanho, faixas e som precisam ser sempre os mesmos
+    static juce::String abrirAntigos (const juce::File& pasta)
+    {
+        juce::String txt;
+        auto dirs = pasta.findChildFiles (juce::File::findDirectories, false);
+        dirs.sort();
+        for (auto& d : dirs)
+        {
+            TesteLoop t;
+            const auto r = t.g->loadProject (d, 10);
+            txt << d.getFileName() << ": ";
+            if (! r.isObject()) { txt << "NAO ABRIU\n"; continue; }
+            txt << "loop " << juce::String (t.dur(), 4) << " s, faixas";
+            for (int i = 0; i < r["faixas"].size(); ++i)
+                txt << " [" << r["faixas"][i]["nome"].toString() << " " << t.estado (i) << " vol " << r["faixas"][i]["vol"].toString()
+                    << (((bool) r["faixas"][i]["mudo"]) ? " mudo" : "") << " inst " << r["faixas"][i]["instrumento"].toString() << "]";
+            t.g->playAll();
+            t.ate (t.dur() * 2.0 + 0.1);
+            float pico = 0;
+            uint64_t soma = 1469598103934665603ull;       // FNV-1a do som em 16 bits
+            for (auto x : t.ouvido)
+            {
+                pico = juce::jmax (pico, std::abs (x));
+                soma = (soma ^ (uint16_t) (int16_t) juce::roundToInt (juce::jlimit (-1.0f, 1.0f, x) * 32767.0f)) * 1099511628211ull;
+            }
+            txt << " | pico " << juce::String (pico, 3) << " som " << juce::String::toHexString ((juce::int64) soma) << "\n";
+        }
+        return txt;
+    }
+
     static juce::String rodar (const juce::File& pasta)
     {
         juce::String tudo;
@@ -273,6 +303,27 @@ struct TesteLoop
                 u.espera ("faixa 2 no mesmo ponto", u.ouve (0.0, 4.0, 1500), { 2.51 + folga });
                 u.espera ("base no mesmo ponto", u.ouve (0.0, 4.0, 500), { 0.01 + folga, 1.01 + folga, 2.01 + folga, 3.01 + folga });
                 fecha (u, "SALVAR E ABRIR");
+            }
+
+            // salvar por cima com um arquivo da pasta em uso (antivírus, backup, player): o loop antigo não pode se perder
+            {
+                TesteLoop u;
+                auto inteiro = [&proj]
+                {
+                    TesteLoop v; v.g->loadProject (proj, 10);
+                    return std::abs (v.dur() - 4.0) < 0.001 && v.estado (0) == "parada" && v.estado (1) == "parada";
+                };
+                auto sobras = [&pasta] { int n = -1; for (auto& d : pasta.findChildFiles (juce::File::findDirectories, false)) n += d.getFileName().startsWith ("loop-teste"); return n; };
+                {
+                    juce::FileOutputStream emUso (proj.getChildFile ("faixa-2.wav"));
+                    u.confere ("arquivo em uso", emUso.openedOk());
+                    u.confere ("salvar por cima avisa que nao deu", ! t.g->saveProject (proj, fx, {}));
+                }
+                u.confere ("o loop antigo continua inteiro", inteiro());
+                u.confere ("sem pastas de sobra", sobras() == 0, juce::String (sobras()));
+                u.confere ("arquivo liberado: salva por cima", t.g->saveProject (proj, fx, {}) && inteiro());
+                u.confere ("sem pastas de sobra depois de salvar", sobras() == 0, juce::String (sobras()));
+                fecha (u, "SALVAR POR CIMA");
             }
 
             // cortar: vale para todas

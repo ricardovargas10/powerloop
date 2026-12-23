@@ -1,0 +1,325 @@
+"""Testes do PowerLoop. O publicar.py roda estes testes antes de publicar e para se algum falhar.
+
+Uso (na pasta do PowerLoop):
+    python testes/testar.py                       testa o programa compilado em build
+    python testes/testar.py --zip dist/X.zip      testa o programa que está no pacote (é o que o publicar.py faz)
+    python testes/testar.py --so tela             só uma parte: som, tela ou imagem (pode juntar: --so som,tela)
+    python testes/testar.py --aceitar som         o resultado de agora vira a referência (som, tela, imagem ou tudo).
+                                                  Usar só quando a mudança foi feita de propósito.
+
+O que confere:
+    pacote   a versão do programa é a do CMakeLists.txt e a tela embutida é a da pasta ui
+    som      pedais, voz, afinador, bateria, loop e atalhos do Windows; os sons precisam sair idênticos aos da referência
+    salvos   loops e sons guardados por versões anteriores abrem igual
+    tela     cliques, teclas e comandos; encaixe em 6 tamanhos de janela
+    imagem   a tela principal e as janelas, comparadas com a referência
+
+Usa o Edge sem janela e o Pillow (pip install pillow). Nada do que está salvo no PC é lido ou alterado.
+"""
+import hashlib
+import http.server
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import zipfile
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+AQUI = os.path.dirname(os.path.abspath(__file__))
+PASTA = os.path.dirname(AQUI)
+UI = os.path.join(PASTA, "ui")
+REF = os.path.join(AQUI, "referencia")
+SAIDA = os.path.join(PASTA, "dist", "testes")
+
+# (largura, altura, cabe?)  As que ainda não cabem não podem piorar; a versão vertical (0.3.7) passa todas para True.
+TAMANHOS = [(1920, 1080, True), (1600, 960, True), (1366, 768, False), (1280, 720, False), (1080, 1920, False), (864, 1536, False)]
+IMAGENS = {
+    "tela-principal": (1600, 3560, [("salvos=vazio&cena=cheia", 1600, 3560)]),
+    "tela-janelas": (2880, 2400, [(f"salvos=antigo&cena=cheia&abrir={a}", 1440, 800) for a in ("sons", "loops", "gravadas", "atalhos", "afinador", "corte")]),
+}
+TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
+
+ESPERA = 45      # segundos; com o computador livre, tudo leva uns 10
+falhas, aceitar = [], set()
+
+
+def confere(nome, certo, obs=""):
+    print(("  ok      " if certo else "  FALHOU  ") + nome + (f"  [{obs}]" if obs and not certo else ""))
+    if not certo:
+        falhas.append(nome)
+    return certo
+
+
+def ler_json(nome, padrao):
+    p = os.path.join(REF, nome)
+    return json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else padrao
+
+
+def gravar_json(nome, dado):
+    os.makedirs(REF, exist_ok=True)
+    with open(os.path.join(REF, nome), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dado, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
+def versao():
+    cm = open(os.path.join(PASTA, "CMakeLists.txt"), encoding="utf-8").read()
+    v = re.search(r"project\(PowerLoop VERSION ([0-9.]+)", cm).group(1)
+    t = re.search(r'set\(POWERLOOP_TESTE "([^"]*)"\)', cm).group(1)
+    return v + ("-" + t if t else "")
+
+
+def valores_de_fabrica():
+    """Os nomes e os valores iniciais dos parâmetros, como estão no motor (Efeitos.h)."""
+    s = open(os.path.join(PASTA, "Source", "Efeitos.h"), encoding="utf-8").read()
+    nomes = re.findall(r'"([^"]+)"', re.search(r"static const char\* names\[\] = \{(.*?)\};", s, re.S).group(1))
+    bloco = re.sub(r"//[^\n]*", "", re.search(r"const float defaults\[numParams\] = \{(.*?)\};", s, re.S).group(1))
+    valores = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", bloco)]
+    assert len(nomes) == len(valores), "Efeitos.h: quantidade de nomes e de valores diferente"
+    return {n: int(v) if v == int(v) else v for n, v in zip(nomes, valores)}
+
+
+# ---------- pacote ----------
+def testar_pacote(exe):
+    print("\nPacote")
+    dados = open(exe, "rb").read()
+    for raiz, _, arqs in os.walk(UI):
+        for a in arqs:
+            p = os.path.join(raiz, a)
+            confere(f"tela embutida igual à da pasta: {os.path.relpath(p, UI)}", open(p, "rb").read() in dados, "compilar de novo")
+    confere("sem caminhos de teste no programa", b"scratchpad" not in dados)
+
+
+# ---------- som, loop e arquivos antigos ----------
+def testar_som(exe, tmp):
+    print("\nSom")
+    pasta = os.path.join(tmp, "som")
+    with zipfile.ZipFile(os.path.join(AQUI, "dados", "loops-antigos.zip")) as z:
+        z.extractall(os.path.join(pasta, "loops-antigos"))
+    try:
+        subprocess.run(f'"{exe}" --teste-som "{pasta}"', timeout=120)
+    except subprocess.TimeoutExpired:
+        return confere("o teste interno terminou", False, "passou de 120 s")
+
+    def txt(nome):
+        p = os.path.join(pasta, nome)
+        return open(p, encoding="utf-8-sig").read().strip().replace("\r\n", "\n") if os.path.isfile(p) else ""
+
+    confere("versão do programa", txt("0-versao.txt") == versao(), f"{txt('0-versao.txt') or 'nenhuma'}, no CMakeLists.txt {versao()}")
+    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt")):
+        t = txt(arq)
+        confere(nome, t.endswith("TUDO CERTO"), "; ".join(re.findall(r"^FALHOU (.*)$", t, re.M)) or "sem resultado")
+    confere("atalhos globais do Windows", txt("16-atalhos.txt").endswith("recusadas: nenhuma | disparou: teste"), txt("16-atalhos.txt")[-90:])
+
+    agora = {"sons": {a: hashlib.sha256(open(os.path.join(pasta, a), "rb").read()).hexdigest() for a in sorted(os.listdir(pasta)) if a.endswith(".wav")},
+             "textos": {a: txt(a).split("\n") for a in TEXTOS}}
+    if aceitar & {"som", "tudo"}:
+        gravar_json("som.json", agora)
+    ref = ler_json("som.json", {"sons": {}, "textos": {}})
+    dif = sorted(a for a in set(agora["sons"]) | set(ref["sons"]) if agora["sons"].get(a) != ref["sons"].get(a))
+    confere(f"{len(ref['sons'])} sons idênticos aos da referência", bool(ref["sons"]) and not dif, ", ".join(dif))
+    for a in TEXTOS:
+        x, y = agora["textos"][a], ref["textos"].get(a, [])
+        confere("loops de versões anteriores" if a.startswith("19") else f"medidas de {a[3:-4]}", x == y and x != [""],
+                " / ".join(f"veio {p!r}, era {q!r}" for p, q in zip(x, y) if p != q)[:300] or f"{len(x)} linhas, eram {len(y)}")
+
+
+# ---------- tela ----------
+class Servidor(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128      # três Edges pedindo arquivos ao mesmo tempo
+
+    def __init__(self):
+        super().__init__(("127.0.0.1", 0), Pedido)
+        self.resultados, self.chegou = {}, {n: threading.Event() for n in ("tela", *IMAGENS)}
+        self.fabrica = json.dumps(valores_de_fabrica()).encode()
+        self.url = f"http://127.0.0.1:{self.server_address[1]}"
+
+
+class Pedido(http.server.BaseHTTPRequestHandler):
+    TIPOS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json"}
+
+    def log_message(self, *_):
+        pass
+
+    def manda(self, corpo, tipo):
+        self.send_response(200)
+        self.send_header("Content-Type", tipo + ("; charset=utf-8" if tipo.startswith(("text", "app")) else ""))
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_POST(self):
+        r = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.manda(b"{}", "application/json")
+        self.server.resultados[r["nome"]] = r["dado"]
+        self.server.chegou[r["nome"]].set()
+
+    def do_GET(self):
+        caminho = self.path.split("?")[0].lstrip("/") or "index.html"
+        if caminho == "teste/fabrica.json":
+            return self.manda(self.server.fabrica, "application/json")
+        if caminho == "teste/tudo":
+            return self.manda(pagina_dos_testes().encode(), "text/html")
+        if caminho.startswith("teste/pronta/"):   # segura a página até os quadros estarem prontos: o Edge só tira a foto depois
+            self.server.chegou[caminho.split("/")[-1]].wait(ESPERA)
+            return self.manda(b"", "image/png")
+        if caminho.startswith("teste/imagem/"):
+            return self.manda(pagina_da_imagem(caminho.split("/")[-1]).encode(), "text/html")
+        if caminho.startswith("fonts/"):      # as mesmas fontes que o programa usa
+            f = os.path.join(os.environ["APPDATA"], "Adobe", "CoreSync", "plugins", "livetype", "r", {"fonts/nh-bold": "39500", "fonts/nh-reg": "39496"}.get(caminho, "-"))
+            return self.manda(open(f, "rb").read(), "font/otf") if os.path.isfile(f) else self.send_error(404)
+        bases = [(AQUI + os.sep + "tela", caminho[6:])] if caminho.startswith("teste/") else [(UI, caminho), (os.path.join(PASTA, "assets"), caminho)]
+        for base, resto in bases:
+            p = os.path.normpath(os.path.join(base, resto))
+            if p.startswith(base + os.sep) and os.path.isfile(p):
+                corpo = open(p, "rb").read()
+                if caminho == "index.html":   # o motor de mentira entra antes de tudo; os testes, no fim
+                    corpo = corpo.replace(b"<head>", b'<head><script src="/teste/dados.js"></script><script src="/teste/motor-falso.js"></script>', 1)
+                    corpo = corpo.replace(b"</body>", b'<script src="/teste/casos.js"></script><script src="/teste/medidas.js"></script><script src="/teste/abrir.js"></script></body>')
+                return self.manda(corpo, self.TIPOS.get(os.path.splitext(p)[1], "application/octet-stream"))
+        self.send_error(404)
+
+
+def pagina_dos_testes():
+    return """<!DOCTYPE html><meta charset="utf-8"><style>iframe{border:0;display:block}</style><script src="/teste/casos.js"></script><body><script>
+const TAM = %s, casos = CASOS.map(() => null), medidas = {}; let faltam = CASOS.length + TAM.length;
+// 4 páginas por vez, sem animação: leve o bastante para rodar com o computador ocupado
+const fila = [...CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, 1600, 960]), ...TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&cena=cheia", w, h])];
+const proximo = () => { const q = fila.shift(); if (!q) return; const f = document.createElement("iframe"); [f.src, f.width, f.height] = q; document.body.appendChild(f); };
+addEventListener("message", e => {
+  const d = e.data; if (d === "pronta") return;
+  if (d.caso !== undefined) casos[d.caso] = { nome: CASOS[d.caso][0], ...d }; else medidas[d.largura + "x" + d.altura] = d.problemas;
+  [...document.querySelectorAll("iframe")].find(f => f.contentWindow === e.source).remove(); proximo();
+  if (--faltam === 0) fetch("/resultado", { method: "POST", body: JSON.stringify({ nome: "tela", dado: { casos, medidas } }) });
+});
+for (let i = 0; i < 4; i++) proximo();
+</script></body>""" % json.dumps([t[:2] for t in TAMANHOS])
+
+
+def pagina_da_imagem(nome):
+    quadros = "".join(f'<iframe src="/index.html?parado=1&{q}" width="{w}" height="{h}"></iframe>' for q, w, h in IMAGENS[nome][2])
+    avisa = f'''<script>let faltam = {len(IMAGENS[nome][2])}; addEventListener("message", () => {{ if (--faltam === 0) fetch("/resultado", {{ method: "POST", body: JSON.stringify({{ nome: "{nome}", dado: 1 }}) }}); }});</script>'''
+    return (f'<!DOCTYPE html><meta charset="utf-8"><style>*{{margin:0}}body{{background:#000;font-size:0;overflow:hidden}}iframe{{border:0}}img{{position:absolute}}</style>'
+            f'<body>{avisa}{quadros}<img src="/teste/pronta/{nome}" width="0" height="0"></body>')
+
+
+def edge(tmp, nome, *args):
+    exe = next((p for p in (os.path.join(os.environ.get(v, ""), r"Microsoft\Edge\Application\msedge.exe") for v in ("ProgramFiles(x86)", "ProgramFiles")) if os.path.isfile(p)), None)
+    assert exe, "não achei o Microsoft Edge"
+    return subprocess.Popen([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--disable-extensions", "--force-device-scale-factor=1",
+                             "--user-data-dir=" + os.path.join(tmp, "edge-" + nome), *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def abrir_tela(srv, tmp):
+    return edge(tmp, "tela", "--window-size=1920,1080", srv.url + "/teste/tudo")
+
+
+def abrir_imagens(srv, tmp):
+    ps = []
+    for nome, (w, h, _) in IMAGENS.items():
+        arq = os.path.join(tmp, nome + ".png")
+        ps.append((nome, arq, edge(tmp, nome, f"--window-size={w},{h}", "--screenshot=" + arq, f"{srv.url}/teste/imagem/{nome}")))
+    return ps
+
+
+def testar_tela(srv, p):
+    srv.chegou["tela"].wait(ESPERA)
+    p.kill()
+    r = srv.resultados.get("tela")
+    print("\nTela")
+    if not confere("os testes da tela terminaram", bool(r), f"passou de {ESPERA} s"):
+        return
+    for c in r["casos"]:
+        confere(c["nome"], not c["falhas"] and c["feitos"] > 0, "; ".join(c["falhas"]))
+    ref = ler_json("encaixe.json", {})
+    if aceitar & {"tela", "tudo"}:
+        ref = {f"{w}x{h}": len(r["medidas"][f"{w}x{h}"]) for w, h, cabe in TAMANHOS if not cabe}
+        gravar_json("encaixe.json", ref)
+    for w, h, cabe in TAMANHOS:
+        k = f"{w}x{h}"
+        prob = r["medidas"].get(k, ["não mediu"])
+        if cabe:
+            confere(f"encaixe em {w} × {h}", not prob, f"{len(prob)}: " + "; ".join(prob[:6]))
+        else:
+            limite = ref.get(k, 0)
+            confere(f"encaixe em {w} × {h}: {len(prob)} itens não cabem (até a versão vertical, no máximo {limite})", len(prob) <= limite, "; ".join(prob[:6]))
+
+
+def testar_imagem(srv, ps):
+    from PIL import Image, ImageChops
+    print("\nImagem")
+    for nome, arq, p in ps:
+        try:
+            p.wait(ESPERA + 30)
+        except subprocess.TimeoutExpired:
+            p.kill()
+        if not confere(f"{nome}: gerou a imagem", srv.chegou[nome].is_set() and os.path.isfile(arq), f"a tela não ficou pronta em {ESPERA} s"):
+            continue
+        agora, ref = Image.open(arq).convert("RGB"), os.path.join(REF, nome + ".webp")
+        if aceitar & {"imagem", "tudo"}:
+            os.makedirs(REF, exist_ok=True)
+            agora.save(ref, lossless=True, method=6)
+        if not confere(f"{nome}: tem referência", os.path.isfile(ref)):
+            continue
+        antes = Image.open(ref).convert("RGB")
+        if not confere(f"{nome}: mesmo tamanho", antes.size == agora.size, f"{agora.size}, era {antes.size}"):
+            continue
+        dif = ImageChops.difference(antes, agora).convert("L").point(lambda v: 255 if v > 12 else 0)
+        n = dif.histogram()[255]
+        if not confere(f"{nome}: igual à referência", n <= 40, f"{n} pontos diferentes em {dif.getbbox()}; veja {os.path.join(SAIDA, nome + '-*.png')}"):
+            os.makedirs(SAIDA, exist_ok=True)
+            for sufixo, im in (("antes", antes), ("agora", agora), ("diferenca", dif)):
+                im.save(os.path.join(SAIDA, f"{nome}-{sufixo}.png"))
+
+
+def opcao(nome):
+    return sys.argv[sys.argv.index(nome) + 1] if nome in sys.argv and sys.argv.index(nome) + 1 < len(sys.argv) else ""
+
+
+def main():
+    aceitar.update(x for x in opcao("--aceitar").split(",") if x)
+    so = set(x for x in opcao("--so").split(",") if x) or {"som", "tela", "imagem"}
+    if (aceitar - {"som", "tela", "imagem", "tudo"}) or (so - {"som", "tela", "imagem"}):
+        sys.exit("opção desconhecida: use som, tela, imagem ou tudo")
+    t0, tmp, srv = time.time(), tempfile.mkdtemp(prefix="powerloop-testes-"), None
+    try:
+        pacote = opcao("--zip")
+        exe = os.path.join(PASTA, "build", "PowerLoop_artefacts", "Release", "PowerLoop.exe")
+        if pacote:
+            with zipfile.ZipFile(pacote) as z:
+                z.extractall(os.path.join(tmp, "pacote"))
+            exe = os.path.join(tmp, "pacote", "PowerLoop.exe")
+        print(f"PowerLoop {versao()}  ·  testando {pacote or 'o programa da pasta build'}")
+        if "som" in so:
+            testar_pacote(exe)
+            testar_som(exe, tmp)       # sozinho: ele mede o uso do processador
+        if so & {"tela", "imagem"}:
+            srv = Servidor()
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            p_tela = abrir_tela(srv, tmp) if "tela" in so else None     # os dois ao mesmo tempo
+            p_imagens = abrir_imagens(srv, tmp) if "imagem" in so else None
+            if p_tela:
+                testar_tela(srv, p_tela)
+            if p_imagens:
+                testar_imagem(srv, p_imagens)
+    finally:
+        if srv:
+            srv.shutdown()
+        for _ in range(10):            # o Edge leva um instante para soltar os arquivos
+            shutil.rmtree(tmp, ignore_errors=True)
+            if not os.path.isdir(tmp):
+                break
+            time.sleep(0.3)
+    print(f"\n{'TUDO CERTO' if not falhas else 'FALHAS: ' + str(len(falhas))}  ·  {time.time() - t0:.0f} s")
+    sys.exit(1 if falhas else 0)
+
+
+if __name__ == "__main__":
+    main()

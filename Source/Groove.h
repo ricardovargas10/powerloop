@@ -860,9 +860,10 @@ public:
     // pasta do loop: faixa-N.wav (as camadas somadas) + projeto.json. Todas as faixas têm o tamanho do loop inteiro.
     bool saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra)
     {
-        auto tmp = folder.getSiblingFile (folder.getFileName() + ".salvando");
+        const auto tmp = folder.getSiblingFile (folder.getFileName() + ".salvando");
         tmp.deleteRecursively();
         if (! tmp.createDirectory()) return false;
+        const juce::ScopeGuard semSobra { [&tmp] { if (tmp.exists()) tmp.deleteRecursively(); } };
 
         juce::Array<juce::var> list;
         juce::WavAudioFormat wav;
@@ -910,8 +911,17 @@ public:
         if (! tmp.getChildFile ("projeto.json").replaceWithText (juce::JSON::toString (juce::var (root))))
             return false;
 
-        if (folder.exists() && ! folder.deleteRecursively()) return false;
-        return tmp.moveFileTo (folder);
+        // o loop antigo só é apagado depois que o novo estiver no lugar; se algo falhar, ele volta como estava
+        const auto antigo = folder.getSiblingFile (folder.getFileName() + ".antigo").getNonexistentSibling();
+        const bool tinha = folder.exists();
+        if (tinha && ! folder.moveFileTo (antigo)) return false;
+        if (! tmp.moveFileTo (folder))
+        {
+            if (tinha) antigo.moveFileTo (folder);
+            return false;
+        }
+        if (tinha) antigo.deleteRecursively();
+        return true;
     }
 
     // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela (so >= 0: lê o som só dessa faixa)

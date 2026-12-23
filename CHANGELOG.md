@@ -13,6 +13,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.2] - 2026-12-23
+
+### Corrigido
+- Atalhos do teclado inativos enquanto o afinador está aberto.
+- Substituição de um loop salvo: o loop anterior é preservado quando não é possível salvar o novo.
+
 ## [0.3.1] - 2026-12-23
 
 ### Novo
