@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 # Versão no padrão SemVer (semver.org): MAJOR.MINOR.PATCH
 #   PATCH (0.1.1): só correção  ·  MINOR (0.2.0): coisa nova  ·  MAJOR (1.0.0): versão pronta/estável pras lives
 #   Correção: preencha POWERLOOP_TESTE com o número da correção (ex.: "1" vira 0.2.7-1, que vem depois da 0.2.7)
-project(PowerLoop VERSION 0.3.7 LANGUAGES C CXX)
+project(PowerLoop VERSION 0.3.8 LANGUAGES C CXX)
 set(POWERLOOP_TESTE "")
 # Launcher: versão própria, separada da do app. Suba só quando o launcher mudar (correção = último número, novidade = o do meio).
 # Sempre acima de 0.x: os launchers até a 0.2.1 usavam o número do app e não podem ficar por cima deste.
@@ -38,7 +38,9 @@ juce_generate_juce_header(PowerLoop)
 
 target_sources(PowerLoop PRIVATE
     Source/Main.cpp
-    Source/AudioEngine.cpp
+    Source/motor/AudioEngine.cpp
+    Source/motor/loop/LoopArquivos.cpp
+    Source/motor/loop/LoopTela.cpp
     Source/Janela.cpp)
 
 # A tela vai embutida no programa (e, enquanto a pasta ui existir, é lida de lá)
@@ -59,6 +61,9 @@ target_compile_definitions(PowerLoop PRIVATE
 
 if(MSVC)
     target_compile_options(PowerLoop PRIVATE /utf-8)
+    # símbolos em um .pdb à parte (o .exe continua igual): traduzem os endereços do registro de erros
+    target_compile_options(PowerLoop PRIVATE $<$<CONFIG:Release>:/Zi>)
+    target_link_options(PowerLoop PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%>)
 endif()
 
 target_link_libraries(PowerLoop

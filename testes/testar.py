@@ -78,12 +78,12 @@ def versao():
 
 
 def valores_de_fabrica():
-    """Os nomes e os valores iniciais dos parâmetros, como estão no motor (Efeitos.h)."""
-    s = open(os.path.join(PASTA, "Source", "Efeitos.h"), encoding="utf-8").read()
+    """Os nomes e os valores iniciais dos parâmetros, como estão no motor (Corrente.h)."""
+    s = open(os.path.join(PASTA, "Source", "motor", "Corrente.h"), encoding="utf-8").read()
     nomes = re.findall(r'"([^"]+)"', re.search(r"static const char\* names\[\] = \{(.*?)\};", s, re.S).group(1))
     bloco = re.sub(r"//[^\n]*", "", re.search(r"const float defaults\[numParams\] = \{(.*?)\};", s, re.S).group(1))
     valores = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", bloco)]
-    assert len(nomes) == len(valores), "Efeitos.h: quantidade de nomes e de valores diferente"
+    assert len(nomes) == len(valores), "Corrente.h: quantidade de nomes e de valores diferente"
     return {n: int(v) if v == int(v) else v for n, v in zip(nomes, valores)}
 
 
@@ -149,6 +149,16 @@ def testar_programa(exe, tmp):
     confere("abre, toca nos botões, salva e abre um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
     confere("aberto de novo, tudo volta como estava", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
     confere("abre os aparelhos de som do computador (com volume zero)", *(lambda f: (not f, "; ".join(f)))(rodar(3)))
+    reg = os.path.join(pasta, "registro.txt")
+    linhas = open(reg, encoding="utf-8-sig").read().splitlines() if os.path.isfile(reg) else []
+    falta = [x for x in (f"PowerLoop {versao()} aberto", "PowerLoop fechado", "Tela: erro de teste (teste.js:7)", "Som ligado: ") if not any(x in y for y in linhas)]
+    outros = [x for x in linhas if not re.search(r"aberto  \||PowerLoop fechado|erro de teste|Som ligado: ", x)]
+    confere("registro de erros: anota abertura, fechamento, som e erros da tela", not falta, "falta: " + "; ".join(falta))
+    queda = os.path.join(tmp, "queda")
+    subprocess.run(f'"{exe}" --teste-cair "{queda}"', timeout=30)
+    caiu = open(os.path.join(queda, "registro.txt"), encoding="utf-8-sig").read() if os.path.isfile(os.path.join(queda, "registro.txt")) else ""
+    confere("queda do programa anotada, com o lugar", "Fechou com erro c0000005 em PowerLoop+0x" in caiu, caiu[:200])
+    confere("nenhum erro no registro", not outros, "; ".join(outros[:4]))
 
 
 # ---------- som, loop e arquivos antigos ----------

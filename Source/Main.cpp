@@ -1,9 +1,10 @@
 #include <JuceHeader.h>
 #include "BinaryData.h"
-#include "AudioEngine.h"
+#include "motor/AudioEngine.h"
 #include "Dados.h"
+#include "Registro.h"
 #include "AtalhosGlobais.h"
-#include "TesteSom.h"
+#include "testes/TesteSom.h"
 
 void barraEscura (void* nativeHandle);   // Janela.cpp
 
@@ -95,7 +96,10 @@ public:
     {
         engine.onDevicesChanged = [this] { sendDevices(); sendStatus(); };
         if (teste.isEmpty()) migrarPastasAntigas();
+        Registro::abrir (dados.app);
+        Registro::escrever (juce::String ("PowerLoop ") + POWERLOOP_VERSAO + " aberto  |  " + juce::SystemStats::getOperatingSystemName());
         dados.copiar (POWERLOOP_VERSAO);
+        engine.aoRegistrar = [] (const juce::String& texto) { Registro::escrever (texto); };
         engine.start (dados.app, comAparelhos);
 
         addAndMakeVisible (browser);
@@ -109,6 +113,7 @@ public:
     {
         stopTimer();
         engine.stop();
+        Registro::escrever ("PowerLoop fechado");
     }
 
     void resized() override
@@ -149,7 +154,7 @@ private:
         else if (action == "buffer")        engine.chooseBufferSize ((int) value);
         else if (handleGroove (action, value)) {}
         else if (action == "param")         engine.setParam (v["valor"]["id"].toString(), (float) (double) v["valor"]["v"]);
-        else if (action == "configAudio")   openAudioSettings();
+        else if (action == "registro")      Registro::escrever ("Tela: " + value.toString().substring (0, 1000));
         else if (action == "pronto")        { sendDevices(); sendStatus(); sendStoredData(); sendLoopList(); sendWindowState(); }
         else if (action == "afinador")      engine.afinador.ligar ((bool) value);
         else if (action == "atalhos.globais")
@@ -273,6 +278,7 @@ private:
     // o programa manda só o código; o texto fica em ui/aparencia/textos.js
     void aviso (const char* codigo)
     {
+        if (juce::String (codigo).contains ("-nao-")) Registro::escrever (juce::String ("Aviso: ") + codigo);
         browser.emitEventIfBrowserIsVisible ("aviso", juce::String (codigo));
     }
 
@@ -383,25 +389,6 @@ private:
         browser.emitEventIfBrowserIsVisible ("transporte", engine.groove.describe());
     }
 
-    void openAudioSettings()
-    {
-        auto* selector = new juce::AudioDeviceSelectorComponent (engine.deviceManager,
-                                                                 1, 2,    // entradas
-                                                                 2, 2,    // saídas
-                                                                 false, false, false, false);
-        selector->setSize (560, 440);
-
-        juce::DialogWindow::LaunchOptions o;
-        o.content.setOwned (selector);
-        o.dialogTitle = juce::String::fromUTF8 ("Configurar áudio");
-        o.dialogBackgroundColour = juce::Colour (0xff1b1d21);
-        o.escapeKeyTriggersCloseButton = true;
-        o.useNativeTitleBar = true;
-        o.resizable = false;
-        o.componentToCentreAround = this;
-        o.launchAsync();
-    }
-
     void sendDevices()
     {
         browser.emitEventIfBrowserIsVisible ("dispositivos", engine.describeDevices());
@@ -509,6 +496,14 @@ public:
             const juce::File pasta (args.fromFirstOccurrenceOf ("--teste-tela", false, false).trim().unquoted());
             mainWindow.reset (new MainWindow (getApplicationName(), Dados::em (pasta), pasta.getChildFile ("roteiro.js").loadFileAsString()));
             return;
+        }
+
+        juce::SystemStats::setApplicationCrashHandler ([] (void* erro) { Registro::caiu (erro); });
+        if (args.contains ("--teste-cair"))   // teste interno: cai de propósito, para conferir o registro
+        {
+            Registro::abrir (juce::File (args.fromFirstOccurrenceOf ("--teste-cair", false, false).trim().unquoted()));
+            volatile int* nada = nullptr;
+            *nada = 1;
         }
 
         // O PowerLoop sempre abre pelo launcher (que confere as versões antes).

@@ -28,6 +28,10 @@ if ($LASTEXITCODE -ne 0) { throw "A compilação falhou" }
 
 New-Item -ItemType Directory -Force dist | Out-Null
 if (-not $Launcher) { Compress-Archive -Force "build\PowerLoop_artefacts\Release\PowerLoop.exe" $app }
+if (-not $Launcher) {   # fica só neste computador: traduz os endereços do registro de erros desta versão
+    New-Item -ItemType Directory -Force dist\simbolos | Out-Null
+    Copy-Item -Force "build\PowerLoop_artefacts\Release\PowerLoop.pdb" "dist\simbolos\PowerLoop-v$versao.pdb"
+}
 if ($fazerLan) { Compress-Archive -Force "build\PowerLoopLauncher_artefacts\Release\PowerLoop Launcher.exe" $lan }
 Copy-Item -Force $lan $lanFixo
 if ($Launcher) { Write-Output "Pronto: $lan e $lanFixo  (tag do GitHub: launcher-v$versaoLan)"; exit }

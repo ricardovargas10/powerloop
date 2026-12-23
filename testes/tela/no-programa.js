@@ -1,5 +1,6 @@
 // Roda dentro do PowerLoop de verdade (PowerLoop.exe --teste-tela <pasta>), com o motor de som em C++.
 // VEZ = 1: muda valores, salva uma pré-definição e abre um loop. VEZ = 2: confere se tudo voltou. VEZ = 3: abre os aparelhos de som.
+if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de teste", filename: "https://x/teste.js", lineno: 7 }));   // tem que ir para o registro
 (async () => {
   const falhas = [], ok = (nome, certo, obs = "") => { if (!certo) falhas.push(nome + (obs !== "" ? ` [${obs}]` : "")); };
   const E = nome => document.querySelector(`[data-e="${nome}"]`), $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];

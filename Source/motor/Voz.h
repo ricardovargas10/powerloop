@@ -1,6 +1,9 @@
 #pragma once
 
-#include "Efeitos.h"
+#include "Base.h"
+#include "pedais/NoiseGate.h"
+#include "pedais/Compressor.h"
+#include "pedais/Delay.h"
 
 // Microfone: canal de voz (limpeza, compressor, tom, efeitos) e canal de violão (som natural).
 // Tudo roda na thread de áudio, sem alocar memória depois do prepare.

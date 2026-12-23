@@ -1,5 +1,5 @@
 #pragma once
-#include "Groove.h"
+#include "../motor/loop/Loop.h"
 #include <functional>
 
 // Teste interno do loop (--teste-som): um músico simulado toca junto com o que ouve, com o atraso da placa nos dois sentidos.

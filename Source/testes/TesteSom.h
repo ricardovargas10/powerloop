@@ -1,9 +1,10 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include "AudioEngine.h"
-#include "AtalhosGlobais.h"
-#include "Dados.h"
+#include "../motor/AudioEngine.h"
+#include "../AtalhosGlobais.h"
+#include "../Dados.h"
+#include "../Registro.h"
 #include "TesteLoop.h"
 #include "TestePedais.h"
 
@@ -275,6 +276,18 @@ inline void rodar (const juce::File& folder)
         confere ("arquivo estragado: volta a copia", le ("atual") == "{\"bpm\":90}" && le ("predefinicoes") == "[1]");
         for (int i = 3; i < 10; ++i) { juce::Thread::sleep (20); d.copiar ("0.0." + juce::String (i)); }
         confere ("so as 5 ultimas copias", d.copias().getNumberOfChildFiles (juce::File::findDirectories) == 5 && d.copias().getChildFile ("0.0.9").exists() && ! d.copias().getChildFile ("0.0.2").exists());
+        // registro de erros
+        const auto reg = d.app.getChildFile ("registro.txt");
+        Registro::abrir (d.app);
+        Registro::escrever ("primeira linha\nsegunda");
+        Registro::caiu (nullptr);
+        const auto lido = reg.loadFileAsString();
+        confere ("registro: hora, texto e onde caiu", lido.substring (2, 3) == "/" && lido.contains ("  primeira linha") && lido.contains ("Fechou com erro") && lido.contains ("PowerLoop+0x"));
+        reg.replaceWithText (juce::String::repeatedString ("x", 600 * 1024));
+        Registro::abrir (d.app);
+        Registro::escrever ("novo");
+        confere ("registro grande: guarda o anterior e comeca outro", reg.getSize() < 100 && d.app.getChildFile ("registro-anterior.txt").getSize() > 500000);
+
         txt << (falhas == 0 ? "TUDO CERTO" : "FALHAS") << "\n";
         folder.getChildFile ("20-dados.txt").replaceWithText (txt);
     }

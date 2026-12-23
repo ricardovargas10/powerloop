@@ -1,0 +1,310 @@
+#pragma once
+
+#include "Base.h"
+#include "Amplificador.h"
+#include "pedais/NoiseGate.h"
+#include "pedais/WahWah.h"
+#include "pedais/Compressor.h"
+#include "pedais/Fuzz.h"
+#include "pedais/DistorcaoSolo.h"
+#include "pedais/Distortion.h"
+#include "pedais/Saturacao.h"
+#include "pedais/Chorus.h"
+#include "pedais/Eco.h"
+#include "pedais/Delay.h"
+#include "pedais/ReverbDeMola.h"
+#include "pedais/Reverb.h"
+
+// Pedal novo: o arquivo dele em pedais (som e ajuste dos botões), os parâmetros nas três listas daqui, a posição
+// na corrente (process) e a entrada na lista da tela (ui/estado/parametros.js).
+//
+// Corrente completa da guitarra:
+// gate → (baixo) → wah wah → compressor → fuzz → distorção solo → distorção → saturação → amp → caixa
+// → chorus → eco → delay → reverb de mola → reverb   (do chorus em diante, em estéreo)
+class GuitarChain
+{
+public:
+    enum Param
+    {
+        gateOn, gateLimite, gateSoltura,
+        distOn, distDrive, distTom, distNivel,
+        delayOn, delayTempo, delayRep, delayMix,
+        revOn, revTamanho, revTom, revMix,
+        ampOn, ampCanal, ampGanho, ampGrave, ampMedio, ampAgudo, ampPresenca, ampVolume,
+        modoBaixo, bpm,
+        wahOn, wahModo, wahPosicao, wahSens, wahIntens,
+        compOn, compSust, compAtaque, compNivel,
+        fuzzOn, fuzzSust, fuzzTom, fuzzVolume,
+        soloOn, soloModo, soloDrive, soloTom, soloNivel,
+        satOn, satGanho, satTom, satNivel,
+        chorusOn, chorusModo, chorusVel, chorusProf, chorusNivel,
+        ecoOn, ecoModo, ecoTempo, ecoRep, ecoMix,
+        molaOn, molaDecai, molaTom, molaMix,
+        numParams
+    };
+
+    static int paramIndex (const juce::String& id)
+    {
+        static const char* names[] = {
+            "gate.on", "gate.limite", "gate.soltura",
+            "dist.on", "dist.drive", "dist.tom", "dist.nivel",
+            "delay.on", "delay.tempo", "delay.rep", "delay.mix",
+            "rev.on", "rev.tamanho", "rev.tom", "rev.mix",
+            "amp.on", "amp.canal", "amp.ganho", "amp.grave", "amp.medio", "amp.agudo", "amp.presenca", "amp.volume",
+            "modo.baixo", "bpm",
+            "wah.on", "wah.modo", "wah.posicao", "wah.sens", "wah.intens",
+            "comp.on", "comp.sust", "comp.ataque", "comp.nivel",
+            "fuzz.on", "fuzz.sust", "fuzz.tom", "fuzz.volume",
+            "solo.on", "solo.modo", "solo.drive", "solo.tom", "solo.nivel",
+            "sat.on", "sat.ganho", "sat.tom", "sat.nivel",
+            "chorus.on", "chorus.modo", "chorus.vel", "chorus.prof", "chorus.nivel",
+            "eco.on", "eco.modo", "eco.tempo", "eco.rep", "eco.mix",
+            "mola.on", "mola.decai", "mola.tom", "mola.mix"
+        };
+
+        for (int i = 0; i < numParams; ++i)
+            if (id == names[i]) return i;
+
+        return -1;
+    }
+
+    GuitarChain()
+    {
+        const float defaults[numParams] = { 1, 45, 30,   0, 65, 50, 70,   1, 62, 40, 25,   1, 55, 45, 30,
+                                            1, 0, 62, 55, 48, 60, 40, 70,   0, 92,     // amp sempre limpo (canal 0)
+                                            0, 0, 35, 60, 50,                         // wah wah (desligado)
+                                            0, 55, 30, 50,                            // compressor
+                                            0, 60, 45, 55,                            // fuzz
+                                            0, 0, 55, 55, 55,                         // distorção solo
+                                            0, 45, 55, 50,                            // saturação
+                                            0, 0, 30, 50, 50,                         // chorus
+                                            0, 0, 28, 35, 30,                         // eco
+                                            0, 40, 60, 30 };                          // reverb de mola
+        for (int i = 0; i < numParams; ++i) p[i].store (defaults[i]);
+    }
+
+    void setParam (int index, float v)
+    {
+        if (index < 0 || index >= numParams) return;
+        p[index].store (v);
+        ++version;
+    }
+
+    void prepare (double sampleRate, int maxBlock)
+    {
+        fs = sampleRate;
+        maxBlock = juce::jmax (maxBlock, 64);
+
+        oversampler = std::make_unique<juce::dsp::Oversampling<float>> (1, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, false, false);
+        oversampler->initProcessing ((size_t) maxBlock);
+        osFs = fs * 4;
+
+        mono.setSize (1, maxBlock, false, true, false);
+        left.resize ((size_t) maxBlock); right.resize ((size_t) maxBlock);
+        blockSize = maxBlock;
+
+        gate.prepare (fs);
+        octave.prepare (fs);
+        delay.prepare (fs);
+        reverb.prepare (fs);
+
+        wah.prepare (fs);
+        comp.prepare (fs, 10, 150);
+        chorus.prepare (fs); eco.prepare (fs); mola.prepare (fs);
+        molaResto = 0;
+        for (auto* f : { &fGate, &fDist, &fDelay, &fRev, &fAmp, &fAmpPre, &fBass, &fWah, &fComp, &fFuzz, &fSolo, &fSat, &fChorus, &fEco, &fMola }) f->prepare (fs);
+        fSat.value = p[satOn] > 0.5f; fChorus.value = p[chorusOn] > 0.5f; fEco.value = p[ecoOn] > 0.5f; fMola.value = p[molaOn] > 0.5f;
+        fWah.value = p[wahOn] > 0.5f; fComp.value = p[compOn] > 0.5f; fFuzz.value = p[fuzzOn] > 0.5f; fSolo.value = p[soloOn] > 0.5f;
+        fGate.value = p[gateOn] > 0.5f; fDist.value = p[distOn] > 0.5f; fAmp.value = fAmpPre.value = p[ampOn] > 0.5f;
+        fBass.value = p[modoBaixo] > 0.5f; fDelay.value = p[delayOn] > 0.5f; fRev.value = p[revOn] > 0.5f;
+
+        seenVersion = -1;
+        update();
+        fuzz.limpar(); solo.limpar(); dist.limpar(); sat.limpar(); amp.limpar();
+    }
+
+    int maxBlockSize() const { return blockSize; }
+
+    // processa um bloco mono e devolve esquerda/direita
+    void process (const float* in, float* outL, float* outR, int n)
+    {
+        if (seenVersion != version.load()) update();
+
+        float* x = mono.getWritePointer (0);
+
+        for (int i = 0; i < n; ++i)
+        {
+            float s = in != nullptr ? in[i] : 0.0f;
+
+            // noise gate
+            const float g = fGate.next (p[gateOn] > 0.5f);
+            const float gated = gate.process (s);
+            s += (gated - s) * g;
+
+            // baixo: uma oitava abaixo
+            const float b = fBass.next (bassMode);
+            if (b > 0 || octaveWarm)
+            {
+                const float o = octave.process (s);
+                s += (o - s) * b;
+                octaveWarm = b > 0;
+            }
+
+            // wah wah
+            const float wv = fWah.next (p[wahOn] > 0.5f);
+            if (wv > 0) { const float w = wah.process (s); s += (w - s) * wv; }
+
+            // compressor
+            const float cv = fComp.next (p[compOn] > 0.5f);
+            if (cv > 0) { const float c = comp.process (s); s += (c - s) * cv; }
+
+            x[i] = s;
+        }
+
+        // distorção e pré do amp em 4x (som mais limpo, sem chiado digital)
+        juce::dsp::AudioBlock<float> block (mono.getArrayOfWritePointers(), 1, (size_t) n);
+        auto up = oversampler->processSamplesUp (block);
+        float* u = up.getChannelPointer (0);
+        const int un = (int) up.getNumSamples();
+        const bool distWanted = p[distOn] > 0.5f, ampWanted = p[ampOn] > 0.5f;
+        const bool fuzzWanted = p[fuzzOn] > 0.5f, soloWanted = p[soloOn] > 0.5f, satWanted = p[satOn] > 0.5f;
+
+        for (int i = 0; i < un; ++i)
+        {
+            float s = u[i];
+
+            const float fz = osFade (fFuzz, fFuzzOs, i, fuzzWanted);
+            if (fz > 0) s += (fuzz.process (s) - s) * fz;
+
+            const float so = osFade (fSolo, fSoloOs, i, soloWanted);
+            if (so > 0) s += (solo.process (s) - s) * so;
+
+            const float d = osFade (fDist, fDistOs, i, distWanted);
+            if (d > 0) s += (dist.process (s) - s) * d;
+
+            const float sa = osFade (fSat, fSatOs, i, satWanted);
+            if (sa > 0) s += (sat.process (s) - s) * sa;
+
+            const float a = osFade (fAmpPre, fAmpOs, i, ampWanted);
+            if (a > 0) s += (amp.pre (s) - s) * a;
+
+            u[i] = s;
+        }
+
+        oversampler->processSamplesDown (block);
+        const bool chorusWanted = p[chorusOn] > 0.5f, ecoWanted = p[ecoOn] > 0.5f, molaWanted = p[molaOn] > 0.5f;
+
+        for (int i = 0; i < n; ++i)
+        {
+            float s = x[i];
+
+            const float a = fAmp.next (ampWanted);
+            if (a > 0) s += (amp.tomECaixa (s) - s) * a;
+
+            // chorus: daqui em diante o som é estéreo
+            float sl = s, sr = s;
+            const float cf = fChorus.next (chorusWanted);
+            if (cf > 0)
+            {
+                const float ch = cf * cf * (3.0f - 2.0f * cf);   // entra e sai em curva: a cópia pode estar em outra fase
+                float wl, wr;
+                chorus.process (s, wl, wr);
+                sl += (wl - s) * ch; sr += (wr - s) * ch;
+            }
+            else chorus.guardar (s);
+
+            // eco (as repetições continuam soando depois de desligar)
+            {
+                float el, er;
+                eco.process ((sl + sr) * 0.5f * fEco.next (ecoWanted), el, er);
+                sl += el * eco.mix; sr += er * eco.mix;
+            }
+
+            // delay (as repetições continuam soando depois de desligar)
+            const float dl = fDelay.next (p[delayOn] > 0.5f);
+            const float dw = delay.process ((sl + sr) * 0.5f * dl, delay.repete) * delay.mix;
+            sl += dw; sr += dw;
+
+            // reverb de mola: depois de desligar, a cauda termina e as molas param de ser calculadas
+            const float mo = fMola.next (molaWanted);
+            if (mo > 0) molaResto = (int) (fs * 5);
+            if (molaResto > 0)
+            {
+                float ml, mr;
+                mola.process ((sl + sr) * 0.5f * mo, ml, mr);
+                sl += ml * mola.mix; sr += mr * mola.mix;
+                if (--molaResto == 0) mola.limpar();
+            }
+
+            const float rv = fRev.next (p[revOn] > 0.5f);
+            left[(size_t) i] = sl * rv;
+            right[(size_t) i] = sr * rv;
+            outL[i] = sl; outR[i] = sr;
+        }
+
+        // reverb estéreo (a cauda também continua depois de desligar)
+        reverb.process (left.data(), right.data(), n);
+
+        for (int i = 0; i < n; ++i)
+        {
+            outL[i] += left[(size_t) i] * reverb.mix;
+            outR[i] += right[(size_t) i] * reverb.mix;
+        }
+    }
+
+private:
+    // os fades da parte 4x andam a cada 4 amostras
+    static float osFade (efx::Fade& f, float& held, int i, bool on) { if ((i & 3) == 0) held = f.next (on); return held; }
+
+    // passa os botões para cada pedal quando algum muda
+    void update()
+    {
+        seenVersion = version.load();
+        auto v = [this] (Param i) { return p[i].load(); };
+        bassMode = v (modoBaixo) > 0.5f;
+
+        gate.ajustar (v (gateLimite), v (gateSoltura));
+        wah.ajustar (v (wahModo), v (wahPosicao), v (wahSens), v (wahIntens));
+        comp.ajustar (v (compSust), v (compAtaque), v (compNivel));
+        fuzz.ajustar (osFs, v (fuzzSust), v (fuzzTom), v (fuzzVolume));
+        solo.ajustar (osFs, v (soloModo), v (soloDrive), v (soloTom), v (soloNivel));
+        dist.ajustar (osFs, v (distDrive), v (distTom), v (distNivel));
+        sat.ajustar (osFs, v (satGanho), v (satTom), v (satNivel));
+        amp.ajustar (fs, osFs, bassMode, v (ampCanal), v (ampGanho), v (ampGrave), v (ampMedio), v (ampAgudo), v (ampPresenca), v (ampVolume));
+        chorus.ajustar (v (chorusModo), v (chorusVel), v (chorusProf), v (chorusNivel));
+        eco.ajustar (v (ecoModo), v (ecoTempo), v (ecoRep), v (ecoMix));
+        delay.ajustar (fs, v (bpm), v (delayTempo), v (delayRep), v (delayMix));
+        mola.ajustar (v (molaDecai), v (molaTom), v (molaMix));
+        reverb.ajustar (v (revTamanho), v (revTom), v (revMix));
+    }
+
+    std::atomic<float> p[numParams];
+    std::atomic<int> version { 0 };
+    int seenVersion = -1;
+
+    double fs = 48000, osFs = 192000;
+    int blockSize = 0;
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
+    juce::AudioBuffer<float> mono;
+    std::vector<float> left, right;
+
+    efx::Gate gate;
+    efx::OctaveDown octave;
+    efx::WahWah wah;
+    efx::Compressor comp;
+    efx::Fuzz fuzz;
+    efx::DistorcaoSolo solo;
+    efx::Distortion dist;
+    efx::Saturacao sat;
+    efx::Amplificador amp;
+    efx::Chorus chorus;
+    efx::Eco eco;
+    efx::Delay delay;
+    efx::ReverbMola mola;
+    efx::Reverb reverb;
+
+    efx::Fade fGate, fDist, fDelay, fRev, fAmp, fAmpPre, fBass, fWah, fComp, fFuzz, fSolo, fSat, fChorus, fEco, fMola;
+    float fDistOs = 0, fAmpOs = 0, fFuzzOs = 0, fSoloOs = 0, fSatOs = 0;
+    int molaResto = 0;
+    bool octaveWarm = false, bassMode = false;
+};

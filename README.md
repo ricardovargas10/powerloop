@@ -35,7 +35,7 @@ cd powerloop
 powershell -ExecutionPolicy Bypass -File preparar.ps1
 ```
 
-- `Source/`: o motor de som (C++ / JUCE).
+- `Source/`: o programa (C++ / JUCE). `motor/` é o som: um arquivo por pedal, `Corrente.h` com a ordem deles, `loop/`, voz e afinador. `testes/` são os testes internos (`PowerLoop.exe --teste-som <pasta>`).
 - `ui/`: a tela. `estado/` guarda os valores e fala com o motor, `componentes/` são as peças, `telas/` dizem quais peças aparecem e `aparencia/` tem as cores, as medidas e os textos.
 - `launcher/`: o launcher (confere as versões publicadas em Releases).
 - `testes/testar.py`: testes de som, loop, arquivos salvos e tela (precisa do Python com Pillow e do Edge). O `publicar.py` roda antes de publicar.

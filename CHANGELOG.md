@@ -13,6 +13,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.8] - 2026-12-23
+
+### Novo
+- **Registro de erros** local, em `%APPDATA%\PowerLoop\registro.txt`.
+
+### Alterado
+- Motor de som reorganizado: um arquivo por pedal, com amplificador, bateria, voz e Loop Station separados. Som idêntico ao da 0.3.1.
+
 ## [0.3.7] - 2026-12-23
 
 ### Novo

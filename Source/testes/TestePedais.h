@@ -1,7 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include "Efeitos.h"
+#include "../motor/Corrente.h"
 
 // Teste interno dos pedais em estéreo e da saturação (0.3.1). Cada linha diz o que mediu e se passou.
 struct TestePedais

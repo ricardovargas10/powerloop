@@ -1,8 +1,8 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include "Efeitos.h"
-#include "Groove.h"
+#include "Corrente.h"
+#include "loop/Loop.h"
 #include "Ponte.h"
 #include "Voz.h"
 #include "Afinador.h"
@@ -55,6 +55,9 @@ public:
     // chamado (na thread da tela) quando a lista de aparelhos ou a escolha muda
     std::function<void()> onDevicesChanged;
 
+    // o que vai para o registro de erros: aparelho aberto e falhas (pode vir de outra thread)
+    std::function<void (const juce::String&)> aoRegistrar;
+
     juce::AudioDeviceManager deviceManager;
     Groove groove;   // bateria + loop station (fase 3)
     Afinador afinador;   // enquanto ligado, o instrumento fica mudo
@@ -66,8 +69,13 @@ public:
                                            const juce::AudioIODeviceCallbackContext&) override;
     void audioDeviceAboutToStart (juce::AudioIODevice*) override;
     void audioDeviceStopped() override {}
+    void audioDeviceError (const juce::String& erro) override { registrar ("Aparelho de som: " + erro); }
 
 private:
+    void registrar (const juce::String& texto) { if (aoRegistrar) aoRegistrar (texto); }
+    void configurar (const juce::AudioDeviceManager::AudioDeviceSetup&);
+    juce::String ultimoAparelho;
+
     void preparar (double fs, int bloco, int atrasoEntrada, int atrasoSaida);
 
     // aparelhos a mais: o microfone (só entrada) e a saída da chamada (só saída)

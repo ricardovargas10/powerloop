@@ -42,7 +42,8 @@ void AudioEngine::start (const juce::File& settingsFolder, bool abrirAparelhos)
     if (! abrirAparelhos) { preparar (48000.0, 480, 480, 480); return; }
 
     auto saved = juce::XmlDocument::parse (audioFile);
-    deviceManager.initialise (2, 2, saved.get(), true);
+    if (const auto erro = deviceManager.initialise (2, 2, saved.get(), true); erro.isNotEmpty())
+        registrar ("Aparelho de som: " + erro);
 
     if (saved == nullptr)
         chooseDefaults();
@@ -56,6 +57,12 @@ void AudioEngine::start (const juce::File& settingsFolder, bool abrirAparelhos)
     deviceManager.addChangeListener (this);
     deviceManager.addAudioCallback (this);
     abrirExtras();
+}
+
+void AudioEngine::configurar (const juce::AudioDeviceManager::AudioDeviceSetup& setup)
+{
+    if (const auto erro = deviceManager.setAudioDeviceSetup (setup, true); erro.isNotEmpty())
+        registrar ("Aparelho de som (" + setup.outputDeviceName + " / " + setup.inputDeviceName + "): " + erro);
 }
 
 void AudioEngine::stop()
@@ -80,7 +87,7 @@ void AudioEngine::chooseDefaults()
     setup.inputDeviceName = {};
     setup.useDefaultInputChannels = true;
     setup.useDefaultOutputChannels = true;
-    deviceManager.setAudioDeviceSetup (setup, true);
+    configurar (setup);
     pickSmallBuffer();
 }
 
@@ -103,7 +110,7 @@ void AudioEngine::pickSmallBuffer()
         if (setup.bufferSize != best)
         {
             setup.bufferSize = best;
-            deviceManager.setAudioDeviceSetup (setup, true);
+            configurar (setup);
         }
     }
 }
@@ -150,7 +157,7 @@ void AudioEngine::applyGuitarChoice()
     {
         setup.inputDeviceName = wanted;
         setup.useDefaultInputChannels = true;
-        deviceManager.setAudioDeviceSetup (setup, true);
+        configurar (setup);
     }
 }
 
@@ -189,7 +196,7 @@ void AudioEngine::applyOutputChoice()
     {
         setup.outputDeviceName = wanted;
         setup.useDefaultOutputChannels = true;
-        deviceManager.setAudioDeviceSetup (setup, true);
+        configurar (setup);
         pickSmallBuffer();
     }
 }
@@ -261,7 +268,8 @@ void AudioEngine::abrirExtras()
             {
                 juce::BigInteger ins;
                 ins.setRange (0, juce::jlimit (1, 2, d->getInputChannelNames().size()), true);
-                if (d->open (ins, {}, rate, 0).isEmpty())
+                if (const auto erro = d->open (ins, {}, rate, 0); erro.isNotEmpty()) registrar ("Microfone (" + micQuer + "): " + erro);
+                else
                 {
                     ponteMic.reiniciar (d->getCurrentBufferSizeSamples() + mainBuf, rate);
                     // a voz gravada no loop chega mais tarde que a guitarra: compensa
@@ -289,7 +297,8 @@ void AudioEngine::abrirExtras()
             {
                 juce::BigInteger outs;
                 outs.setRange (0, juce::jlimit (1, 2, d->getOutputChannelNames().size()), true);
-                if (d->open ({}, outs, rate, 0).isEmpty())
+                if (const auto erro = d->open ({}, outs, rate, 0); erro.isNotEmpty()) registrar ("Chamada (" + chamadaQuer + "): " + erro);
+                else
                 {
                     ponteChamada.reiniciar (d->getCurrentBufferSizeSamples() + mainBuf, rate);
                     d->start (&chamadaCb);
@@ -318,7 +327,7 @@ void AudioEngine::chooseDeviceType (const juce::String& typeName)
         setup.useDefaultInputChannels = true;
         setup.useDefaultOutputChannels = true;
         setup.bufferSize = 0;
-        deviceManager.setAudioDeviceSetup (setup, true);
+        configurar (setup);
     }
 
     applyGuitarChoice();
@@ -332,7 +341,7 @@ void AudioEngine::chooseBufferSize (int samples)
 {
     auto setup = deviceManager.getAudioDeviceSetup();
     setup.bufferSize = samples;
-    deviceManager.setAudioDeviceSetup (setup, true);
+    configurar (setup);
     saveSettings();
 
     if (onDevicesChanged) onDevicesChanged();
@@ -435,6 +444,9 @@ AudioEngine::Status AudioEngine::getStatus()
 
 void AudioEngine::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
+    const auto aparelho = device->getTypeName() + ", " + device->getName() + ", " + juce::String (device->getCurrentSampleRate(), 0) + " Hz, " + juce::String (device->getCurrentBufferSizeSamples()) + " amostras";
+    if (aparelho != ultimoAparelho) registrar ("Som ligado: " + aparelho);
+    ultimoAparelho = aparelho;
     preparar (device->getCurrentSampleRate(), device->getCurrentBufferSizeSamples(), device->getInputLatencyInSamples(), device->getOutputLatencyInSamples());
 }
 

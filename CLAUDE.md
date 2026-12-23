@@ -35,6 +35,9 @@ Cada peça existe em um lugar só e é posicionada onde for preciso. Mudou ali, 
 - O que é salvo mantém o formato antigo: a Release e a Pre-release usam a mesma pasta. Campo novo entra sem mudar os que existem.
 - Dois arquivos em `ui/` nunca têm o mesmo nome (a tela embutida é achada pelo nome).
 
+O motor (`Source/motor/`) segue a mesma ideia: um arquivo por pedal em `pedais/`, com o som e o ajuste dos botões. A ordem dos
+pedais fica no `Corrente.h`. O motor não sabe nada da tela.
+
 ## Testes
 
 - `python testes/testar.py` antes de publicar (o `publicar.py` roda sozinho e para se algo falhar).
