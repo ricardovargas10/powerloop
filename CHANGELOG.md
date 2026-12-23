@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.4] - 2026-12-23
+
+### Alterado
+- Cores, letras, medidas e textos do app reunidos em uma camada única de aparência. Nenhuma mudança visual.
+
 ## [0.3.3] - 2026-12-23
 
 ### Novo

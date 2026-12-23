@@ -184,7 +184,7 @@ private:
         else if (action == "loop.tocarTudo")    g.playAll();
         else if (action == "loop.desfazer")
         {
-            if (! g.undo()) aviso ("Não há nada para desfazer");
+            if (! g.undo()) aviso ("nada-para-desfazer");
         }
         else if (action == "loop.reiniciar")    g.reset();
         else if (action == "faixa.nova")        g.addTrack (id);
@@ -192,8 +192,8 @@ private:
         else if (action == "faixa.restaurar")   g.hideTrack (id, false);
         else if (action == "faixa.descartar")   g.discardTrack (id);
         else if (action == "loop.posicao")      g.setPosicao ((double) value);
-        else if (action == "loop.corte")        { if (! g.setCorte ((double) value["ini"], (double) value["fim"], value["aparos"])) aviso ("Corte indisponível durante a gravação"); }
-        else if (action == "loop.corteAuto")    { if (! g.autoCorte()) aviso ("Corte indisponível durante a gravação"); }
+        else if (action == "loop.corte")        { if (! g.setCorte ((double) value["ini"], (double) value["fim"], value["aparos"])) aviso ("corte-gravando"); }
+        else if (action == "loop.corteAuto")    { if (! g.autoCorte()) aviso ("corte-gravando"); }
         else if (action == "faixa.rec")
             // "quando" é a hora em que o botão foi apertado: o fim do loop fica nesse ponto, e não no da chegada do comando
             g.pressRec (id, value["quando"].isVoid() ? 0.0 : juce::jlimit (0.0, 100.0, (double) juce::Time::currentTimeMillis() - (double) value["quando"]));
@@ -206,9 +206,9 @@ private:
         else if (action == "loop.salvar")
         {
             const auto name = cleanName (value["nome"].toString());
-            if (name.isEmpty()) { aviso ("Dê um nome ao loop"); return true; }
+            if (name.isEmpty()) { aviso ("loop-sem-nome"); return true; }
             auto folder = loopsFolder().getChildFile (name);
-            if (folder.exists() && ! (bool) value["sobrescrever"]) { aviso ("Já existe um loop com este nome"); return true; }
+            if (folder.exists() && ! (bool) value["sobrescrever"]) { aviso ("loop-ja-existe"); return true; }
 
             if (g.saveProject (folder, value["faixas"], value["extra"]))
             {
@@ -216,7 +216,7 @@ private:
                 o->setProperty ("nome", name);
                 browser.emitEventIfBrowserIsVisible ("loopSalvo", juce::var (o));
             }
-            else aviso ("Não foi possível salvar o loop");
+            else aviso ("loop-nao-salvou");
             sendLoopList();
         }
         else if (action == "loop.abrir")
@@ -227,7 +227,7 @@ private:
                 res.getDynamicObject()->setProperty ("nome", value["nome"]);
                 browser.emitEventIfBrowserIsVisible ("loopAberto", res);
             }
-            else aviso ("Não foi possível abrir este loop");
+            else aviso ("loop-nao-abriu");
         }
         else if (action == "faixa.gravada")
         {
@@ -238,23 +238,23 @@ private:
                 o->setProperty ("id", id);
                 browser.emitEventIfBrowserIsVisible ("faixaGravada", res);
             }
-            else aviso (g.ocupado() ? "Indisponível durante a gravação" : "Não foi possível abrir esta faixa");
+            else aviso (g.ocupado() ? "faixa-gravando" : "faixa-nao-abriu");
         }
         else if (action == "loop.renomear")
         {
             auto from = loopsFolder().getChildFile (value["de"].toString());
             const auto name = cleanName (value["para"].toString());
             auto to = loopsFolder().getChildFile (name);
-            if (name.isEmpty())        aviso ("Dê um nome ao loop");
-            else if (to.exists())      aviso ("Já existe um loop com este nome");
-            else if (! from.moveFileTo (to)) aviso ("Não foi possível renomear o loop");
+            if (name.isEmpty())        aviso ("loop-sem-nome");
+            else if (to.exists())      aviso ("loop-ja-existe");
+            else if (! from.moveFileTo (to)) aviso ("loop-nao-renomeou");
             sendLoopList();
         }
         else if (action == "loop.excluir")
         {
             auto folder = loopsFolder().getChildFile (value["nome"].toString());
             if (folder.isDirectory() && folder.isAChildOf (loopsFolder()))
-                if (! folder.moveToTrash()) aviso ("Não foi possível excluir o loop");
+                if (! folder.moveToTrash()) aviso ("loop-nao-excluiu");
             sendLoopList();
         }
         else if (action == "dados.salvar")
@@ -269,9 +269,10 @@ private:
         return true;
     }
 
-    void aviso (const char* utf8)
+    // o programa manda só o código; o texto fica em ui/aparencia/textos.js
+    void aviso (const char* codigo)
     {
-        browser.emitEventIfBrowserIsVisible ("aviso", juce::String::fromUTF8 (utf8));
+        browser.emitEventIfBrowserIsVisible ("aviso", juce::String (codigo));
     }
 
     static juce::String cleanName (const juce::String& s)

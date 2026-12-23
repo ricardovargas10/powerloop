@@ -62,5 +62,18 @@ export const T = {
     cordas: ["Guitarra · afinação padrão: E2 A2 D3 G3 B3 E4", "Baixo · afinação padrão: E1 A1 D2 G2", "Violão (microfone) · afinação padrão: E2 A2 D3 G3 B3 E4"]
   },
   janela: { telaCheia: "Tela cheia", sairDaTelaCheia: "Sair da tela cheia", versao: v => "PowerLoop · versão " + v },
+  // avisos do programa, pelo código que ele manda
+  programa: {
+    "nada-para-desfazer": "Não há nada para desfazer",
+    "corte-gravando": "Corte indisponível durante a gravação",
+    "loop-sem-nome": "Dê um nome ao loop",
+    "loop-ja-existe": "Já existe um loop com este nome",
+    "loop-nao-salvou": "Não foi possível salvar o loop",
+    "loop-nao-abriu": "Não foi possível abrir este loop",
+    "faixa-gravando": "Indisponível durante a gravação",
+    "faixa-nao-abriu": "Não foi possível abrir esta faixa",
+    "loop-nao-renomeou": "Não foi possível renomear o loop",
+    "loop-nao-excluiu": "Não foi possível excluir o loop"
+  },
   geral: { sim: "Sim", nao: "Não", salvar: "Salvar", cancelar: "Cancelar" }
 };

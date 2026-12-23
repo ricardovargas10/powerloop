@@ -1,0 +1,36 @@
+/* Letras, tamanhos e cantos */
+@font-face { font-family: "NHBold"; src: url("/fonts/nh-bold"), local("Neue Haas Grotesk Display Pro 75 Bold"); }
+@font-face { font-family: "NHReg";  src: url("/fonts/nh-reg"), local("Neue Haas Grotesk Display Pro 55 Roman"); }
+
+:root {
+  --letra-forte: "NHBold", "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
+  --letra-normal: "NHReg", "Neue Haas Grotesk Display Pro", "Helvetica Neue", Arial, sans-serif;
+  /* tamanhos das letras */
+  --letra-min: 8px;
+  --letra-mini: 9px;
+  --letra-rotulo: 10px;
+  --letra-dica: 11px;
+  --letra-botao: 12px;
+  --letra-texto: 13px;
+  --letra-valor: 14px;
+  --letra-secao: 15px;
+  --letra-janela: 16px;
+  --letra-fechar: 18px;
+  --letra-visor: 22px;
+  --letra-pedal: 24px;
+  --letra-numero: 26px;
+  --letra-amp: 28px;
+  --letra-afinador: 76px;
+  /* cantos arredondados */
+  --canto-fino: 2px;
+  --canto-mini: 3px;
+  --canto-passo: 4px;
+  --canto-etiqueta: 5px;
+  --canto-interno: 6px;
+  --canto-botao: 7px;
+  --canto-visor: 8px;
+  --canto-chave: 9px;
+  --canto-cartao: 10px;
+  --canto-pedal: 12px;
+  --canto-painel: 14px;
+}

@@ -1,0 +1,112 @@
+/* Loop Station, faixa e editor de corte */
+/* remover faixa */
+.track { position: relative; }
+.t-remove {
+  position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; font-size: var(--letra-valor); line-height: 1;
+  background: rgba(0,0,0,.35); color: var(--texto-fraco); border: 1px solid rgba(255,255,255,.1);
+}
+.t-remove:hover { color: var(--erro); border-color: var(--erro); }
+.track.muted .wave { opacity: .4; }
+/* faixa: um botão (Rec) */
+.fs.fs-rec i { background: radial-gradient(circle at 38% 32%, var(--gravando-brilho), var(--gravando-medio) 45%, var(--gravando-escuro)); }
+.track.rec .fs.fs-rec { box-shadow: none; filter: drop-shadow(0 0 8px var(--gravando)); }
+.track.play .fs.fs-rec { filter: drop-shadow(0 0 10px var(--certo)) drop-shadow(0 0 3px var(--certo)); }
+.track.play .fs.fs-rec i { background: radial-gradient(circle at 38% 32%, var(--certo-brilho), var(--certo) 45%, var(--certo-escuro)); }
+.track.play .lb-rec { color: var(--certo); }
+.lcd-tempos { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: 1px; }
+.lcd-tempos i { width: 6px; height: 6px; border-radius: 50%; background: var(--visor-apagado); }
+.lcd-tempos i.on { background: var(--visor-texto); box-shadow: 0 0 6px var(--visor-texto); }
+.looper { padding: 20px 26px 22px; }
+.lp-master { display: flex; gap: 12px; align-items: center; }
+.tracks { display: flex; flex-direction: column; gap: 12px; }
+.track {
+  display: grid; grid-template-columns: 210px minmax(0,1fr) 80px 190px; gap: 18px; align-items: center;
+  background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.08); border-radius: var(--canto-cartao); padding: 10px 16px;
+}
+.t-name { display: flex; align-items: center; gap: 12px; }
+.t-num { font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-numero); color: var(--accent); width: 30px; }
+.t-input {
+  font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-secao); text-transform: uppercase; color: var(--branco);
+  background: transparent; border: 0; border-bottom: 1px dashed rgba(255,255,255,.25); width: 120px; padding: 2px 0; outline: none;
+}
+.t-input:focus { border-bottom-color: var(--accent); }
+.t-edit { font-size: var(--letra-botao); color: var(--texto-fraco); margin-left: 4px; }
+.t-state { font-size: var(--letra-rotulo); text-transform: uppercase; color: var(--texto-fraco); margin-top: 5px; display: flex; align-items: center; gap: 6px; }
+.rec .t-state { color: var(--erro); }
+.play .t-state { color: var(--certo); }
+.rec .t-state .led { --accent: var(--gravando); }
+.play .t-state .led { --accent: var(--certo); }
+.rec .t-state .led, .play .t-state .led { background: radial-gradient(circle at 35% 35%, var(--branco), var(--accent) 55%); box-shadow: 0 0 8px var(--accent); }
+.rec .t-state .led { animation: blink 1s infinite; }
+.wave { position: relative; height: 62px; background: var(--onda-fundo); border: 1px solid rgba(255,255,255,.08); border-radius: var(--canto-botao); overflow: hidden; }
+.wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wave .empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--letra-botao); color: var(--texto-fraco); }
+.playhead { display: none; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--branco); box-shadow: 0 0 8px var(--branco); left: 0; }
+.playhead::before { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
+/* marcador de tempo: um só, atravessa todas as faixas (cada faixa desenha o seu pedaço da linha) */
+.marca {
+  display: none; position: absolute; top: -7px; bottom: -7px; width: 2px; background: var(--branco); box-shadow: 0 0 8px var(--branco); z-index: 2; cursor: ew-resize; touch-action: none;
+  left: calc(var(--onda-x, 0px) + var(--onda-l, 0px) * var(--pos, 0));
+}
+.marca::before { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; right: -6px; }
+.track:first-child .marca { top: 0; }
+.track:last-child .marca { bottom: 0; }
+.tracks.com-loop .marca { display: block; }
+.tracks.com-loop .wave { cursor: pointer; }
+.tracks.gravando .marca, .tracks.gravando .wave { cursor: default; }
+.tracks .track.cortando .marca { display: none; }
+.track.cortando .playhead { display: block; cursor: ew-resize; z-index: 1; touch-action: none; }
+/* corte da faixa */
+.w-tools { position: absolute; top: 5px; right: 6px; display: none; gap: 6px; z-index: 3; }
+.track[data-estado="tocando"] .w-tools, .track[data-estado="parada"] .w-tools { display: flex; }
+.w-btn { font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-rotulo); text-transform: uppercase; color: var(--branco); background: var(--onda-fundo-85); border: 1px solid rgba(255,255,255,.2); border-radius: var(--canto-etiqueta); padding: 3px 7px; cursor: pointer; }
+.w-btn:hover, .w-btn:focus-visible { border-color: var(--destaque); outline: none; }
+.w-btn.b-ok { background: var(--destaque); color: var(--sobre-destaque); border-color: var(--destaque); }
+.b-auto, .b-ok, .b-aparar, .w-fora, .w-alca, .w-aparo { display: none; }
+.track.cortando .b-cut { display: none; }
+.track.cortando .b-auto, .track.cortando .b-ok, .track.cortando .b-aparar { display: inline-block; }
+.b-aparar:disabled { opacity: .4; cursor: default; }
+.track.cortando .w-aparo { display: block; position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; background: repeating-linear-gradient(135deg, var(--onda-fundo-88) 0 6px, var(--onda-fundo-70) 6px 12px); border-left: 1px solid var(--erro-50); border-right: 1px solid var(--erro-50); }
+.w-aparo-x { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); pointer-events: auto; width: 18px; height: 18px; padding: 0; border-radius: 50%; background: var(--onda-fundo-92); border: 1px solid var(--erro); color: var(--branco); font-size: var(--letra-botao); line-height: 16px; cursor: pointer; }
+.w-aparo-x:hover, .w-aparo-x:focus-visible { background: var(--erro); outline: none; }
+.w-alca.w-tr::before, .w-alca.w-tr::after { background: var(--erro); }
+.w-alca.w-tr::before { box-shadow: 0 0 8px var(--erro-60); }
+.track.cortando .wave { overflow: visible; border-color: var(--destaque-45); }
+.track.cortando .w-fora { display: block; position: absolute; top: 0; bottom: 0; background: var(--onda-fundo-75); z-index: 1; pointer-events: none; }
+.w-fora-l { left: 0; border-radius: var(--canto-botao) 0 0 var(--canto-botao); }
+.w-fora-r { right: 0; border-radius: 0 var(--canto-botao) var(--canto-botao) 0; }
+.track.cortando .w-alca { display: block; position: absolute; top: -4px; bottom: -4px; width: 16px; margin-left: -8px; cursor: ew-resize; z-index: 2; touch-action: none; }
+.w-alca::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 4px; background: var(--destaque); border-radius: var(--canto-fino); box-shadow: 0 0 8px var(--destaque-70); }
+.w-alca::after { content: ""; position: absolute; left: 2px; top: 50%; width: 12px; height: 24px; margin-top: -12px; background: var(--destaque); border-radius: var(--canto-mini); }
+.w-alca:focus-visible { outline: 2px solid var(--branco); outline-offset: 2px; border-radius: var(--canto-mini); }
+.t-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
+.t-actions .fs-box { margin: 0; }
+.t-actions .fs { width: 44px; height: 44px; }
+.t-actions .fs i { width: 27px; height: 27px; }
+.t-btns { display: flex; flex-direction: column; gap: 6px; }
+.t-btns .btn { padding: 6px 10px; font-size: var(--letra-rotulo); justify-content: center; text-align: center; }
+.add-track {
+  display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+  border: 1px dashed var(--loop-borda); border-radius: var(--canto-cartao); padding: 14px; color: var(--accent);
+  font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-texto); text-transform: uppercase; background: rgba(0,0,0,.18);
+}
+.add-track:hover { background: var(--loop-ativo); }
+/* instrumento da faixa */
+.t-inst { margin-top: 7px; }
+.t-inst .dd-btn { width: auto; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); border-radius: var(--canto-etiqueta); padding: 3px 8px; font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-rotulo); text-transform: uppercase; color: var(--branco); }
+.t-inst .dd-btn:hover, .t-inst.open .dd-btn { border-color: var(--destaque); }
+.t-inst .dd-panel { width: 170px; }
+/* corte com zoom: a onda ocupa a linha inteira e fica mais alta */
+.w-cv, .w-info, .w-zoom { display: none; }
+.track.cortando { grid-template-rows: auto auto; row-gap: 12px; }
+.track.cortando .t-name { grid-row: 1; grid-column: 1; }
+.track.cortando .t-vol { grid-row: 1; grid-column: 3; }
+.track.cortando .t-actions { grid-row: 1; grid-column: 4; }
+.track.cortando .wave { grid-row: 2; grid-column: 1 / -1; height: 170px; cursor: grab; }
+.track.cortando .wave.andando { cursor: grabbing; }
+.track.cortando .wave svg { display: none; }
+.track.cortando .w-cv { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--canto-botao); }
+.track.cortando .w-info { display: block; position: absolute; top: 6px; left: 8px; z-index: 3; font-size: var(--letra-dica); color: rgba(255,255,255,.85); background: var(--onda-fundo-85); border-radius: var(--canto-etiqueta); padding: 4px 8px; pointer-events: none; }
+.track.cortando .w-zoom { display: inline-flex; gap: 6px; }
+.w-zoom .w-btn { min-width: 26px; }

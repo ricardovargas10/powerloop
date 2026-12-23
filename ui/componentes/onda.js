@@ -4,7 +4,7 @@ const NS = "http://www.w3.org/2000/svg", SILENCIO = 0.002;
 // roxo o que já está no loop, vermelho a gravação em andamento. Devolve false quando não há nada para mostrar
 export function desenharOnda(quadro, picos, gravando) {
   quadro.querySelectorAll("svg").forEach(e => e.remove());
-  const series = [[picos, "#c7a2ff"], [gravando, "#ff5b5b"]].filter(([p]) => p && p.some(x => x > SILENCIO));
+  const series = [[picos, "var(--onda)"], [gravando, "var(--erro)"]].filter(([p]) => p && p.some(x => x > SILENCIO));
   if (!series.length) return false;
   const topo = Math.max(0.05, ...series.flatMap(([p]) => p)), n = series[0][0].length, svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${n * 4} 62`); svg.setAttribute("preserveAspectRatio", "none");
@@ -36,7 +36,7 @@ export function desenharOndaDeCorte(cv, onda, detalhe, vista, total) {
     }
   }
   const n = fonte.picos.length, fspan = fonte.ate - fonte.de, meio = H / 2, alt = H / 2 - 20 * dpr, passoX = Math.max(2, Math.round(3 * dpr)), larg = Math.max(1, passoX - Math.max(1, Math.round(dpr)));
-  g.fillStyle = "#c7a2ff";
+  g.fillStyle = getComputedStyle(cv).getPropertyValue("--onda");
   for (let x = 0; x < W; x += passoX) {                      // uma barra a cada 3 px
     const f0 = vista.a + x / W * span, f1 = vista.a + (x + passoX) / W * span, i0 = Math.max(0, Math.floor((f0 - fonte.de) / fspan * n)), i1 = Math.min(n, Math.max(i0 + 1, Math.ceil((f1 - fonte.de) / fspan * n)));
     let m = 0;

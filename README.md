@@ -36,7 +36,7 @@ powershell -ExecutionPolicy Bypass -File preparar.ps1
 ```
 
 - `Source/`: o motor de som (C++ / JUCE).
-- `ui/`: a tela. `estado/` guarda os valores e fala com o motor, `componentes/` são as peças, `telas/` dizem quais peças aparecem e `aparencia/` tem os textos.
+- `ui/`: a tela. `estado/` guarda os valores e fala com o motor, `componentes/` são as peças, `telas/` dizem quais peças aparecem e `aparencia/` tem as cores, as medidas e os textos.
 - `launcher/`: o launcher (confere as versões publicadas em Releases).
 - `testes/testar.py`: testes de som, loop, arquivos salvos e tela (precisa do Python com Pillow e do Edge). O `publicar.py` roda antes de publicar.
 - `empacotar.ps1`: gera os `.zip` de uma versão nova para subir em Releases (a tag é `v` + a versão do `CMakeLists.txt`).

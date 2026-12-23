@@ -1,0 +1,10 @@
+/* Canal de voz */
+.voice { flex: 1; }
+.v-block { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); border-radius: var(--canto-cartao); padding: 12px 14px; margin-top: 16px; }
+.v-block-title { font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-dica); text-transform: uppercase; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; }
+.v-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v-row .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(0,0,0,.35); }
+.v-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v-foot { display: flex; justify-content: center; gap: 40px; align-items: flex-end; }
+.fs.fs-mudo.ligado i { background: radial-gradient(circle at 38% 32%, var(--gravando-brilho), var(--gravando-medio) 45%, var(--gravando-escuro)); }
+.fs.fs-ouvir.ligado i { background: radial-gradient(circle at 38% 32%, var(--certo-brilho), var(--certo) 45%, var(--certo-escuro)); }

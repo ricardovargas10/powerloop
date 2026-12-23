@@ -84,6 +84,29 @@ def valores_de_fabrica():
     return {n: int(v) if v == int(v) else v for n, v in zip(nomes, valores)}
 
 
+# ---------- organização da tela: o que não pode se misturar ----------
+def testar_organizacao():
+    print("\nOrganização")
+    arqs = [os.path.join(r, a) for r, _, x in os.walk(UI) for a in x]
+    nomes = [os.path.basename(a) for a in arqs]
+    confere("nenhum arquivo com nome repetido", len(nomes) == len(set(nomes)), ", ".join(sorted({n for n in nomes if nomes.count(n) > 1})))
+    soltas = []
+    for a in arqs:
+        if os.path.basename(a) == "cores.css":
+            continue
+        for i, linha in enumerate(open(a, encoding="utf-8"), 1):
+            for c in re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)", linha):
+                if not re.match(r"rgba\((0, ?0, ?0|255, ?255, ?255),", c):
+                    soltas.append(f"{os.path.relpath(a, UI)}:{i} {c}")
+    confere("toda cor está em aparencia/cores.css", not soltas, "; ".join(soltas[:5]))
+    css = "".join(open(a, encoding="utf-8").read() for a in arqs if a.endswith((".css", ".js", ".html")))
+    criadas, usadas = set(re.findall(r"(--[\w-]+)\s*:", css)) | set(re.findall(r'setProperty\("(--[\w-]+)"', css)), set(re.findall(r"var\((--[\w-]+)", css))
+    confere("toda cor e medida usada existe", not usadas - criadas, ", ".join(sorted(usadas - criadas)))
+    textos = open(os.path.join(UI, "aparencia", "textos.js"), encoding="utf-8").read()
+    codigos = set(re.findall(r'aviso \((?:[^;"]*\? )?"([^"]+)"', open(os.path.join(PASTA, "Source", "Main.cpp"), encoding="utf-8").read())) | set(re.findall(r'aviso \([^;]*: "([^"]+)"\)', open(os.path.join(PASTA, "Source", "Main.cpp"), encoding="utf-8").read()))
+    confere("todo aviso do programa tem texto", len(codigos) > 5 and all(f'"{c}":' in textos for c in codigos), ", ".join(c for c in codigos if f'"{c}":' not in textos))
+
+
 # ---------- pacote ----------
 def testar_pacote(exe):
     print("\nPacote")
@@ -298,7 +321,7 @@ def testar_imagem(srv, ps):
         antes = Image.open(ref).convert("RGB")
         if not confere(f"{nome}: mesmo tamanho", antes.size == agora.size, f"{agora.size}, era {antes.size}"):
             continue
-        dif = ImageChops.difference(antes, agora).convert("L").point(lambda v: 255 if v > 12 else 0)
+        dif = ImageChops.difference(antes, agora).convert("L").point(lambda v: 255 if v > 2 else 0)
         n = dif.histogram()[255]
         if not confere(f"{nome}: igual à referência", n <= 40, f"{n} pontos diferentes em {dif.getbbox()}; veja {os.path.join(SAIDA, nome + '-*.png')}"):
             os.makedirs(SAIDA, exist_ok=True)
@@ -328,6 +351,8 @@ def main():
             testar_pacote(exe)
             testar_som(exe, tmp)       # sozinho: ele mede o uso do processador
             testar_programa(exe, tmp)
+        if "tela" in so:
+            testar_organizacao()
         if so & {"tela", "imagem"}:
             srv = Servidor()
             threading.Thread(target=srv.serve_forever, daemon=True).start()

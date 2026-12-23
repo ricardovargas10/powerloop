@@ -193,6 +193,10 @@
       escreve($("#volGeral"), 35); await espera(40); t.igual("volume", U.volume, 35);
     }],
 
+    ["Avisos do programa: o código vira texto", "", async t => {
+      MOTOR.emitir("aviso", "loop-ja-existe"); t.igual("texto", $("#toastMsg").textContent, "Já existe um loop com este nome"); t.ok("aparece", !$("#toast").hidden);
+    }],
+
     ["Arquivos salvos estragados: o app abre com o som de fábrica", "salvos=estragado", async t => {
       t.igual("som", [MOTOR.param["gate.limite"], MOTOR.param["rev.on"], MOTOR.param["amp.volume"]], [45, 1, 70]);
       MOTOR.limpar(); tecla("Digit1", "1"); t.igual("atalhos", MOTOR.log.map(c => c.acao), ["faixa.rec"]);

@@ -1,0 +1,23 @@
+/* Bateria */
+/* bateria ligada / virada */
+.dr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.dr-led .led-txt { font-size: var(--letra-rotulo); }
+.dr-led.on .led { background: radial-gradient(circle at 35% 35%, var(--branco), var(--accent) 55%); box-shadow: 0 0 10px var(--accent), 0 0 22px var(--accent); }
+.drums.parada .steps .cell.hit { opacity: .55; }
+[data-e="btnFill"].on { background: var(--accent); color: var(--sobre-destaque); animation: blink .5s infinite; }
+.dr-grid { display: grid; grid-template-columns: 280px minmax(0,1fr) 150px; gap: 26px; align-items: start; }
+.dr-left { display: flex; flex-direction: column; gap: 14px; }
+.dr-bpm { display: flex; align-items: center; gap: 8px; }
+.dr-bpm .btn { padding: 8px 10px; }
+.dr-styles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.dr-styles .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(0,0,0,.35); }
+.steps { display: grid; grid-template-columns: 70px repeat(16, 1fr); gap: 5px; align-items: center; }
+.steps .lane { font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-dica); text-transform: uppercase; color: var(--accent); }
+.cell { height: 26px; border-radius: var(--canto-passo); background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); cursor: pointer; }
+.cell.q { background: rgba(0,0,0,.6); }
+.cell.hit { background: linear-gradient(var(--passo-1), var(--passo-2)); border-color: var(--passo-1); box-shadow: 0 0 8px var(--passo-brilho); }
+.cell.now { outline: 2px solid var(--branco); outline-offset: -1px; }
+.beats { display: grid; grid-template-columns: 70px repeat(16, 1fr); gap: 5px; margin-top: 6px; font-size: var(--letra-rotulo); color: rgba(255,255,255,.5); }
+.dr-right { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.drums .seg button { padding: 7px 10px; }
+.drums .seg button.on { background: var(--accent); color: var(--sobre-destaque); }
