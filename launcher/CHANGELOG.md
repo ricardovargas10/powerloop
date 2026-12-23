@@ -3,6 +3,16 @@
 O PowerLoop Launcher tem versão própria, separada da versão do PowerLoop: correção sobe o último número,
 novidade sobe o do meio.
 
+## [1.0.2] - 2026-12-23
+
+### Alterado
+- Instalação e atualização independentes por canal: somente o canal selecionado é alterado.
+
+### Corrigido
+- Atualização não oferecida no canal Release entre versões do mesmo número.
+- Versão instalada exibida com o número completo quando há outra mais recente.
+- Abertura do PowerLoop atrás de outras janelas.
+
 ## [1.0.1] - 2026-12-22
 
 ### Alterado

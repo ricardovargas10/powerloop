@@ -230,7 +230,7 @@
       launcherAtualizado:  { tit: "Launcher atualizado", sub: "Você está usando a versão mais recente do launcher." },
       instalacaoInicial:   { tit: "Instalação inicial", sub: "Baixando a versão mais recente do PowerLoop." },
       instalacaoCanal:     { tit: canal => "Configurando o canal " + canal, sub: v => `Baixando o PowerLoop ${v}. A versão do outro canal permanece instalada.` },
-      canalVazio:          { tit: canal => "Canal " + canal + " não instalado", sub: v => `Clique em Instalar para baixar o PowerLoop ${v}. A versão do outro canal permanece instalada.` },
+      canalVazio:          { tit: canal => "Canal " + canal + " não instalado", sub: v => `Clique em Instalar para usar o PowerLoop ${v} neste canal. A versão do outro canal permanece instalada.` },
       instalado:           { tit: "Instalação concluída", sub: v => "PowerLoop " + v + " pronto para uso." },
       // aviso de versão nova: cada canal tem a sua comunicação
       disponivelRelease:   { tit: "Atualização disponível", sub: (atual, nova) => `O PowerLoop ${nova} está disponível. Confira as novidades nas notas da versão.` },
@@ -324,11 +324,12 @@
   const doCanal = () => ordenadas().filter(v => escolha === "teste" || !v.teste);
   const maisNova = () => doCanal()[0] || null;
   // nome que aparece pra pessoa: a Release se chama pelo número do meio (0.8, como o "Update 3" do Hytale);
-  // as partes (Pre-release) pelo número completo (0.8.3)
+  // as partes (Pre-release) e uma Release que já tem outra mais nova no mesmo número, pelo número completo (0.8.3)
   const info = tag => versoes.find(v => v.tag === tag);
   const ehPre = tag => { const v = info(tag); return !!(v && v.teste); };
   const grande = tag => { const n = parse(tag).n; return n[0] * 1000 + n[1]; };
-  const nome = tag => { const v = info(tag), p = parse(tag); return v && !v.teste ? p.n[0] + "." + p.n[1] + (p.corr ? "-" + p.corr : "") : semV(tag); };
+  const substituida = tag => versoes.some(v => v.url && !v.teste && grande(v.tag) === grande(tag) && compara(v.tag, tag) > 0);
+  const nome = tag => { const v = info(tag), p = parse(tag); return v && !v.teste && !substituida(tag) ? p.n[0] + "." + p.n[1] + (p.corr ? "-" + p.corr : "") : semV(tag); };
   // Atualizar é escolha da pessoa. A exceção é a "versão mínima": a gente só define quando uma mudança técnica
   // exige (ex.: servidor de contas), pelo publicar.py --minima, que grava nas notas <!-- minima: 0.6.0 2027-03-01 -->.
   // Antes da data, a pessoa recebe o aviso com o prazo; depois, precisa atualizar pra continuar. Sem data, vale na hora.
@@ -345,13 +346,8 @@
   // a versão que atende a mínima: a mais nova do canal da pessoa ou, se ela não atender, a mais nova de todas
   const destinoMinimo = () => [maisNova(), ordenadas()[0]].find(v => v && compara(v.tag, minima().versao) >= 0) || null;
   const obrigatorio = () => abaixoDaMinima() && prazoPassou() && !!destinoMinimo();
-  // Pre-release: avisa cada parte nova. Release: só quando muda o número do meio (0.8 → 0.9),
-  // ou quando a pessoa está numa parte (veio do Pre-release) e a Release daquele número saiu.
-  const temNova = () => {
-    const n = maisNova();
-    if (!n || !estado.atual || compara(n.tag, estado.atual) <= 0) return false;
-    return escolha === "teste" || grande(n.tag) > grande(estado.atual) || ehPre(estado.atual);
-  };
+  // cada canal compara só a versão dele com a mais nova dele: o que está instalado no outro não conta
+  const temNova = () => { const n = maisNova(); return !!(n && estado.atual && compara(n.tag, estado.atual) > 0); };
   // qual versão o botão vai abrir ou instalar
   function alvo() {
     const novo = maisNova();
@@ -369,7 +365,7 @@
     if (obrigatorio()) return "obrigatorio";
     if (abaixoDaMinima() && !maisTarde && destinoMinimo()) return "prazo";
     if (temNova() && !maisTarde) return escolha === "teste" ? "disponivelPre" : "disponivelRelease";
-    if (!estado.atual && estado.instaladas.length && maisNova() && !instalada(maisNova().tag)) return "canalVazio";
+    if (!estado.atual && estado.instaladas.length && maisNova()) return "canalVazio";
     if (erroBusca && !estado.atual) return "semConexaoInicial";
     if (erroBusca) return "semVerificar";
     return "";
@@ -397,15 +393,11 @@
       if (!estado.atuais.teste) definirPerfil("teste", estado.atuais.estavel);
       definirPerfil("estavel", "");
     }
-    // canal sem versão: se ela já está no PC (pelo outro canal), só passa a usar; baixar é sempre com o clique
-    // da pessoa. A única instalação automática é a primeira do PC (nenhuma versão instalada).
-    if (!estado.atual && !primeiraFeita[escolha]) {
+    // cada canal só muda com o clique da pessoa nele, mesmo que a versão já esteja no PC pelo outro canal.
+    // A única instalação automática é a primeira do PC (nenhuma versão instalada).
+    if (!estado.atual && !estado.instaladas.length && !primeiraFeita[escolha]) {
       const a = maisNova();
-      if (a) {
-        primeiraFeita[escolha] = true;
-        if (instalada(a.tag)) definirPerfil(escolha, a.tag);
-        else if (!estado.instaladas.length) { cmd("anotar", "primeira instalação neste PC: " + a.tag); baixar(a); }
-      }
+      if (a) { primeiraFeita[escolha] = true; cmd("anotar", "primeira instalação neste PC: " + a.tag); baixar(a); }
     }
     render();
   }
@@ -451,8 +443,9 @@
     $("vselTxt").textContent = TEXTOS.canais[escolha].nome;
 
     const a = alvo(), b = $("btnAbrir"), ocupado = !!baixandoTag || atualizandoLauncher, B = TEXTOS.botao;
+    // Abrir é só pra versão deste canal; a do outro canal, mesmo já estando no PC, entra por Atualizar ou Instalar
     b.disabled = !a || ocupado || (!instalada(a.tag) && !a.url);
-    b.textContent = atualizandoLauncher ? B.atualizando : !buscou && !a ? B.aguarde : a && instalada(a.tag) ? B.abrir : estado.atual ? B.atualizar : B.instalar;
+    b.textContent = atualizandoLauncher ? B.atualizando : !buscou && !a ? B.aguarde : a && a.tag === estado.atual ? B.abrir : estado.atual ? B.atualizar : B.instalar;
     $("linhaAbrir").hidden = ocupado;
     $("vselBtn").disabled = ocupado;
     $("versao").textContent = TEXTOS.versaoRodape(estado.atual ? nome(estado.atual) : a ? nome(a.tag) : "", !!estado.atual);
@@ -550,7 +543,14 @@
   // ----- instalar / abrir -----
   // só baixa e instala: o app nunca abre sozinho, quem abre é o clique em Abrir
   function baixar(v) {
-    if (baixandoTag || !v || !v.url) return;
+    if (baixandoTag || !v) return;
+    if (instalada(v.tag)) {   // já está no PC pelo outro canal: este canal passa a usar, sem baixar de novo
+      definirPerfil(escolha, v.tag);
+      maisTarde = false; concluido = { tipo: "instalado", versao: nome(v.tag) };
+      render();
+      return;
+    }
+    if (!v.url) return;
     baixandoTag = v.tag; concluido = null;
     mostrarProgresso(estado.atual ? TEXTOS.progresso.atualizacao : TEXTOS.progresso.instalacao, TEXTOS.progresso.preparando(nome(v.tag)));
     cmd("instalar", { tag: v.tag, url: v.url, perfil: escolha });
@@ -561,7 +561,7 @@
   function verificar() { buscou = false; erroBusca = null; launcherTentado = false; render(); cmd("verificar"); }
   $("btnAbrir").addEventListener("click", () => {
     const a = alvo(); if (!a) return;
-    if (instalada(a.tag)) abrir(a.tag); else baixar(a);
+    if (a.tag === estado.atual) abrir(a.tag); else baixar(a);
   });
   $("avisoNao").addEventListener("click", () => { maisTarde = true; render(); });
   $("btnCancelar").addEventListener("click", () => { cmd("cancelar"); atualizandoLauncher = false; fimDownload(); });

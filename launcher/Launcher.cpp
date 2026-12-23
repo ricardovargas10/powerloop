@@ -15,7 +15,8 @@
 #include <JuceHeader.h>
 #include "LauncherData.h"
 
-void barraEscura (void* nativeHandle);   // Source/Janela.cpp
+void barraEscura (void* nativeHandle);                              // Source/Janela.cpp
+bool trazerPowerLoopPraFrente (const wchar_t* pastaVersoes);        // Source/Janela.cpp
 
 namespace
 {
@@ -236,6 +237,7 @@ namespace
 
 //==============================================================================
 class LauncherComponent : public juce::Component,
+                          private juce::Timer,
                           private juce::URL::DownloadTaskListener
 {
 public:
@@ -270,6 +272,18 @@ private:
             .withNativeIntegrationEnabled()
             .withResourceProvider ([] (const juce::String& url) { return recurso (url); })
             .withEventListener ("comando", [this] (juce::var v) { comando (v); });
+    }
+
+    void timerCallback() override
+    {
+        const auto espera = juce::Time::getMillisecondCounter() - abriuEm;
+        const bool naFrente = trazerPowerLoopPraFrente (pastaVersoes().getFullPathName().toWideCharPointer());
+        if (! naFrente && espera < 30000)
+            return;
+
+        stopTimer();
+        anotar (naFrente ? T ("PowerLoop na frente em ") + juce::String (espera) + " ms" : T ("a janela do PowerLoop não apareceu em 30 s"));
+        juce::Timer::callAfterDelay (250, [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
     }
 
     void emitir (const juce::String& evento, const juce::var& valor) { browser.emitEventIfBrowserIsVisible (evento, valor); }
@@ -320,6 +334,7 @@ private:
             if (tag.isEmpty())                  arquivoAtual (perfil).deleteFile();
             else if (exeDa (tag).existsAsFile()) arquivoAtual (perfil).replaceWithText (tag);
             anotar ("perfil " + perfil + ": " + (tag.isEmpty() ? juce::String ("vazio") : tag));
+            limparVersoes();
             enviarEstado();
         }
         else if (acao == "atualizarLauncher") atualizarLauncher (valor["url"].toString(), (int) valor["geracao"], valor["tag"].toString());
@@ -343,10 +358,12 @@ private:
             auto exe = exeDa (tag);
             if (exe.existsAsFile() && exe.startAsProcess ("--launcher"))
             {
-                arquivoAtual (perfilEscolhido()).replaceWithText (tag);
+                // abrir não muda a versão de nenhum canal: isso é só do instalar/atualizar
                 anotar ("abriu o PowerLoop " + tag);
-                // o launcher fecha quando o PowerLoop abre
-                juce::Timer::callAfterDelay (900, [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
+                // o launcher espera a janela do PowerLoop aparecer, põe ela na frente e só então fecha.
+                // Se fechasse antes, o Windows passaria a vez pra outro programa e o PowerLoop abriria atrás.
+                abriuEm = juce::Time::getMillisecondCounter();
+                startTimer (60);
             }
             else
             {
@@ -659,6 +676,7 @@ private:
     juce::String baixando, perfilBaixando { "estavel" };
     bool baixandoLauncher = false;
     int geracaoBaixando = 0;
+    juce::uint32 abriuEm = 0;
     juce::File zip;
     std::thread busca;
     std::atomic<bool> buscando { false };
