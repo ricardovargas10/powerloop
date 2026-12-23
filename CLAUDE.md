@@ -21,6 +21,25 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
 - Toda janela flutuante (afinador, menu de loops e as próximas) abre **no centro da tela**, na horizontal e na vertical.
   Nunca presa no topo. Usar a classe `.modal`, sem mudar a posição dela.
 
+## Reaproveitar, nunca recriar (regra fixa do Ric)
+
+Cada peça existe em um lugar só e é posicionada onde for preciso. Mudou ali, muda em todas as telas. As camadas da pasta `ui/`:
+
+- `estado/`: o valor de tudo, a conversa com o motor e o que é salvo. Nenhum valor mora na tela.
+  Pedal novo = uma entrada em `PEDAIS` (`parametros.js`), as cores dele em `cores.css` e o som no motor.
+- `componentes/`: cada peça é uma função que devolve `{ el, remover }`. Lê do estado e pede mudanças ao estado.
+  Sem `id` no HTML (usar `data-e="nome"`): a mesma peça pode aparecer duas vezes. Todo componente novo entra no teste de dois lugares.
+- `telas/`: só dizem quais componentes aparecem e em que posição.
+- `aparencia/`: cores (`cores.css`), letras e medidas (`medidas.css`), um `.css` por componente e todos os textos (`textos.js`).
+  Nenhuma cor fora do `cores.css`. O programa (C++) manda códigos; o texto fica no `textos.js`.
+- O que é salvo mantém o formato antigo: a Release e a Pre-release usam a mesma pasta. Campo novo entra sem mudar os que existem.
+- Dois arquivos em `ui/` nunca têm o mesmo nome (a tela embutida é achada pelo nome).
+
+## Testes
+
+- `python testes/testar.py` antes de publicar (o `publicar.py` roda sozinho e para se algo falhar).
+- Mudança visual ou de som feita de propósito: conferir e gravar a referência nova com `--aceitar`.
+
 ## Versões
 
 - Partes da versão: 0.2.1, 0.2.2…; a Release se chama pelo número do meio (0.2).

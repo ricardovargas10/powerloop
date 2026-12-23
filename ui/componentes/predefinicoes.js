@@ -4,8 +4,17 @@ import { predefinicoes, nasPredefinicoes, usar } from "../estado/salvos.js";
 import { abrir } from "../estado/janelas.js";
 import { T } from "../aparencia/textos.js";
 
-export function barraDePredefinicoes(base) {
-  const c = componente(base), caixa = c.$("presetChips");
+const P = T.predefinicoes;
+const HTML = `
+<div class="scenes">
+  <span class="tb-label">${P.titulo}</span>
+  <span data-e="presetChips" class="preset-chips"></span>
+  <span class="chip ghost" data-e="presetSave">${P.salvarAtual}</span>
+  <span class="chip ghost" data-e="presetManage">${P.editar}</span>
+</div>`;
+
+export function barraDePredefinicoes() {
+  const c = componente(HTML), caixa = c.$("presetChips");
   function desenhar() {
     const { lista, emUso } = predefinicoes;
     caixa.innerHTML = lista.length ? lista.map((p, i) => `<span class="chip${i === emUso ? " on" : ""}">${esc(p.nome)}${i < 4 ? " " + tecla("som" + (i + 1)) : ""}</span>`).join("") : `<span class="vazio">${T.predefinicoes.nenhuma}</span>`;

@@ -1,5 +1,5 @@
 // Barra superior: menu, aparelhos, instrumento, atraso, afinador e volume geral.
-import { componente } from "./componente.js";
+import { componente, tecla } from "./componente.js";
 import { lista } from "./lista.js";
 import { ler, mudar, observar } from "../estado/estado.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
@@ -15,8 +15,34 @@ ouvir("janela", d => { tela.cheia = d.telaCheia; tela.versao = d.versao; naTela.
 const nomes = (lista, escolhido) => lista.map(n => ({ valor: n, titulo: nomeCurto(n), escolhida: n === escolhido }));
 const instrumento = { ouvir: f => observar("instrumento", f) };
 
-export function barra(base) {
-  const c = componente(base), por = (nome, cfg) => c.aoRemover(lista(c.$(nome), cfg).remover);
+const campo = (rotulo, conteudo, e) => `<div class="tb-item"><div class="tb-label"${e ? ` data-e="${e}"` : ""}>${rotulo}</div>${conteudo}</div>`;
+const listaVazia = (e, rotulo, classes, botao, dica) => `<div class="dd ${classes}" data-e="${e}"><button class="${botao} dd-btn"${e === "ddAtraso" ? ' data-e="atraso"' : ""} aria-haspopup="listbox" aria-expanded="false" aria-label="${rotulo}"${dica ? ` title="${dica}"` : ""}><span class="dd-value"></span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div>`;
+const medidor = e => `<div class="meter"><i class="mtr" data-e="${e}"></i></div>`;
+const M = T.menu;
+const html = () => `
+<header class="topbar">
+  <div class="menu-wrap">
+    <button class="menu-btn" data-e="menuBtn" aria-haspopup="menu" aria-expanded="false">☰ ${M.titulo}</button>
+    <div class="menu-panel" data-e="menuPanel" role="menu" hidden>
+      ${Object.entries(M.abas).map(([aba, nome]) => `<button role="menuitem" data-tab="${aba}">${aba === "sons" ? M.sons : nome}</button>`).join("")}
+      <button role="menuitem" data-e="menuFull"><span data-e="menuFullTxt">${T.janela.telaCheia}</span> ${tecla("telaCheia")}</button>
+      <div class="menu-ver" data-e="menuVer"></div>
+    </div>
+  </div>
+  <div class="logo"><img src="icone-256.png" alt="">Power<span>Loop</span></div>
+  ${campo(A.guitarra, listaVazia("ddGuitarra", A.guitarra, "dd-simples", "select") + medidor("mtrGuitarra"))}
+  ${campo(A.microfone, listaVazia("ddVoz", A.microfone, "dd-simples", "select") + medidor("mtrVoz"))}
+  ${campo(A.instrumento, listaVazia("ddInst", A.instrumento, "dd-simples", "select", A.dicaInstrumento))}
+  ${campo(A.atraso, listaVazia("ddAtraso", A.atraso, "", "badge", A.dicaAtraso))}
+  <div class="spacer"></div>
+  ${campo(A.saida, listaVazia("ddSaida", A.saida, "dd-right dd-simples", "select"), "lblSaida")}
+  ${campo(A.chamada, listaVazia("ddChamada", A.chamada, "dd-right dd-simples", "select", A.dicaChamada))}
+  ${campo(T.afinador.titulo, `<button class="af-abrir" data-e="btnAfinador" title="${T.afinador.dica}">${T.afinador.abrir}</button>`)}
+  ${campo(A.volume, `<input class="slider" data-e="volGeral" type="range" aria-label="${A.volume}">`)}
+</header>`;
+
+export function barra() {
+  const c = componente(html()), por = (nome, cfg) => c.aoRemover(lista(c.$(nome), cfg).remover);
 
   const entrada = (escolha, detectada, nenhuma, semNada, escolher) => ({
     rotulo: () => ap[escolha] === "" ? nenhuma : ap[escolha] !== "auto" ? nomeCurto(ap[escolha]) : ap[detectada] ? nomeCurto(ap[detectada]) : semNada,

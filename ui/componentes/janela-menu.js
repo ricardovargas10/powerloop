@@ -1,6 +1,7 @@
 // Janela do menu: pré-definições, loops salvos, faixas gravadas e atalhos.
-import { componente, elemento, esc } from "./componente.js";
-import { janelas, nasJanelas, abrir, fechar } from "../estado/janelas.js";
+import { elemento, esc } from "./componente.js";
+import { janela } from "./janela.js";
+import { janelas, abrir } from "../estado/janelas.js";
 import { predefinicoes, nasPredefinicoes, usar, salvarSom, atualizarSom, moverSom, renomearSom, excluirSom, loops, nosLoops, pedirLoops, salvarLoop, abrirLoop, renomearLoop, excluirLoop } from "../estado/salvos.js";
 import { temSom, adicionarGravada } from "../estado/loop.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
@@ -31,8 +32,23 @@ function linha({ nome, detalhe, marcada, botoes }) {
 }
 const vazio = texto => `<div class="m-empty">${texto}</div>`;
 
-export function janelaMenu(base) {
-  const c = componente(base), abas = [...c.el.querySelectorAll(".modal-tabs button")], paginas = [...c.el.querySelectorAll(".tab-page")];
+const M = T.menu, pagina = (aba, dica, corpo) => `<div class="tab-page" data-page="${aba}"><p class="modal-hint">${dica}</p>${corpo}</div>`;
+const novo = (campo, exemplo, botao, texto) => `<div class="m-new"><input data-e="${campo}" placeholder="${exemplo}" maxlength="60" spellcheck="false"><button class="btn on" data-e="${botao}">${texto}</button></div>`;
+const html = () => `
+<div class="modal-head">
+  <div class="p-title">${M.titulo}</div>
+  <div class="modal-tabs" role="tablist">${Object.entries(M.abas).map(([aba, nome]) => `<button role="tab" data-tab="${aba}">${nome}</button>`).join("")}</div>
+  <button class="modal-close" data-e="fechar" aria-label="${T.geral.fechar}">×</button>
+</div>
+<div class="modal-body">
+  ${pagina("sons", T.predefinicoes.dica, `<div class="m-list" data-e="presetList"></div>` + novo("presetName", T.predefinicoes.exemplo, "presetAdd", T.predefinicoes.salvar))}
+  ${pagina("loops", `${T.loops.dica} <span data-e="loopsPath"></span>`, `<div class="m-list" data-e="loopList"></div>` + novo("loopName", T.loops.exemplo, "loopAdd", T.loops.salvar))}
+  ${pagina("gravadas", T.gravadas.dica, `<div class="m-list" data-e="gravadasList"></div>`)}
+  ${pagina("atalhos", T.atalhos.dica, `<div class="m-keys" data-e="keyList"></div><div class="m-new"><span></span><button class="btn" data-e="keysReset">${T.atalhos.restaurar}</button></div>`)}
+</div>`;
+
+export function janelaMenu() {
+  const c = janela({ nome: "menu", rotulo: M.titulo, html: html() }), abas = [...c.el.querySelectorAll(".modal-tabs button")], paginas = [...c.el.querySelectorAll(".tab-page")];
 
   const desenhar = {
     sons() {
@@ -40,8 +56,8 @@ export function janelaMenu(base) {
       caixa.innerHTML = lista.length ? "" : vazio(P.listaVazia);
       lista.forEach((p, i) => {
         const t = i < 4 ? teclaDe("som" + (i + 1)) : "";
-        const l = linha({ nome: p.nome, detalhe: (i === emUso ? P.emUso : "") + (t ? P.atalho(t) : P.semAtalho), marcada: i === emUso, botoes: [["usar", "Usar", "on"], ["atualizar", "Atualizar", "", "Substitui esta pré-definição pelo som atual"],
-          ["subir", "↑", "", "Subir na lista", i === 0], ["descer", "↓", "", "Descer na lista", i === lista.length - 1], ["renomear", "Renomear"], ["excluir", "Excluir", "perigo"]] });
+        const l = linha({ nome: p.nome, detalhe: (i === emUso ? P.emUso : "") + (t ? P.atalho(t) : P.semAtalho), marcada: i === emUso, botoes: [["usar", P.usar, "on"], ["atualizar", P.atualizar, "", P.dicaAtualizar],
+          ["subir", "↑", "", P.subir, i === 0], ["descer", "↓", "", P.descer, i === lista.length - 1], ["renomear", T.geral.renomear], ["excluir", T.geral.excluir, "perigo"]] });
         l.ao("usar", () => usar(i)); l.ao("subir", () => moverSom(i, -1)); l.ao("descer", () => moverSom(i, 1));
         l.ao("atualizar", () => l.confirmar(P.trocar(p.nome), () => atualizarSom(i)));
         l.ao("renomear", () => l.renomear(p.nome, v => renomearSom(i, v)));
@@ -56,7 +72,7 @@ export function janelaMenu(base) {
       loops.lista.forEach(x => {
         const d = new Date(x.data), quando = d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), aberto = x.nome === loops.aberto;
         const l = linha({ nome: x.nome, detalhe: `${L.faixas(x.faixas)} · ${quando}${aberto ? L.abertoAgora : ""}`, marcada: aberto,
-          botoes: [["abrir", "Abrir", "on"], ["sobre", "Salvar por cima", "", "Substitui este loop pelas faixas atuais"], ["renomear", "Renomear"], ["excluir", "Excluir", "perigo"]] });
+          botoes: [["abrir", L.botaoAbrir, "on"], ["sobre", L.salvarPorCima, "", L.dicaPorCima], ["renomear", T.geral.renomear], ["excluir", T.geral.excluir, "perigo"]] });
         l.ao("abrir", () => temSom() ? l.confirmar(L.abrir, () => abrirLoop(x.nome)) : abrirLoop(x.nome));
         l.ao("sobre", () => l.confirmar(L.trocar(x.nome), () => salvarLoop(x.nome, true)));
         l.ao("renomear", () => l.renomear(x.nome, v => renomearLoop(x.nome, v)));
@@ -96,9 +112,8 @@ export function janelaMenu(base) {
   const seVisivel = (...quais) => () => quais.filter(visivel).forEach(a => desenhar[a]());
 
   let antes = null;
-  c.quando(nasJanelas, () => {
-    const mostrar = janelas.aberta === "menu", agora = mostrar ? janelas.aba : null;
-    c.el.hidden = !mostrar;
+  c.aoMostrar(mostrar => {
+    const agora = mostrar ? janelas.aba : null;
     if (!mostrar || agora !== "atalhos") cancelarEspera();
     if (!mostrar) { antes = null; return; }
     abas.forEach(b => b.classList.toggle("on", b.dataset.tab === agora));
@@ -111,8 +126,6 @@ export function janelaMenu(base) {
   c.quando(nosLoops, motivo => { if (motivo === "salvo") c.$("loopName").value = ""; seVisivel("loops", "gravadas")(); });
 
   abas.forEach(b => c.ouvir(b, "click", () => abrir("menu", b.dataset.tab)));
-  c.ouvir(c.$("modalClose"), "click", fechar);
-  c.ouvir(c.el, "mousedown", e => { if (e.target === c.el) fechar(); });
   c.ouvir(c.$("keysReset"), "click", restaurarPadrao);
   const campo = (e, botao, salvar) => { c.ouvir(c.$(botao), "click", salvar); c.ouvir(c.$(e), "keydown", ev => { if (ev.key === "Enter") salvar(); }); };
   campo("presetName", "presetAdd", () => { salvarSom(c.$("presetName").value); c.$("presetName").value = ""; });

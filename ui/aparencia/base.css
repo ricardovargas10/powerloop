@@ -18,6 +18,6 @@ body { background: var(--fundo); color: var(--texto); font-family: var(--letra-n
   display: flex; flex-direction: column; gap: 22px;
 }
 .row2 { display: grid; grid-template-columns: minmax(0,1fr) 600px; gap: 26px; align-items: stretch; }
-.row2 > div { display: flex; flex-direction: column; }
+.row2 > .secao { display: flex; flex-direction: column; }
 .row2 .board { flex: 1; }
 @keyframes blink { 50% { opacity: .25; } }

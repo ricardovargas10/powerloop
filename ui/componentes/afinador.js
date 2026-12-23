@@ -1,7 +1,6 @@
 // Janela do afinador. Enquanto está aberta, o instrumento fica mudo.
-import { componente } from "./componente.js";
+import { janela } from "./janela.js";
 import { ler } from "../estado/estado.js";
-import { janelas, nasJanelas, fechar } from "../estado/janelas.js";
 import { ouvir } from "../estado/ponte.js";
 import { sinal } from "../estado/sinal.js";
 import { T } from "../aparencia/textos.js";
@@ -12,20 +11,16 @@ ouvir("afinador", d => naLeitura.avisa(d));
 
 const A = T.afinador;
 const html = () => `
-<div class="modal" data-e="afinador" role="dialog" aria-modal="true" aria-label="${A.titulo}" hidden>
-  <div class="modal-box af-box">
-    <div class="af-topo"><b>${A.titulo}</b><button class="af-fechar" data-e="afFechar" aria-label="${T.geral.fechar}">✕</button></div>
+<div class="af-topo"><b>${A.titulo}</b><button class="af-fechar" data-e="fechar" aria-label="${T.geral.fechar}">✕</button></div>
     <div class="af-nota" data-e="afNota">–<small></small></div>
     <div class="af-escala"><div class="af-centro"></div><div class="af-ponteiro sem" data-e="afPonteiro"></div></div>
     <div class="af-marcas"><span>−50</span><span>0</span><span>+50</span></div>
     <div class="af-estado" data-e="afEstado"></div>
     <div class="af-info" data-e="afInfo"></div>
-    <p class="af-aviso">${A.mudo}</p>
-  </div>
-</div>`;
+    <p class="af-aviso">${A.mudo}</p>`;
 
 export function afinador() {
-  const c = componente(html()), nota = c.$("afNota"), ponteiro = c.$("afPonteiro"), estado = c.$("afEstado"), info = c.$("afInfo");
+  const c = janela({ nome: "afinador", rotulo: A.titulo, classes: "af-box", html: html() }), nota = c.$("afNota"), ponteiro = c.$("afPonteiro"), estado = c.$("afEstado"), info = c.$("afInfo");
   let semSinal = 0;
   function mostrar(d) {
     if (!d || !d.ok) {
@@ -46,13 +41,6 @@ export function afinador() {
     info.textContent = d.freq.toFixed(1).replace(".", ",") + " Hz · " + (d.cents >= 0 ? "+" : "−") + Math.abs(Math.round(d.cents)) + " cents";
   }
   c.quando(naLeitura, mostrar);
-  c.quando(nasJanelas, () => {
-    const abrir = janelas.aberta === "afinador";
-    if (abrir === !c.el.hidden) return;
-    c.el.hidden = !abrir;
-    if (abrir) { semSinal = 99; mostrar(null); c.$("afFechar").focus(); }
-  });
-  c.ouvir(c.$("afFechar"), "click", fechar);
-  c.ouvir(c.el, "mousedown", e => { if (e.target === c.el) fechar(); });
+  c.aoMostrar((aberta, estava) => { if (aberta && !estava) { semSinal = 99; mostrar(null); c.$("fechar").focus(); } });
   return c;
 }

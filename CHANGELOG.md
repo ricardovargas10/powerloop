@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.6] - 2026-12-23
+
+### Alterado
+- Loop Station, barra superior, menus e janelas convertidos em componentes. A tela principal passa a definir apenas a posição de cada um. Nenhuma mudança visual.
+
 ## [0.3.5] - 2026-12-23
 
 ### Alterado

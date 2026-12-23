@@ -11,24 +11,25 @@ import { T } from "../aparencia/textos.js";
 
 export const tempo = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+const F = T.faixa, C = T.corte;
 const HTML = id => `
 <div class="track" data-id="${id}">
   <div class="t-name"><div class="t-num"></div><div>
-    <div><input class="t-input" spellcheck="false" aria-label="Nome da faixa"><span class="t-edit">✎</span></div>
+    <div><input class="t-input" spellcheck="false" aria-label="${F.nome}"><span class="t-edit">✎</span></div>
     <div class="t-state"><span class="led sm"></span><span class="t-label"></span></div>
-    <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="Instrumento desta faixa"><span class="dd-value"></span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
+    <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${F.instrumento}"><span class="dd-value"></span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
   <div class="wave"><canvas class="w-cv"></canvas><div class="empty"></div>
     <div class="w-info"></div>
     <div class="w-fora w-fora-l"></div><div class="w-fora w-fora-r"></div>
-    <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="Início" aria-valuemin="0" aria-valuemax="100"></div>
-    <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="Fim" aria-valuemin="0" aria-valuemax="100"></div>
+    <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="${C.inicio}" aria-valuemin="0" aria-valuemax="100"></div>
+    <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="${C.fim}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-aparos"></div>
-    <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar">−</button><button class="w-btn b-zin" title="Aproximar">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Editar início e fim">✂ Cortar</button><button class="w-btn b-aparar" title="Aparar um trecho do loop, no ponto clicado">Aparar</button><button class="w-btn b-auto" title="Restaurar o corte automático">Automático</button><button class="w-btn b-ok">Pronto</button></div><div class="playhead"></div></div>
+    <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="${C.afastar}">−</button><button class="w-btn b-zin" title="${C.aproximar}">+</button><button class="w-btn b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><button class="w-btn b-cut" title="${C.dicaCortar}">${C.cortar}</button><button class="w-btn b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="w-btn b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><button class="w-btn b-ok">${C.pronto}</button></div><div class="playhead"></div></div>
   <div class="t-vol"></div>
-  <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
+  <button class="t-remove" title="${F.remover}" aria-label="${F.remover}">×</button>
   <div class="t-actions">
-    <div class="t-btns"><button class="btn b-mute"></button><button class="btn b-clear" title="Apaga a gravação da faixa. Use Desfazer para recuperar.">Apagar</button></div>
-    <div class="fs-box"><div class="fs fs-rec" title="Rec: grava, encerra e soma camadas"><i></i></div><div class="fs-label lb-rec"></div></div>
+    <div class="t-btns"><button class="btn b-mute"></button><button class="btn b-clear" title="${F.dicaApagar}">${F.apagar}</button></div>
+    <div class="fs-box"><div class="fs fs-rec" title="${F.dicaRec}"><i></i></div><div class="fs-label lb-rec"></div></div>
   </div>
   <div class="marca"></div>
 </div>`;
@@ -38,7 +39,7 @@ export function faixa(f) {
   const minha = faz => (x, ...resto) => { if (x === f) faz(...resto); };
 
   const volumes = new Set();
-  q(".t-vol").appendChild(c.usar(botaoGiratorio({ rotulo: "Vol", classes: "knob sm",
+  q(".t-vol").appendChild(c.usar(botaoGiratorio({ rotulo: F.volume, classes: "knob sm",
     valor: { ler: () => f.vol, mudar: v => mudarVolume(f, v), texto: v => String(Math.round(v)), observar: g => { volumes.add(g); g(); return () => volumes.delete(g); } } })));
   const inst = lista(q(".t-inst"), { rotulo: () => INSTRUMENTOS[f.inst] || INSTRUMENTOS[0], opcoes: () => INSTRUMENTOS.map((titulo, valor) => ({ valor, titulo, escolhida: valor === f.inst })), escolher: o => mudarInstrumento(f, o.valor) });
   c.aoRemover(inst.remover);
@@ -77,8 +78,8 @@ export function faixa(f) {
     const n = numeroDa(f);
     if (!n) return;
     q(".t-num").textContent = n;
-    q(".lb-rec").innerHTML = "Rec " + (n <= 9 ? tecla("rec" + n) : "");
-    q(".b-mute").innerHTML = "Mudo " + (n <= 9 ? tecla("mudo" + n) : "");
+    q(".lb-rec").innerHTML = F.rec + " " + (n <= 9 ? tecla("rec" + n) : "");
+    q(".b-mute").innerHTML = F.mudo + " " + (n <= 9 ? tecla("mudo" + n) : "");
     vazia.textContent = T.loop.faixaVazia(n <= 9 ? teclaDe("rec" + n) : "");
     dados();
   }

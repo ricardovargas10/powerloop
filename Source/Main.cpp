@@ -89,13 +89,14 @@ class MainComponent : public juce::Component,
                       private juce::Timer
 {
 public:
-    // roteiro: só nos testes. A tela roda sem abrir os aparelhos de som, e o resultado vai para um arquivo
+    // roteiro: só nos testes. A tela roda sem abrir os aparelhos de som (ou, se o roteiro pedir, com eles e volume zero),
+    // e o resultado vai para um arquivo
     MainComponent (Dados d, const juce::String& roteiro) : dados (std::move (d)), teste (roteiro)
     {
         engine.onDevicesChanged = [this] { sendDevices(); sendStatus(); };
         if (teste.isEmpty()) migrarPastasAntigas();
         dados.copiar (POWERLOOP_VERSAO);
-        engine.start (dados.app, teste.isEmpty());
+        engine.start (dados.app, comAparelhos);
 
         addAndMakeVisible (browser);
         browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
@@ -139,7 +140,7 @@ private:
 
         const auto value = v["valor"];
 
-        if (action == "volume")             engine.setMasterVolume ((float) (double) value / 100.0f);
+        if (action == "volume")             engine.setMasterVolume (teste.isEmpty() ? (float) (double) value / 100.0f : 0.0f);
         else if (action == "guitarra")      engine.chooseGuitarInput (value.toString());
         else if (action == "voz")           engine.chooseVoiceInput (value.toString());
         else if (action == "saida")         engine.chooseOutput (value.toString());
@@ -425,7 +426,7 @@ private:
 
     void timerCallback() override
     {
-        if (teste.isNotEmpty()) engine.semAparelho (1600);   // 1/30 s de som, no lugar da placa
+        if (! comAparelhos) engine.semAparelho (1600);   // 1/30 s de som, no lugar da placa
         auto* obj = new juce::DynamicObject();
         obj->setProperty ("guitarra", engine.takeGuitarPeak());
         obj->setProperty ("voz", engine.takeMicPeak());
@@ -476,6 +477,7 @@ private:
 
     const Dados dados;
     const juce::String teste;
+    const bool comAparelhos { teste.isEmpty() || teste.startsWith ("// com aparelhos") };
     AudioEngine engine;
     juce::WebBrowserComponent browser { makeOptions() };
     AtalhosGlobais globais;   // depois do browser: para antes dele ao fechar

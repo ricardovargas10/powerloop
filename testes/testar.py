@@ -133,6 +133,8 @@ def testar_programa(exe, tmp):
         if os.path.isfile(r):
             os.remove(r)
         js = open(os.path.join(AQUI, "tela", "no-programa.js"), encoding="utf-8").read().replace("VEZ", str(vez))
+        if vez == 3:
+            js = "// com aparelhos\n" + js
         with open(os.path.join(pasta, "roteiro.js"), "w", encoding="utf-8") as f:
             f.write(js)
         try:
@@ -143,6 +145,7 @@ def testar_programa(exe, tmp):
 
     confere("abre, toca nos botões, salva e abre um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
     confere("aberto de novo, tudo volta como estava", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
+    confere("abre os aparelhos de som do computador (com volume zero)", *(lambda f: (not f, "; ".join(f)))(rodar(3)))
 
 
 # ---------- som, loop e arquivos antigos ----------

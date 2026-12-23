@@ -1,13 +1,30 @@
 // Loop Station: visor, comandos e as faixas.
-import { componente } from "./componente.js";
+import { componente, tecla } from "./componente.js";
+import { caixa as equipamento } from "./caixa.js";
 import { faixa, tempo } from "./faixa.js";
 import { ler, alternar } from "../estado/estado.js";
 import { loop, naLista, noTransporte, noMarcador, numeroDa, faixaPorId, novaFaixa, desfazer, tocarOuParar } from "../estado/loop.js";
 import { abrir } from "../estado/janelas.js";
 import { T } from "../aparencia/textos.js";
 
-export function loopStation(base) {
-  const c = componente(base), caixa = c.$("tracks"), minhas = new Map();
+const L = T.loop, B = L.botoes;
+const botao = (e, texto, dica, acao) => `<button class="btn" data-e="${e}"${dica ? ` title="${dica}"` : ""}>${texto}${acao ? " " + tecla(acao) : ""}</button>`;
+const html = () => equipamento({ classes: "looper on", topo: L.topo, titulo: L.titulo, sub: L.sub,
+  direita: `
+  <div class="lp-master">
+    <div class="lcd">
+      <div><small>${L.visor.faixa}</small><b data-e="lcdTrack">—</b></div>
+      <div><small>${L.visor.tempo}</small><b data-e="clock">0:00</b></div>
+      <div><small>${L.visor.compasso}<span class="lcd-tempos" data-e="lcdTempos"><i></i><i></i><i></i><i></i></span></small><b data-e="lcdCompasso">—</b></div>
+    </div>
+    ${botao("btnCount", ...B.contagem)}${botao("btnMetro", ...B.metronomo)}${botao("btnUndo", ...B.desfazer, "desfazer")}
+    ${botao("btnStopAll", `<span data-e="stopAllTxt">${L.tocar}</span>`, "", "pararTudo")}
+    ${botao("btnGravadas", ...B.gravadas)}${botao("btnSaveLoop", ...B.salvar)}
+  </div>`,
+  corpo: `<div class="tracks" data-e="tracks"></div><div class="add-track" data-e="addTrack">${B.adicionar}</div>` });
+
+export function loopStation() {
+  const c = componente(html()), caixa = c.$("tracks"), minhas = new Map();
   c.ouvir(c.$("addTrack"), "click", novaFaixa);
   c.ouvir(c.$("btnUndo"), "click", desfazer);
   c.ouvir(c.$("btnStopAll"), "click", tocarOuParar);

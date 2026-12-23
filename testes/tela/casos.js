@@ -50,7 +50,7 @@
       $("#presetSave").click(); escreve($("#presetName"), "Teste"); $("#presetAdd").click();
       const salvo = MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes").pop();
       t.igual("nome salvo", JSON.parse(salvo.valor).map(p => p.nome), ["Teste"]);
-      $("#modalClose").click();
+      $("#menu #fechar").click();
       gira('.knob[data-p="dist.drive"]', -90); gira('.knob[data-p="voz.eco"]', 50); pisa("fuzz"); pisa("mola"); pisa("gate"); $$('[data-grupo="eco.modo"] button')[0].click(); $("#ampPower").click(); await espera(60);
       t.ok("mudou", JSON.stringify(antes) !== JSON.stringify(MOTOR.param));
       tecla("F1", "F1"); await espera(60);
@@ -98,7 +98,7 @@
       $("#presetManage").click(); MOTOR.limpar(); tecla("Digit1", "1"); tecla("Space", " ");
       t.igual("nenhum comando", MOTOR.log.map(c => c.acao), []);
       MOTOR.emitir("atalho", "rec1"); t.igual("atalho global", MOTOR.log.map(c => c.acao), ["faixa.rec"]);
-      tecla("Escape", "Escape"); t.ok("Esc fecha", $("#modal").hidden);
+      tecla("Escape", "Escape"); t.ok("Esc fecha", $("#menu").hidden);
     }],
 
     ["Atalho antigo de Play agora é o Mudo da faixa", "salvos=antigo", async t => {
@@ -110,7 +110,7 @@
       const linha = $$(".m-key").find(l => l.firstElementChild.textContent === "Play / stop");
       linha.querySelector('[data-tipo="local"]').click(); tecla("KeyJ", "j");
       const v = MOTOR.comandos("dados.salvar").filter(x => x.chave === "atalhos").pop(); t.igual("salvo", JSON.parse(v.valor).bateria, "KeyJ");
-      $("#modalClose").click(); MOTOR.limpar(); tecla("KeyB", "b"); tecla("KeyJ", "j"); t.igual("só o novo", MOTOR.log.map(c => c.acao), ["bateria.tocar"]);
+      $("#menu #fechar").click(); MOTOR.limpar(); tecla("KeyB", "b"); tecla("KeyJ", "j"); t.igual("só o novo", MOTOR.log.map(c => c.acao), ["bateria.tocar"]);
       t.igual("na tela", $('[data-atalho="bateria"]').textContent, "J");
     }],
 
@@ -142,7 +142,7 @@
       t.igual("faixas", $$(".t-input").map(e => e.value), ["Base", "Linha"]); t.igual("mudo", $$(".b-mute").map(e => e.classList.contains("on")), [false, true]);
       t.igual("instrumentos", $$(".t-inst .dd-value").map(e => e.textContent), ["Guitarra", "Baixo"]);
       t.igual("andamento", MOTOR.ultimo["bateria.bpm"], 71); t.igual("padrão", MOTOR.ultimo["bateria.padrao"], [15, 0, 32768]); t.igual("volume da bateria", MOTOR.ultimo["bateria.volume"], 25);
-      t.ok("fechou o menu", $("#modal").hidden);
+      t.ok("fechou o menu", $("#menu").hidden);
       $("#addTrack").click(); t.ok("faixa nova com número livre", MOTOR.ultimo["faixa.nova"].id > 105, MOTOR.ultimo["faixa.nova"].id);
     }],
 
@@ -208,6 +208,20 @@
       clica('[data-e="steps"] .cell:nth-child(3)'); t.ok("passo da bateria", iguais("passo", '[data-e="steps"] .cell:nth-child(3)', e => e.classList.contains("hit"))); clica('[data-e="drStyles"] .chip:nth-child(3)', 0); t.ok("estilo", iguais("Funk", '[data-e="drStyles"] .chip:nth-child(3)', ligado));
       tecla("F1", "F1"); MOTOR.emitir("transporte", MOTOR.transporte({ bateria: true, passo: 4, instrumento: 1 })); t.igual("título", iguais("Amp Baixo", '[data-e="ampTitle"]', texto), "Amp Baixo"); t.igual("tocando", iguais("luz", '[data-e="drLed"] .led-txt', texto), "Tocando");
       pecas.forEach(p => p.remover()); t.igual("removidos", outro.childElementCount, 0); MOTOR.limpar(); clica(".p-fuzz .fs", 0); t.igual("o que ficou continua funcionando", [MOTOR.log.length, ligado(tela.querySelector(".p-fuzz"))], [1, false]);
+    }],
+
+    ["Dois Loop Stations ao mesmo tempo", "cena=cheia", async t => {
+      const { loopStation } = await import("/componentes/loop-station.js"), dois = loopStation(); document.body.appendChild(dois.el);
+      const um = document.querySelector(".wrap .looper"), F = (ls, n) => ls.querySelectorAll(".track")[n - 1], iguais = (nome, ler) => { const a = ler(um); t.igual(nome, ler(dois.el), a); return a; };
+      t.igual("faixas", iguais("faixas", ls => [...ls.querySelectorAll(".track")].map(x => x.dataset.id + x.dataset.estado)).length, 4); iguais("onda", ls => F(ls, 1).querySelectorAll(".wave rect").length); iguais("visor", ls => ls.querySelector(".lcd").textContent);
+      MOTOR.limpar(); escreve(F(dois.el, 1).querySelector(".t-input"), "Base"); t.igual("nome", iguais("nome", ls => F(ls, 1).querySelector(".t-input").value), "Base");
+      F(dois.el, 2).querySelector(".b-mute").click(); t.igual("um comando", MOTOR.log, [{ acao: "faixa.mudo", valor: { id: 2, v: true } }]); t.ok("mudo", iguais("mudo", ls => F(ls, 2).classList.contains("muted")));
+      const d = F(dois.el, 1).querySelector(".k-dial"); aponta(d, "pointerdown", 0, 200); aponta(d, "pointermove", 0, 150); aponta(d, "pointerup", 0, 150); t.igual("volume", iguais("volume", ls => F(ls, 1).querySelector(".k-val").textContent), "80");
+      F(um, 1).querySelector(".b-cut").click(); t.ok("o corte abre só onde foi pedido", !F(dois.el, 1).classList.contains("cortando")); F(um, 1).querySelector(".b-aparar").click();
+      F(dois.el, 1).querySelector(".b-cut").click(); t.igual("trecho aparado nos dois", iguais("aparos", ls => F(ls, 1).querySelectorAll(".w-aparo").length), 1);
+      dois.el.querySelector('[data-e="btnMetro"]').click(); t.ok("metrônomo", iguais("metrônomo", ls => ls.querySelector('[data-e="btnMetro"]').classList.contains("on")));
+      dois.el.querySelector('[data-e="addTrack"]').click(); t.igual("faixa nova", iguais("faixa nova", ls => ls.querySelectorAll(".track").length), 5); F(um, 4).querySelector(".t-remove").click(); t.igual("faixa removida", iguais("números", ls => [...ls.querySelectorAll(".t-num")].map(x => x.textContent)), ["1", "2", "3", "4"]);
+      dois.remover(); MOTOR.emitir("transporte", MOTOR.transporte({ tocando: false })); t.igual("o que ficou continua", um.querySelector('[data-e="stopAllTxt"]').textContent, "Tocar faixas");
     }],
 
     ["Avisos do programa: o código vira texto", "", async t => {

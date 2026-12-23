@@ -39,7 +39,7 @@
       r = confere(document);
       for (const aba of ["sons", "loops", "gravadas", "atalhos"]) {
         E("menuPanel", ` [data-tab="${aba}"]`).click(); await espera(30);
-        r.push(...confereJanela(E("modal", " .modal-box"), aba)); E("modalClose").click();
+        r.push(...confereJanela(E("menu", " .modal-box"), aba)); E("menu").querySelector('[data-e="fechar"]').click();
       }
       E("btnAfinador").click(); await espera(30); r.push(...confereJanela(E("afinador", " .modal-box"), "afinador"));
     } catch (e) { r.push("parou: " + e.message); }
