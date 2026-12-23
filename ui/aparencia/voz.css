@@ -8,3 +8,5 @@
 .v-foot { display: flex; justify-content: center; gap: 40px; align-items: flex-end; }
 .fs.fs-mudo.ligado i { background: radial-gradient(circle at 38% 32%, var(--gravando-brilho), var(--gravando-medio) 45%, var(--gravando-escuro)); }
 .fs.fs-ouvir.ligado i { background: radial-gradient(circle at 38% 32%, var(--certo-brilho), var(--certo) 45%, var(--certo-escuro)); }
+.v-centro { justify-content: center; }
+.v-nota { margin-top: 10px; }

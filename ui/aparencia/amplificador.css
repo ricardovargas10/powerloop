@@ -36,3 +36,4 @@
 .speaker { position: relative; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, transparent 0 20%, rgba(0,0,0,.4) 21% 23%, rgba(0,0,0,.15) 24% 68%, rgba(0,0,0,.45) 69% 72%, rgba(0,0,0,.1) 73%); }
 .cab-badge { position: absolute; top: 20px; left: 26px; z-index: 2; font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-texto); text-transform: uppercase; color: var(--destaque); background: rgba(0,0,0,.55); padding: 5px 10px; border-radius: var(--canto-passo); border: 1px solid rgba(255,255,255,.12); }
 .amp.bass .cab-badge { color: var(--baixo-destaque); }
+.power { cursor: pointer; }

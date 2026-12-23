@@ -2,10 +2,23 @@
 import { componente, ligarBotoes, ligarLuz } from "./componente.js";
 import { ler, alternar } from "../estado/estado.js";
 import { nosNiveis } from "../estado/aparelhos.js";
+import { AMPLIFICADOR } from "../estado/parametros.js";
+import { caixa, giratorio } from "./caixa.js";
 import { T } from "../aparencia/textos.js";
 
-export function amplificador(base) {
-  const c = componente(base), falantes = [...c.el.querySelectorAll(".speaker")];
+const html = () => `
+<div class="amp">
+  ${caixa({ classes: "amp-head", topo: T.amplificador.topo, corpo: `
+    <div class="amp-row">
+      <div class="amp-brand"><div class="p-title" data-e="ampTitle"></div><div class="p-sub" data-e="ampSub"></div></div>
+      <div class="power" data-e="ampPower" title="${T.amplificador.ligar}"><div class="jewel"></div><div class="toggle"></div></div>
+    </div>
+    <div class="amp-row"><div class="amp-knobs">${AMPLIFICADOR.map(([c, nome]) => giratorio("amp." + c, nome)).join("")}</div></div>` })}
+  <div class="amp-cab"><div class="grille"></div><div class="cab-badge" data-e="cabBadge"></div>${`<div class="speaker"><i class="cap"></i></div>`.repeat(2)}</div>
+</div>`;
+
+export function amplificador() {
+  const c = componente(html()), falantes = [...c.el.querySelectorAll(".speaker")];
   ligarBotoes(c);
   ligarLuz(c, "amp.on", c.el.querySelector(".amp-head"));
   c.ouvir(c.$("ampPower"), "click", () => alternar("amp.on"));

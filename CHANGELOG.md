@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.5] - 2026-12-23
+
+### Alterado
+- Pedais, Amplificador, Voz, Bateria e Afinador convertidos em componentes independentes, prontos para uso em mais de uma tela. Nenhuma mudança visual.
+
 ## [0.3.4] - 2026-12-23
 
 ### Alterado

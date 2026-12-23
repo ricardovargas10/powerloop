@@ -193,6 +193,23 @@
       escreve($("#volGeral"), 35); await espera(40); t.igual("volume", U.volume, 35);
     }],
 
+    ["O mesmo componente em dois lugares mostra sempre o mesmo valor", "", async t => {
+      const [{ pedal }, { amplificador }, { voz }, { bateria }, { PEDAIS }] = await Promise.all(["componentes/pedal", "componentes/amplificador", "componentes/voz", "componentes/bateria", "estado/parametros"].map(m => import("/" + m + ".js")));
+      const outro = document.createElement("div"); document.body.appendChild(outro);
+      const pecas = [...PEDAIS.map(pedal), amplificador(), voz(), bateria()]; outro.append(...pecas.map(p => p.el));
+      const tela = document.querySelector(".wrap"), dupla = s => [tela.querySelector(s), outro.querySelector(s)], iguais = (nome, s, ler) => { const [a, b] = dupla(s).map(ler); t.igual(nome, b, a); return a; };
+      const clica = (s, i = 1) => dupla(s)[i].click(), texto = e => e.textContent, ligado = e => e.classList.contains("on");
+      MOTOR.limpar(); clica(".p-fuzz .fs"); t.igual("um clique, um comando", MOTOR.log, [{ acao: "param", valor: { id: "fuzz.on", v: 1 } }]); t.ok("Fuzz ligado nos dois", iguais("Fuzz", ".p-fuzz", ligado));
+      const d = dupla('.knob[data-p="rev.mix"] .k-dial')[1]; aponta(d, "pointerdown", 0, 200); aponta(d, "pointermove", 0, 150); aponta(d, "pointerup", 0, 150);
+      t.igual("botão giratório", iguais("Mix", '.knob[data-p="rev.mix"] .k-val', texto), "60"); iguais("ponteiro", '.knob[data-p="rev.mix"] .k-rot', e => e.style.transform);
+      clica('[data-grupo="eco.modo"] button:nth-child(3)'); t.ok("modo", iguais("Reverso", '[data-grupo="eco.modo"] button:nth-child(3)', ligado));
+      clica('[data-e="ampPower"]'); t.ok("amplificador desligado", !iguais("Amp", ".amp-head", ligado)); clica('[data-e="vozMudoFs"]', 0); t.ok("mudo da voz", iguais("Mudo", '[data-e="vozMudoFs"]', e => e.classList.contains("ligado")));
+      clica('[data-e="bpmUp"]'); t.igual("andamento", iguais("BPM", '[data-e="bpm"]', texto), "93"); iguais("delay", ".p-delay .sync", texto);
+      clica('[data-e="steps"] .cell:nth-child(3)'); t.ok("passo da bateria", iguais("passo", '[data-e="steps"] .cell:nth-child(3)', e => e.classList.contains("hit"))); clica('[data-e="drStyles"] .chip:nth-child(3)', 0); t.ok("estilo", iguais("Funk", '[data-e="drStyles"] .chip:nth-child(3)', ligado));
+      tecla("F1", "F1"); MOTOR.emitir("transporte", MOTOR.transporte({ bateria: true, passo: 4, instrumento: 1 })); t.igual("título", iguais("Amp Baixo", '[data-e="ampTitle"]', texto), "Amp Baixo"); t.igual("tocando", iguais("luz", '[data-e="drLed"] .led-txt', texto), "Tocando");
+      pecas.forEach(p => p.remover()); t.igual("removidos", outro.childElementCount, 0); MOTOR.limpar(); clica(".p-fuzz .fs", 0); t.igual("o que ficou continua funcionando", [MOTOR.log.length, ligado(tela.querySelector(".p-fuzz"))], [1, false]);
+    }],
+
     ["Avisos do programa: o código vira texto", "", async t => {
       MOTOR.emitir("aviso", "loop-ja-existe"); t.igual("texto", $("#toastMsg").textContent, "Já existe um loop com este nome"); t.ok("aparece", !$("#toast").hidden);
     }],

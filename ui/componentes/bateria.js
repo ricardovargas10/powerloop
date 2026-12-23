@@ -1,14 +1,41 @@
 // Bateria: modo, estilo, passos, andamento e virada.
-import { componente, ligarBotoes, ligarGrupos } from "./componente.js";
+import { componente, ligarBotoes, ligarGrupos, tecla } from "./componente.js";
 import { ler, mudar } from "../estado/estado.js";
-import { PECAS_DA_BATERIA } from "../estado/parametros.js";
+import { PECAS_DA_BATERIA, MODOS_DA_BATERIA, ESTILOS } from "../estado/parametros.js";
 import { escolherEstilo } from "../estado/salvos.js";
 import { loop, noTransporte, tocarBateria, virada } from "../estado/loop.js";
 import { tap } from "../estado/atalhos.js";
+import { caixa, giratorio, botoes, pisar } from "./caixa.js";
 import { T } from "../aparencia/textos.js";
 
-export function bateria(base) {
-  const c = componente(base), passos = c.$("steps"), casas = [];
+const B = T.bateria;
+const html = () => caixa({ classes: "drums", topo: B.topo, corpo: `
+  <div class="dr-grid">
+    <div class="dr-left">
+      <div class="dr-head"><div><div class="p-title">${B.titulo}</div><div class="p-sub">${B.sub}</div></div>
+        <div class="led-box dr-led" data-e="drLed"><span class="led"></span><span class="led-txt"></span></div></div>
+      ${botoes("bateria.modo", MODOS_DA_BATERIA)}
+      <div class="dr-bpm">
+        <button class="btn" data-e="bpmDown" title="${B.maisDevagar}">−</button>
+        <div class="lcd"><div><small>${B.andamento}</small><b data-e="bpm"></b></div><div><small>${B.compasso}</small><b>4/4</b></div></div>
+        <button class="btn" data-e="bpmUp" title="${B.maisRapido}">+</button>
+      </div>
+      <button class="btn dr-tap" data-e="btnTap" title="${B.dicaTap}">${B.tap} ${tecla("tap")}</button>
+    </div>
+    <div>
+      <div class="dr-styles" data-e="drStyles">${ESTILOS.map(e => `<span class="chip">${e.nome}</span>`).join("")}</div>
+      <div class="steps" data-e="steps"></div>
+      <div class="beats"><span></span>${Array.from({ length: 16 }, (_, i) => `<span>${i % 4 ? "" : i / 4 + 1}</span>`).join("")}</div>
+    </div>
+    <div class="dr-right">
+      ${giratorio("bateria.volume", B.volume, "knob sm")}
+      <button class="btn" data-e="btnFill" title="${B.dicaVirada}">${B.virada} ${tecla("virada")}</button>
+      ${pisar({ e: "drPlay", rotulo: B.play, atalho: "bateria" })}
+    </div>
+  </div>` });
+
+export function bateria() {
+  const c = componente(html()), passos = c.$("steps"), casas = [];
   PECAS_DA_BATERIA.forEach((nome, l) => {
     passos.insertAdjacentHTML("beforeend", `<div class="lane">${nome}</div>`);
     casas[l] = Array.from({ length: 16 }, (_, s) => {

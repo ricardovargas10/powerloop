@@ -19,10 +19,21 @@ export const T = {
     leitura: (ini, fim, aparado, dur) => `Início ${ini}  ·  Fim ${fim}` + (aparado ? `  ·  Aparado ${aparado}` : "") + `  ·  Duração ${dur}`,
     inicioDoTrecho: n => `Início da região aparada ${n}`, fimDoTrecho: n => `Fim da região aparada ${n}`
   },
-  bateria: { tocando: "Tocando", parada: "Parada", viradaParada: "Ligue a bateria para usar a virada", seguindo: bpm => "Seguindo a bateria · " + bpm },
+  pedal: { topo: ["9V DC", "True bypass"], pisar: "Pedal" },
+  bateria: {
+    topo: ["Marcador de tempo", "Sincroniza o Delay"], titulo: "Bateria", sub: "Clique ou bateria completa", andamento: "Andamento", compasso: "Compasso", volume: "Volume",
+    maisDevagar: "Mais devagar", maisRapido: "Mais rápido", tap: "Tap tempo", dicaTap: "Toque no ritmo para definir o andamento.",
+    virada: "Virada", dicaVirada: "Executa uma virada no próximo compasso.", play: "Play / Stop",
+    tocando: "Tocando", parada: "Parada", viradaParada: "Ligue a bateria para usar a virada", seguindo: bpm => "Seguindo a bateria · " + bpm
+  },
   amplificador: {
+    topo: ["Simulador valvulado", "Caixa simulada"], ligar: "Liga e desliga o amplificador",
     guitarra: { titulo: "Amp Guitarra", sub: "Valvulado · limpo", caixa: "Caixa 2x12" },
     baixo: { titulo: "Amp Baixo", sub: "Guitarra uma oitava abaixo", caixa: "Caixa 2x10 de baixo" }
+  },
+  voz: {
+    topo: ["Microfone USB", "Canal de voz"], titulo: "Voz", sub: "Limpeza · compressor · efeitos", dobra: "Dobra", harmonia: "Harmonia", notaHarmonia: "Segunda voz cantando junto", modificador: "Modificador de voz",
+    efeitos: "Efeitos", mudo: "Mudo", dicaMudo: "Silencia o microfone", ouvir: "Ouvir no fone", dicaOuvir: "Retorno da voz no fone de ouvido. Mantenha desligado ao usar caixas de som."
   },
   predefinicoes: {
     nenhuma: "Nenhuma ainda", listaVazia: "Nenhuma pré-definição salva. Monte o som e salve-o abaixo.", semNome: n => "Som " + n,
@@ -58,6 +69,7 @@ export const T = {
     semSom: "Sem som", guitarraDesligada: "Guitarra desligada", plugue: "Plugue a guitarra"
   },
   afinador: {
+    titulo: "Afinador", mudo: "O som do instrumento fica mudo enquanto o afinador estiver aberto.",
     tocar: "Toque uma corda", afinado: "Afinado", abaixo: "Abaixo do tom", acima: "Acima do tom",
     cordas: ["Guitarra · afinação padrão: E2 A2 D3 G3 B3 E4", "Baixo · afinação padrão: E1 A1 D2 G2", "Violão (microfone) · afinação padrão: E2 A2 D3 G3 B3 E4"]
   },
@@ -75,5 +87,5 @@ export const T = {
     "loop-nao-renomeou": "Não foi possível renomear o loop",
     "loop-nao-excluiu": "Não foi possível excluir o loop"
   },
-  geral: { sim: "Sim", nao: "Não", salvar: "Salvar", cancelar: "Cancelar" }
+  geral: { sim: "Sim", nao: "Não", salvar: "Salvar", cancelar: "Cancelar", fechar: "Fechar" }
 };

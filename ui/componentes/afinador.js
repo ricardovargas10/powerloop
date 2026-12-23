@@ -10,8 +10,22 @@ const NOTAS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const naLeitura = sinal();
 ouvir("afinador", d => naLeitura.avisa(d));
 
-export function afinador(base) {
-  const c = componente(base), nota = c.$("afNota"), ponteiro = c.$("afPonteiro"), estado = c.$("afEstado"), info = c.$("afInfo");
+const A = T.afinador;
+const html = () => `
+<div class="modal" data-e="afinador" role="dialog" aria-modal="true" aria-label="${A.titulo}" hidden>
+  <div class="modal-box af-box">
+    <div class="af-topo"><b>${A.titulo}</b><button class="af-fechar" data-e="afFechar" aria-label="${T.geral.fechar}">✕</button></div>
+    <div class="af-nota" data-e="afNota">–<small></small></div>
+    <div class="af-escala"><div class="af-centro"></div><div class="af-ponteiro sem" data-e="afPonteiro"></div></div>
+    <div class="af-marcas"><span>−50</span><span>0</span><span>+50</span></div>
+    <div class="af-estado" data-e="afEstado"></div>
+    <div class="af-info" data-e="afInfo"></div>
+    <p class="af-aviso">${A.mudo}</p>
+  </div>
+</div>`;
+
+export function afinador() {
+  const c = componente(html()), nota = c.$("afNota"), ponteiro = c.$("afPonteiro"), estado = c.$("afEstado"), info = c.$("afInfo");
   let semSinal = 0;
   function mostrar(d) {
     if (!d || !d.ok) {
