@@ -100,6 +100,7 @@ PARAMETROS["bateria.padrao"] = { id: "bateria.padrao", fabrica: ESTILOS[0].padra
   ajusta: v => Array.isArray(v) && v.length === 3 && v.every(l => /^[01]{16}$/.test(l)) ? [...v] : NaN,
   comando: v => ["bateria.padrao", v.map(l => [...l].reduce((m, b, i) => m | (b === "1" ? 1 << i : 0), 0))] };
 opcao("instrumento", 0, 3, { comando: direto("instrumento") });
+numero("metronomo.volume", 80, { comando: direto("metronomo.volume") });
 numero("geral.volume", 60, { comando: direto("volume") });
 liga("loop.contagem", 0, { comando: v => ["loop.contagem", !!v] });
 liga("loop.metronomo", 0, { comando: v => ["loop.metronomo", !!v] });

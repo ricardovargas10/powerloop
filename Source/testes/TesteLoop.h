@@ -380,6 +380,79 @@ struct TesteLoop
             fecha (t, "LOOP");
         }
 
+        // exportar: o arquivo é a volta do loop que se ouve, com corte, aparo, volumes e mudo
+        {
+            TesteLoop t; for (int i = 1; i <= 4; ++i) t.g->addTrack (i);
+            t.base (2.0); t.ate (8.0);
+            t.continuo = [] (double x) { return x > 8.2 && x < 16.0 ? (float) (0.3 * std::sin (juce::MathConstants<double>::twoPi * 220.7 * x)) : 0.0f; };
+            t.g->pressRec (2); t.ate (13.0); t.g->pressRec (2); t.ate (16.0);          // mais de uma volta: duas camadas
+            t.notas.push_back ({ 17.3, 1500 }); t.g->pressRec (3); t.ate (18.0); t.g->pressRec (3); t.ate (20.0);
+            const auto o = t.ondas (1); const double tot = o["total"], a = (double) o["ini"] + 1.3137 / tot;
+            juce::Array<juce::var> um; um.add (juce::Array<juce::var> { a, a + 0.6 / tot });
+            t.confere ("cortar e aparar", t.g->setCorte (o["ini"], (double) o["fim"] - 0.4 / tot, juce::var (um)) && std::abs (t.dur() - 3.0) < 0.002, juce::String (t.dur(), 4));
+            t.g->setTrackVolume (1, 60); t.g->setTrackVolume (2, 90); t.g->setMuted (3, true); t.ate (21.0);
+
+            const auto lugar = pasta.getChildFile ("exportados");
+            lugar.deleteRecursively(); lugar.createDirectory();
+            juce::AudioFormatManager fm; fm.registerBasicFormats();
+            const int len = (int) std::round (t.dur() * fs);
+            auto abrir = [&fm] (const juce::File& f, int& bits)
+            {
+                juce::AudioBuffer<float> b;
+                if (std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (f)); r != nullptr)
+                {
+                    bits = r->sampleRate == fs && r->numChannels == 2 ? (int) r->bitsPerSample : 0;
+                    b.setSize (2, (int) r->lengthInSamples);
+                    r->read (&b, 0, b.getNumSamples(), 0, true, true);
+                }
+                return b;
+            };
+            // a segunda volta do que toca, comparada com o arquivo ponto a ponto (vezes, quando o arquivo foi abaixado)
+            auto igualAoQueToca = [&] (const juce::AudioBuffer<float>& b, double vezes)
+            {
+                t.g->stopAll(); t.ate (t.tempo() + 0.2); t.g->playAll();
+                const auto z = (size_t) t.agora + (size_t) len; t.ate (t.tempo() + 2.0 * t.dur() + 0.1);
+                double pior = b.getNumSamples() == len ? 0 : 9;
+                for (int i = 0; i < len && pior < 9; ++i) pior = juce::jmax (pior, std::abs (b.getSample (0, i) * vezes - t.ouvido[z + (size_t) i]));
+                return pior;
+            };
+            int bits = 0;
+            const auto mix = lugar.getChildFile ("Meu loop.wav");
+            t.confere ("exportou", t.g->exporta (mix));
+            const auto m = abrir (mix, bits);
+            t.confere ("WAV estereo de 24 bits, com uma volta", bits == 24 && m.getNumSamples() == len, juce::String (bits) + " bits, " + juce::String (m.getNumSamples()) + " de " + juce::String (len));
+            double pior = igualAoQueToca (m, 1.0);
+            t.confere ("o arquivo e igual ao que toca", pior < 0.0005 && m.getMagnitude (0, len) > 0.3f, juce::String (pior, 6));
+
+            juce::Array<juce::var> fx; int n = 0;
+            for (auto* nome : { "Base", "Solo: 1/2", "Muda", "Sem som" }) { auto* f = new juce::DynamicObject(); f->setProperty ("id", ++n); f->setProperty ("nome", nome); fx.add (juce::var (f)); }
+            const auto sep = lugar.getChildFile ("Meu loop");
+            t.confere ("faixas separadas: so as gravadas", t.g->exportaFaixas (sep, fx) == 3 && sep.getNumberOfChildFiles (juce::File::findFiles) == 3 && sep.getChildFile ("3 - Muda.wav").existsAsFile());
+            const auto s1 = abrir (sep.getChildFile ("1 - Base.wav"), bits), s2 = abrir (sep.getChildFile ("2 - Solo 12.wav"), bits), s3 = abrir (sep.getChildFile ("3 - Muda.wav"), bits);
+            pior = s1.getNumSamples() == len && s2.getNumSamples() == len ? 0 : 9;
+            for (int i = 0; i < len && pior < 9; ++i) pior = juce::jmax (pior, (double) std::abs (s1.getSample (1, i) + s2.getSample (1, i) - m.getSample (1, i)));
+            t.confere ("juntas, dao a mesma mistura", pior < 1.0e-5, juce::String (pior, 7));
+            t.confere ("a faixa muda vai com som", s3.getNumSamples() == len && s3.getMagnitude (0, len) > 0.3f);
+
+            // acima do nível máximo do arquivo: abaixa tudo por igual, sem cortar o pico
+            t.g->setTrackVolume (1, 160); t.ate (t.tempo() + 0.5);
+            t.confere ("exportou por cima", t.g->exporta (mix));
+            const auto alto = abrir (mix, bits); const float topo = alto.getMagnitude (0, alto.getNumSamples());
+            const auto z = (size_t) t.agora; t.ate (t.tempo() + t.dur() + 0.1); float ouvido = 0; for (size_t i = z; i < t.ouvido.size(); ++i) ouvido = juce::jmax (ouvido, std::abs (t.ouvido[i]));
+            pior = igualAoQueToca (alto, ouvido / topo);
+            t.confere ("pico alto: mesmo som, dentro do limite", topo < 0.9901f && ouvido > 1.2f && pior < 0.002, juce::String (topo, 4) + " de " + juce::String (ouvido, 4) + ", diferenca " + juce::String (pior, 5));
+
+            // arquivo em uso por outro programa: avisa, sem estragar nem deixar sobras
+            {
+                juce::FileOutputStream emUso (mix);
+                t.confere ("arquivo em uso: nao exporta", emUso.openedOk() && ! t.g->exporta (mix));
+            }
+            t.confere ("o arquivo antigo continua inteiro, sem sobras", abrir (mix, bits).getNumSamples() == len && lugar.getNumberOfChildFiles (juce::File::findFiles) == 1);
+            t.g->pressRec (4); t.confere ("gravando: nao exporta", ! t.g->exporta (lugar.getChildFile ("x.wav")) && t.g->exportaFaixas (lugar.getChildFile ("x"), fx) == 0 && ! lugar.getChildFile ("x").exists());
+            t.continuo = nullptr; t.g->undo(); t.g->reset(); t.confere ("sem loop: nao exporta", ! t.g->exporta (lugar.getChildFile ("x.wav")));
+            fecha (t, "EXPORTAR");
+        }
+
         // emenda: som sustentado (período cabe certo no loop) não pode estalar, nem com 2 voltas e Desfazer
         {
             TesteLoop t; t.g->addTrack (1); t.g->addTrack (2);
@@ -461,6 +534,14 @@ struct TesteLoop
             float pico = 0; for (size_t i = (size_t) (3.6 * fs); i < (size_t) (5.2 * fs); ++i) pico = juce::jmax (pico, std::abs (m.ouvido[i]));
             m.confere ("o clique nao e gravado", pico < 0.01f, juce::String (pico, 4));
             m.g->setMetronomo (true); m.ate (11.6);
+            // volume próprio: 0 silencia, 80 é o nível de sempre e não mexe na bateria
+            auto maior = [&m] (double t0, double t1) { float x = 0; for (auto i = (size_t) (t0 * fs); i < (size_t) (t1 * fs) && i < m.ouvido.size(); ++i) x = juce::jmax (x, std::abs (m.ouvido[i])); return x; };
+            m.g->setMuted (1, true); m.ate (13.0); m.ate (15.0); const float normal = maior (13.0, 14.9);
+            m.g->setMetronomoVolume (0); m.ate (15.5); m.ate (17.5); const float zero = maior (15.6, 17.4);
+            m.g->setMetronomoVolume (40); m.ate (18.0); m.ate (20.0); const float meio = maior (18.1, 19.9);
+            m.g->setMetronomoVolume (80); m.ate (20.5); m.ate (22.5); const float volta = maior (20.6, 22.4);
+            m.confere ("volume do metronomo", normal > 0.3f && zero < 1.0e-4f && std::abs (meio / normal - 0.25f) < 0.01f && std::abs (volta - normal) < 0.002f,
+                       juce::String (normal, 4) + " " + juce::String (zero, 4) + " " + juce::String (meio, 4) + " " + juce::String (volta, 4));
             fecha (m, "METRONOMO");
         }
 

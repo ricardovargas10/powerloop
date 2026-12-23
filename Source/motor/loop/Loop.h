@@ -47,8 +47,8 @@ public:
         blocoMs = juce::Time::getMillisecondCounterHiRes();
         blocoN = n;
 
-        const float dv = drumVolume.load();
-        if (volBateria < 0.0f) volBateria = dv;
+        const float dv = drumVolume.load(), cv = clickVolume.load();
+        if (volBateria < 0.0f) { volBateria = dv; volClique = cv; }
         const bool drumsRunning = drumsOn.load (std::memory_order_relaxed);
         const int beatLen = stepStart[4];
 
@@ -150,7 +150,8 @@ public:
             }
 
             volBateria += (dv - volBateria) * 0.002f;
-            const float d = drums.renderDrums() * volBateria + drums.renderClick() * 0.8f;
+            volClique += (cv - volClique) * 0.002f;
+            const float d = drums.renderDrums() * volBateria + drums.renderClick() * volClique;
             L[i] = liveL + addL + d;
             R[i] = liveR + addR + d;
         }
@@ -213,6 +214,7 @@ public:
     float getBpm() const                  { return bpm; }
     void setMode (int m)                  { mode.store (juce::jlimit (0, 2, m)); }
     void setDrumVolume (float v0to100)    { const float g = v0to100 / 100.0f; drumVolume.store (g * g * 1.2f); }
+    void setMetronomoVolume (float v0to100) { const float g = v0to100 / 100.0f; clickVolume.store (g * g * 1.25f); }   // 80 = o nível de sempre
     void setPattern (int lane, int mask)  { if (lane >= 0 && lane < 3) pattern[lane].store ((uint16_t) mask); }
     void setCountIn (bool on)             { countIn.store (on); }
     void setMetronomo (bool on)           { metronomo.store (on); }
@@ -534,6 +536,11 @@ public:
     juce::var takePeaks();
 
     // ===== salvar e abrir loops =====
+    // Exportar para outros programas: uma volta do loop em WAV de 24 bits, como se ouve (a bateria e o metrônomo não entram).
+    bool exporta (const juce::File& arquivo) const;
+    // um arquivo por faixa gravada, com as mudas também; faixas: [{ id, nome }]. Devolve quantos gravou (0 = não deu)
+    int exportaFaixas (const juce::File& pasta, const juce::var& faixas) const;
+
     // pasta do loop: faixa-N.wav (as camadas somadas) + projeto.json. Todas as faixas têm o tamanho do loop inteiro.
     bool saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra);
     bool comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra);
@@ -980,6 +987,9 @@ private:
     static bool fechaGravador (Gravador&);
     std::shared_ptr<Gravador> guardando;
 
+    struct Parte { juce::File arquivo; std::vector<const Track*> faixas; };
+    bool exportaPartes (const std::vector<Parte>& partes) const;
+
     std::unique_ptr<Audio> readWav (const juce::File& file, juce::AudioFormatManager& fm, int& total);
 
     static double barra (float pico) { return pico < quieto ? 0.0 : std::round (juce::jmin (1.0f, pico) * 1000.0f) / 1000.0; }
@@ -1034,7 +1044,7 @@ private:
 
     double fs = 48000;
     float bpm = 92;
-    float volBateria = -1.0f;                                  // desliza até o volume pedido
+    float volBateria = -1.0f, volClique = 0.8f;                // deslizam até o volume pedido
     int latency = 0, saidaLat = 0, micLatency = 0, blocoN = 0, fadeIn = 144, fadeOut = 720, cruza = 240;
 
     // o loop (com a trava)
@@ -1054,7 +1064,7 @@ private:
     bool fillThisBar = false, crashNow = false;
 
     std::atomic<int> mode { 2 }, drumPosShared { 0 }, instAtual { 0 };
-    std::atomic<float> drumVolume { 0.43f };
+    std::atomic<float> drumVolume { 0.43f }, clickVolume { 0.8f };
     std::atomic<uint16_t> pattern[3];
     std::atomic<bool> countIn { false }, fillRequest { false }, drumsOn { false };
 

@@ -267,6 +267,23 @@
       vai("palco"); $$('[data-pagina="palco"] [data-ir]').forEach((b, i) => { b.click(); t.igual("atalho " + i, pagina(), ["presets", "timbre", "loops"][i]); });
     }],
 
+    ["Exportar o loop em WAV", "cena=cheia", async t => {
+      vai("loops"); MOTOR.limpar(); $("#loopExportar .dd-btn").click(); t.igual("opções", $$("#loopExportar .dd-opt b").map(e => e.textContent), ["Loop completo", "Faixas separadas"]); $$("#loopExportar .dd-opt")[0].click();
+      escreve(faixa(1).querySelector(".t-input"), "Base"); abreLista("#loopExportar", "Faixas separadas");
+      t.igual("comandos", MOTOR.comandos("loop.exportar").map(v => [v.nome, v.separadas, v.titulo, v.faixas.map(f => f.id + f.nome)]), [["Loop atual", false, "Exportar loop", ["1Faixa 1", "2Faixa 2", "3Faixa 3", "4Faixa 4"]], ["Loop atual", true, "Pasta de destino", ["1Base", "2Faixa 2", "3Faixa 3", "4Faixa 4"]]]);
+      t.igual("o botão não muda de nome", $("#loopExportar .dd-value").textContent, "Exportar"); MOTOR.emitir("loopExportado", "Refrão.wav"); t.ok("avisa", document.body.textContent.includes("Exportado: Refrão.wav"));
+      MOTOR.emitir("loopAberto", { nome: "Refrão", faixas: [{ id: 21, nome: "Riff", vol: 50, mudo: false, instrumento: 0 }] }); await espera(20); MOTOR.limpar(); MOTOR.emitir("transporte", MOTOR.transporte({ dur: 4, faixas: [{ id: 21, estado: "tocando", instrumento: 0, gravado: 0, contagem: 0 }] })); abreLista("#loopExportar", "Loop completo"); t.igual("nome do loop aberto", MOTOR.comandos("loop.exportar")[0].nome, "Refrão");
+      $("#btnNovo").click(); $("#novoSim").click(); MOTOR.emitir("transporte", MOTOR.transporte({ dur: 0, faixas: [] })); t.ok("sem gravação: desligado", $("#loopExportar .dd-btn").disabled);
+    }],
+
+    ["Volume do metrônomo: próprio, fora dos presets e guardado com os ajustes", "salvos=0.3.1", async t => {
+      vai("ritmo"); t.igual("de fábrica", [$('[data-regua="metronomo.volume"]').value, MOTOR.ultimo["metronomo.volume"]], ["80", 80]); MOTOR.limpar();
+      regua("metronomo.volume", 30); await espera(40); t.igual("comando", [MOTOR.ultimo["metronomo.volume"], MOTOR.ultimo["bateria.volume"]], [30, 41]);
+      await espera(1100); const d = Object.fromEntries(MOTOR.comandos("dados.salvar").map(x => [x.chave, JSON.parse(x.valor)])); t.igual("guardado nos ajustes", [d.app && d.app.metronomo, JSON.stringify(d.atual || {}).includes("metronomo")], [30, false]);
+      const { lerSalvos } = await import("/estado/salvos.js"); lerSalvos({ app: JSON.stringify({ versao: 1, volume: 50, metronomo: 62 }) }); await espera(40); t.igual("volta ao abrir", MOTOR.ultimo["metronomo.volume"], 62);
+      lerSalvos({ app: JSON.stringify({ versao: 1, volume: 50 }) }); await espera(40); t.igual("ajustes da 0.4.2: fica como está", MOTOR.ultimo["metronomo.volume"], 62);
+    }],
+
     ["Loop novo: confirma quando há gravação", "cena=cheia", async t => {
       vai("loops"); MOTOR.limpar(); $("#btnNovo").click(); t.igual("pergunta", [$("#loopConfirma").hidden, MOTOR.log.length], [false, 0]); $("#novoNao").click(); t.igual("cancelou", [$("#loopConfirma").hidden, $$(".track").length, MOTOR.log.length], [true, 4, 0]);
       $("#btnNovo").click(); $("#novoSim").click(); t.igual("comandos", MOTOR.log.map(c => c.acao).filter(a => a !== "faixa.vol"), ["loop.reiniciar", "faixa.nova", "faixa.nova", "faixa.nova", "faixa.nova"]); t.igual("faixas novas", $$(".track").map(e => e.dataset.estado), ["vazia", "vazia", "vazia", "vazia"]); t.igual("nome", $("#loopNome").textContent, "Loop atual");

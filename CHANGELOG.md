@@ -13,6 +13,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.3] - 2026-12-23
+
+### Novo
+- **Exportar**, na página Loops: o loop completo em um arquivo WAV ou um arquivo por faixa, em 24 bits. Corte, trechos aparados e volumes são mantidos. A bateria e o metrônomo não são incluídos.
+- **Volume do metrônomo**, na página Ritmo. O ajuste também vale para a contagem e não depende do preset.
+
 ## [0.4.2] - 2026-12-23
 
 ### Novo

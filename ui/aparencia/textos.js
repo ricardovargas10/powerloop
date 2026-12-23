@@ -13,8 +13,9 @@ export const T = {
     atual: "Loop atual", semGravacao: "Sem gravações", resumo: (s, n) => `${s.toFixed(1).replace(".", ",").replace(",0", "")} s, ${n} ${n === 1 ? "faixa gravada" : "faixas gravadas"}`, descartar: "Fechar as faixas atuais?",
     botoes: {
       contagem: ["Contagem", "Um compasso antes da gravação"], metronomo: ["Metrônomo", "Somente no monitor, fora da gravação"],
-      desfazer: ["Desfazer"], gravadas: "Importar da biblioteca", novo: "Novo loop", adicionar: "Nova faixa"
+      desfazer: ["Desfazer"], gravadas: "Importar da biblioteca", novo: "Novo loop", exportar: "Exportar", adicionar: "Nova faixa"
     },
+    exportar: { completo: "Loop completo", umArquivo: "Um arquivo WAV", separadas: "Faixas separadas", porFaixa: "Um arquivo WAV por faixa", arquivo: "Exportar loop", pasta: "Pasta de destino", pronto: nome => "Exportado: " + nome },
     estados: { vazia: "Vazia", contagem: "Contagem", aguardando: "Pronta para gravar", gravando: "Gravando", tocando: "Reproduzindo", parada: "Parada" },
     contando: n => "Contagem " + n,
     gravando: tempo => "Gravando " + tempo,
@@ -36,7 +37,7 @@ export const T = {
   },
   bateria: {
     sequenciador: "Sequenciador", restaurar: "Restaurar", passo: (peca, n) => `${peca}, passo ${n}`, andamento: "Andamento", compasso: "Compasso", mixagem: "Mixagem",
-    metronomo: "Metrônomo", dicaMetronomo: "Somente no monitor, fora das gravações", ativar: "Ativar", ativado: "Ativado",
+    metronomo: "Metrônomo no loop", dicaMetronomo: "Somente no monitor, fora das gravações", ativar: "Ativar", ativado: "Ativado",
     maisDevagar: "Diminuir andamento", maisRapido: "Aumentar andamento", tap: "Tap tempo", dicaTap: "Definir o andamento pelo toque",
     virada: "Virada", dicaVirada: "No próximo compasso", iniciar: "Reproduzir", parar: "Parar",
     viradaParada: "Inicie a bateria para usar a virada", seguindo: bpm => bpm + " BPM"
@@ -108,6 +109,8 @@ export const T = {
     "loop-ja-existe": "Já existe um loop com este nome",
     "loop-nao-salvou": "Não foi possível salvar o loop",
     "loop-nao-abriu": "Não foi possível abrir o loop",
+    "exportar-gravando": "Exportação indisponível durante a gravação",
+    "loop-nao-exportou": "Não foi possível exportar o loop",
     "faixa-gravando": "Indisponível durante a gravação",
     "faixa-nao-abriu": "Não foi possível abrir a gravação",
     "loop-nao-renomeou": "Não foi possível renomear o loop",

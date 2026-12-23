@@ -173,6 +173,7 @@ private:
         else if (action == "bateria.modo")      g.setMode ((int) value);
         else if (action == "instrumento")       g.setInstrumentoAtual ((int) value);
         else if (action == "bateria.volume")    g.setDrumVolume ((float) (double) value);
+        else if (action == "metronomo.volume")  g.setMetronomoVolume ((float) (double) value);
         else if (action == "bateria.padrao")    { for (int i = 0; i < 3; ++i) g.setPattern (i, (int) value[i]); }
         else if (action == "bateria.virada")    g.requestFill();
         else if (action == "bateria.tocar")     g.setDrums (! g.drumsRunning());
@@ -218,6 +219,7 @@ private:
             sendLoopList();
         }
         else if (action == "loop.guardar")       { guardarSessao (value); return true; }
+        else if (action == "loop.exportar")      { exportar (value); return true; }
         else if (action == "loop.abrir")
         {
             auto res = g.loadProject (loopsFolder().getChildFile (value["nome"].toString()), (int) value["primeiroId"]);
@@ -394,6 +396,33 @@ private:
         g.comecaGuardar (pasta, v["faixas"], v["extra"]);
     }
 
+    // Exportar em WAV: o loop em um arquivo ou uma pasta com um arquivo por faixa. A pessoa escolhe o lugar na janela do Windows.
+    void exportar (const juce::var& v)
+    {
+        if (engine.groove.ocupado()) return aviso ("exportar-gravando");
+        const auto nome = cleanName (v["nome"].toString());
+        const bool separadas = (bool) v["separadas"];
+
+        auto gravar = [this, v, nome, separadas] (const juce::File& escolhido)
+        {
+            auto& g = engine.groove;
+            if (g.ocupado()) return aviso ("exportar-gravando");       // começou a gravar com a janela aberta
+            const auto destino = separadas ? escolhido.getChildFile (nome).getNonexistentSibling()
+                               : escolhido.hasFileExtension ("wav") ? escolhido : escolhido.getSiblingFile (escolhido.getFileName() + ".wav");
+            if (! (separadas ? g.exportaFaixas (destino, v["faixas"]) > 0 : g.exporta (destino))) return aviso ("loop-nao-exportou");
+            pastaExportar = destino.getParentDirectory();
+            browser.emitEventIfBrowserIsVisible ("loopExportado", destino.getFileName());
+        };
+
+        if (pastaExportar == juce::File()) pastaExportar = loopsFolder().getParentDirectory();
+        const auto sugestao = separadas ? pastaExportar : pastaExportar.getChildFile (nome + ".wav");
+
+        using B = juce::FileBrowserComponent;
+        seletor = std::make_unique<juce::FileChooser> (v["titulo"].toString(), sugestao, "*.wav", true, false, this);
+        seletor->launchAsync (separadas ? B::openMode | B::canSelectDirectories : B::saveMode | B::canSelectFiles | B::warnAboutOverwriting,
+                              [gravar] (const juce::FileChooser& f) { if (f.getResult() != juce::File()) gravar (f.getResult()); });
+    }
+
     void sendSincronia() { browser.emitEventIfBrowserIsVisible ("sincronia", engine.descreverSincronia()); }
 
     void sendDevices()
@@ -479,6 +508,8 @@ private:
     AtalhosGlobais globais;   // depois do browser: para antes dele ao fechar
     int ticks = 0;
     bool sessaoComecou = false;
+    juce::File pastaExportar;                          // a última escolhida, enquanto o programa está aberto
+    std::unique_ptr<juce::FileChooser> seletor;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };

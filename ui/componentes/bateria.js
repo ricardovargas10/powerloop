@@ -26,7 +26,7 @@ const html = () => `
       <div class="linha entre andar"><button class="bt q" data-e="bpmDown" aria-label="${B.maisDevagar}">${icone("tirar")}</button><p class="num"><b data-e="bpm"></b><span class="s">BPM</span></p><button class="bt q" data-e="bpmUp" aria-label="${B.maisRapido}">${icone("somar")}</button></div>
       <div class="linha entre"><span class="s">${B.compasso} 4/4</span><button class="bt" data-e="btnTap" title="${B.dicaTap}">${B.tap}</button></div>
     </section>
-    <section class="caixa cheia" aria-label="${B.mixagem}"><h2 class="t2">${B.mixagem}</h2>${regua("bateria.volume", T.transporte.bateria)}
+    <section class="caixa cheia" aria-label="${B.mixagem}"><h2 class="t2">${B.mixagem}</h2>${regua("bateria.volume", T.transporte.bateria)}${regua("metronomo.volume", T.transporte.metronomo)}
       <div class="ajuste curto"><div><p>${B.metronomo}</p><p class="xs">${B.dicaMetronomo}</p></div><button class="bt" data-e="ritmoMetro">${B.ativar}</button></div>
     </section>
   </div>

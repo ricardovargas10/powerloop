@@ -25,7 +25,7 @@ const HTML = id => `
     <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="${C.fim}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-aparos"></div><i class="playhead"></i></div>
   <label class="t-vol"><span class="s">${F.volume}</span><input type="range" min="0" max="100" aria-label="${F.volume}"></label>
-  <div class="t-actions"><button class="bt b-mute">${F.mudo}</button><button class="bt b-cut" title="${C.dicaCortar}">${C.cortar}</button><div class="dd t-menu dd-right"><button class="bt q liso dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${F.mais}"><span class="dd-value"></span>${icone("mais")}</button>${painel}</div><button class="grava"></button></div>
+  <div class="t-actions"><button class="bt b-mute">${F.mudo}</button><button class="bt b-cut" title="${C.dicaCortar}">${C.cortar}</button><div class="dd t-menu dd-acoes dd-right"><button class="bt q liso dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${F.mais}"><span class="dd-value"></span>${icone("mais")}</button>${painel}</div><button class="grava"></button></div>
   <div class="w-tools"><button class="bt b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="bt b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><button class="bt q b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("tirar")}</button><button class="bt q b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("somar")}</button><button class="bt b-ztudo" title="${C.dicaTudo}">${C.tudo}</button><button class="bt forte b-ok">${C.pronto}</button></div>
   <p class="w-info s num"></p>
 </article>`;

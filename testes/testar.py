@@ -16,6 +16,7 @@ O que confere:
 
 Usa o Edge sem janela e o Pillow (pip install pillow). Nada do que está salvo no PC é lido ou alterado.
 """
+import ctypes
 import hashlib
 import http.server
 import json
@@ -27,6 +28,7 @@ import sys
 import tempfile
 import threading
 import time
+import wave
 import zipfile
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
@@ -128,6 +130,25 @@ def testar_pacote(exe):
     confere("sem caminhos de teste no programa", b"scratchpad" not in dados)
 
 
+# ---------- as janelas de "Salvar como" do Windows, confirmadas pelo teste ----------
+def confirmar_janelas(titulos, vistas, fim):
+    u = ctypes.windll.user32
+    tipo = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def olha(janela, _):
+        classe, titulo = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(200)
+        u.GetClassNameW(ctypes.c_void_p(janela), classe, 64)
+        u.GetWindowTextW(ctypes.c_void_p(janela), titulo, 200)
+        if classe.value == "#32770" and titulo.value in titulos and u.IsWindowVisible(ctypes.c_void_p(janela)):
+            if titulo.value not in vistas:
+                vistas.append(titulo.value)
+            u.PostMessageW(ctypes.c_void_p(janela), 0x0111, ctypes.c_void_p(1), None)      # WM_COMMAND, botão padrão (Salvar)
+        return True
+
+    while not fim.wait(0.3):
+        u.EnumWindows(tipo(olha), None)
+
+
 # ---------- a tela dentro do programa, em uma pasta separada e sem abrir os aparelhos de som ----------
 def testar_programa(exe, tmp):
     print("\nPrograma")
@@ -153,7 +174,22 @@ def testar_programa(exe, tmp):
             return ["o programa não fechou"]
         return json.loads(open(r, encoding="utf-8-sig").read()) if os.path.isfile(r) and open(r, encoding="utf-8-sig").read(1) == "[" else ["sem resultado"]
 
-    confere("abre, toca nos botões, salva e abre um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
+    vistas, fim = [], threading.Event()
+    threading.Thread(target=confirmar_janelas, args=(("Exportar loop", "Pasta de destino"), vistas, fim), daemon=True).start()
+    confere("abre, toca nos botões, salva, abre e exporta um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
+    fim.set()
+
+    def wav(*nome):
+        p = os.path.join(pasta, *nome)
+        if not os.path.isfile(p):
+            return None
+        with wave.open(p, "rb") as w:
+            return w.getnchannels(), w.getsampwidth() * 8, round(w.getnframes() / w.getframerate(), 2)
+    lp = json.load(open(os.path.join(pasta, "Loops", "0.2.12 aparado", "projeto.json"), encoding="utf-8"))["loop"]
+    quer = (2, 24, round((lp["len"] - sum(b - a for a, b in lp["aparos"])) / lp["taxa"], 2))
+    separados = sorted(os.listdir(os.path.join(pasta, "0.2.12 aparado"))) if os.path.isdir(os.path.join(pasta, "0.2.12 aparado")) else []
+    tem = [wav("0.2.12 aparado.wav")] + [wav("0.2.12 aparado", a) for a in separados]
+    confere("exportação em WAV de 24 bits, com o tamanho do loop", vistas == ["Exportar loop", "Pasta de destino"] and len(separados) == 3 and all(x == quer for x in tem), f"janelas {vistas}, arquivos {separados}, {tem}, esperado {quer}")
     confere("aberto de novo, tudo volta como estava", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
     confere("abre os aparelhos de som do computador (com volume zero)", *(lambda f: (not f, "; ".join(f)))(rodar(3)))
     def faixas(nome):

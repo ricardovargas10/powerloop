@@ -20,6 +20,8 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       ok("lista de loops", await ate(() => $$('[data-e="loopList"] .m-row').length === 5), $$('[data-e="loopList"] .m-row').length);
       $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("0.2.12 aparado")).querySelector('[data-a="abrir"]').click();
       ok("abriu o loop com 3 faixas e a onda", await ate(() => $$(".track").length === 3 && $$(".track .wave > svg").length === 3), $$(".track .wave > svg").length);
+      const exportar = async (qual, aviso) => { E("loopExportar").querySelector(".dd-btn").click(); E("loopExportar").querySelectorAll(".dd-opt")[qual].click(); return ate(() => aviso.test(document.body.textContent)); };
+      ok("exporta o loop, na janela do Windows", await exportar(0, /Exportado: 0\.2\.12 aparado\.wav/)); ok("exporta as faixas, na janela do Windows", await exportar(1, /Exportado: 0\.2\.12 aparado(?!\.wav)/));
       ok("abrir um loop leva aos Loops", !$('[data-pagina="loops"]').hidden); E("tTocar").click();
       ok("toca: o marcador anda", await ate(() => E("tTocarTxt").textContent === "Parar" && +E("tracks").style.getPropertyValue("--pos") > 0.02), E("tTocarTxt").textContent); ok("posição no transporte", /\d:\d\d \/ \d:\d\d/.test(E("tPosicao").textContent), E("tPosicao").textContent);
       E("tTocar").click(); E("tBateria").click();

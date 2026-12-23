@@ -2,9 +2,10 @@
 import { componente } from "./componente.js";
 import { icone } from "./icones.js";
 import { faixa } from "./faixa.js";
+import { lista, campoLista } from "./lista.js";
 import { ligarBotao } from "./controles.js";
 import { loop, naLista, naFaixa, noTransporte, noMarcador, novaFaixa, novoLoop, desfazer, temSom } from "../estado/loop.js";
-import { loops, nosLoops, fecharLoop } from "../estado/salvos.js";
+import { loops, nosLoops, fecharLoop, exportarLoop } from "../estado/salvos.js";
 import { ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
@@ -13,7 +14,7 @@ const html = () => `
 <div class="loops">
   <div class="linha entre quebra cabeca">
     <div><h1 class="t1 corta" data-e="loopNome"></h1><p class="s num" data-e="loopResumo"></p></div>
-    <div class="linha quebra" data-e="loopAcoes"><button class="bt" data-e="btnCount" title="${B.contagem[1]}">${B.contagem[0]}</button><button class="bt so-compacto" data-e="btnMetro" title="${B.metronomo[1]}">${B.metronomo[0]}</button><button class="bt q so-telefone" data-e="btnUndo" title="${B.desfazer[0]}" aria-label="${B.desfazer[0]}">${icone("desfazer")}</button><button class="bt" data-e="btnNovo">${B.novo}</button><button class="bt forte" data-e="btnSaveLoop">${T.geral.salvar}</button></div>
+    <div class="linha quebra" data-e="loopAcoes"><button class="bt" data-e="btnCount" title="${B.contagem[1]}">${B.contagem[0]}</button><button class="bt so-compacto" data-e="btnMetro" title="${B.metronomo[1]}">${B.metronomo[0]}</button><button class="bt q so-telefone" data-e="btnUndo" title="${B.desfazer[0]}" aria-label="${B.desfazer[0]}">${icone("desfazer")}</button>${campoLista({ e: "loopExportar", rotulo: B.exportar, classes: "dd-acoes dd-right", botao: "bt" })}<button class="bt" data-e="btnNovo">${B.novo}</button><button class="bt forte" data-e="btnSaveLoop">${T.geral.salvar}</button></div>
     <div class="linha quebra" data-e="loopConfirma" hidden><span class="t3">${L.descartar}</span><button class="bt forte" data-e="novoSim">${B.novo}</button><button class="bt" data-e="novoNao">${T.geral.cancelar}</button></div>
   </div>
   <div class="tracks" data-e="tracks"></div>
@@ -27,6 +28,9 @@ export function loopStation() {
   c.ouvir(c.$("btnSaveLoop"), "click", () => ir("biblioteca", "loops", true));
   c.ouvir(c.$("btnGravadas"), "click", () => ir("biblioteca", "gravadas"));
   ligarBotao(c, c.$("btnCount"), "loop.contagem"); ligarBotao(c, c.$("btnMetro"), "loop.metronomo");
+
+  const X = L.exportar, exportar = c.$("loopExportar").querySelector(".dd-btn");
+  c.aoRemover(lista(c.$("loopExportar"), { rotulo: () => B.exportar, opcoes: () => [{ valor: false, titulo: X.completo, sub: X.umArquivo }, { valor: true, titulo: X.separadas, sub: X.porFaixa }], escolher: o => exportarLoop(o.valor) }).remover);
 
   // loop novo: com algo gravado, confirma no próprio lugar dos botões
   const perguntar = sim => { c.$("loopAcoes").hidden = sim; c.$("loopConfirma").hidden = !sim; if (sim) c.$("novoNao").focus(); };
@@ -49,6 +53,7 @@ export function loopStation() {
     const gravadas = loop.faixas.filter(f => f.estado !== "vazia").length;
     c.$("loopNome").textContent = loops.aberto || L.atual;
     c.$("loopResumo").textContent = loop.existe ? L.resumo(loop.dur, gravadas) : L.semGravacao;
+    exportar.disabled = !loop.existe;
   }
   function marcar() {
     caixa.classList.toggle("com-loop", loop.existe); caixa.classList.toggle("gravando", loop.gravando);
