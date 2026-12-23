@@ -1,0 +1,19 @@
+/* Página Ritmo */
+.ritmo { gap: 20px; }
+.ritmo .cabeca .seg { margin-right: auto; margin-left: 8px; }
+[data-e="btnFill"].on { animation: blink .5s infinite; }
+.estilos { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; }
+.estilo { background: var(--painel); border-radius: 12px; min-height: 60px; padding: 0 16px; font-weight: 600; }
+.estilo:hover { background: var(--painel-2); }
+.estilo.on { background: var(--destaque); color: var(--sobre-destaque); }
+.steps { display: grid; grid-template-columns: 76px repeat(16, minmax(0,1fr)); gap: 6px; align-items: center; margin-top: 8px; }
+.cell { height: 56px; border-radius: var(--canto-interno); background: var(--passo); }
+.cell.q { background: var(--passo-forte); }
+.cell:hover { background: var(--linha); }
+.cell.hit { background: var(--destaque); }
+.cell.now { box-shadow: 0 0 0 2px var(--texto); }
+.andar { margin: 6px 0 14px; }
+.andar b { font-size: 64px; font-weight: 700; line-height: 1; margin-right: 8px; }
+.ritmo .ajuste { padding: 12px 0 0; margin-top: 8px; }
+@container corpo (max-width: 860px) { .estilos { grid-template-columns: repeat(3, minmax(0,1fr)); } .steps { gap: 4px; } .cell { height: 48px; } .ritmo .cabeca .seg { margin-left: 0; } }
+@container corpo (max-width: 620px) { .steps { grid-template-columns: repeat(8, minmax(0,1fr)); } .steps .lane { grid-column: 1 / -1; margin-top: 8px; } }

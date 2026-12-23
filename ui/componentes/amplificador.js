@@ -1,32 +1,30 @@
 // Amplificador e caixa. O alto-falante mexe com o som que sai.
-import { componente, ligarBotoes, ligarLuz } from "./componente.js";
-import { ler, alternar } from "../estado/estado.js";
+import { componente, ligarBotoes } from "./componente.js";
+import { giratorio, ligarChave } from "./controles.js";
+import { ler } from "../estado/estado.js";
 import { nosNiveis } from "../estado/aparelhos.js";
 import { AMPLIFICADOR } from "../estado/parametros.js";
-import { caixa, giratorio } from "./caixa.js";
+import { restaurar } from "../estado/cadeia.js";
 import { T } from "../aparencia/textos.js";
 
+const A = T.amplificador;
 const html = () => `
-<div class="amp">
-  ${caixa({ classes: "amp-head", corpo: `
-    <div class="amp-row">
-      <div class="amp-brand"><div class="p-title" data-e="ampTitle"></div><div class="p-sub" data-e="ampSub"></div></div>
-      <button class="power" data-e="ampPower" title="${T.amplificador.ligar}" aria-label="${T.amplificador.ligar}"><span class="jewel"></span><span class="toggle"></span></button>
-    </div>
-    <div class="amp-row"><div class="amp-knobs">${AMPLIFICADOR.map(([c, nome]) => giratorio("amp." + c, nome)).join("")}</div></div>` })}
-  <div class="amp-cab"><div class="grille"></div><div class="cab-badge" data-e="cabBadge"></div>${`<div class="speaker"><i class="cap"></i></div>`.repeat(2)}</div>
-</div>`;
+<article class="aparelho amp" aria-label="${A.nome}">
+  <div class="linha entre">
+    <div><h2 class="t1">${A.nome}</h2><p class="amp-sub" data-e="ampSub"></p></div>
+    <button class="chave" role="switch" data-e="ampPower" aria-label="${A.ligar}"></button>
+  </div>
+  <div class="giros">${AMPLIFICADOR.map(([c, nome]) => giratorio("amp." + c, nome, "knob arco")).join("")}</div>
+  <div class="linha entre fim"><div class="falantes" aria-hidden="true"><i class="speaker"><b></b></i><i class="speaker"><b></b></i></div><button class="bt sobre-cor" data-e="ampRestaurar">${T.timbre.restaurar}</button></div>
+</article>`;
 
 export function amplificador() {
   const c = componente(html()), falantes = [...c.el.querySelectorAll(".speaker")];
   ligarBotoes(c);
-  ligarLuz(c, "amp.on", c.el.querySelector(".amp-head"));
-  c.ouvir(c.$("ampPower"), "click", () => alternar("amp.on"));
-  c.observar("instrumento", () => {
-    const baixo = ler("instrumento") === 1, t = baixo ? T.amplificador.baixo : T.amplificador.guitarra;
-    c.el.classList.toggle("bass", baixo);
-    c.$("ampTitle").textContent = t.titulo; c.$("ampSub").textContent = t.sub; c.$("cabBadge").textContent = t.caixa;
-  });
+  ligarChave(c, c.$("ampPower"), "amp.on");
+  c.observar("amp.on", () => { c.el.classList.toggle("on", !!ler("amp.on")); c.el.classList.toggle("off", !ler("amp.on")); });
+  c.observar("instrumento", () => { const baixo = ler("instrumento") === 1; c.el.classList.toggle("bass", baixo); c.$("ampSub").textContent = baixo ? A.baixo : A.guitarra; });
+  c.ouvir(c.$("ampRestaurar"), "click", () => restaurar("amp"));
   let cone = 0, lado = 1;
   c.quando(nosNiveis, d => {
     const db = d.saida > 0 ? 20 * Math.log10(d.saida) : -100;

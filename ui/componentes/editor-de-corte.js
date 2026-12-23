@@ -13,7 +13,6 @@ export function editorDeCorte(c, f) {
   let vista = { a: 0, b: 1 }, alvo = null, ultimoFim = null, arrastando = null, espera = null;
   const aberto = () => t.classList.contains("cortando");
   const mudou = () => naFaixa.avisa(f, "corte");
-  const medir = () => t.dispatchEvent(new CustomEvent("medir", { bubbles: true }));
 
   // ---------- o pedaço que aparece ----------
   function limita(a, b) {
@@ -76,11 +75,11 @@ export function editorDeCorte(c, f) {
   // ---------- abrir e fechar ----------
   function abrir() {
     alvo = ultimoFim = null;
-    t.classList.add("cortando");
-    medir(); verTudoDoCorte(); posicionar(); marcar(); desenhar(); pedir();
+    t.classList.add("cortando"); q(".b-cut").classList.add("on");
+    verTudoDoCorte(); posicionar(); marcar(); desenhar(); pedir();
     q(".w-ini").focus();
   }
-  function fechar() { if (!aberto()) return; t.classList.remove("cortando"); medir(); posicionar(); }
+  function fechar() { if (!aberto()) return; t.classList.remove("cortando"); q(".b-cut").classList.remove("on"); agulha.style.left = agulha.style.display = ""; posicionar(); }
 
   // ---------- alças ----------
   function restaurar(i) { f.corte.aparos.splice(i, 1); ultimoFim = null; mudou(); enviarCorte(f, true); }
@@ -111,7 +110,7 @@ export function editorDeCorte(c, f) {
 
   // ---------- botões, roda do mouse e arrastar ----------
   const clique = (s, faz) => c.ouvir(q(s), "click", faz);
-  clique(".b-cut", abrir); clique(".b-ok", fechar); clique(".b-auto", corteAutomatico);
+  clique(".b-cut", () => aberto() ? fechar() : abrir()); clique(".b-ok", fechar); clique(".b-auto", corteAutomatico);
   clique(".b-zin", () => zoom(0.5, 0.5)); clique(".b-zout", () => zoom(2, 0.5)); clique(".b-ztudo", () => ver(0, 1));
   clique(".b-aparar", () => {
     if (f.corte.aparos.length >= MAX_APAROS) return;
@@ -133,7 +132,7 @@ export function editorDeCorte(c, f) {
   }, { passive: false });
   // arrastar o fundo anda pela gravação; clicar sem arrastar leva o marcador até ali
   c.ouvir(w, "pointerdown", e => {
-    if (!aberto() || e.target.closest(".w-alca, .w-tools, .w-aparo-x, .playhead")) return;
+    if (!aberto() || e.target.closest(".w-alca, .w-aparo-x, .playhead")) return;
     e.preventDefault(); w.setPointerCapture(e.pointerId); w.classList.add("andando");
     const r = w.getBoundingClientRect(), x0 = e.clientX, v0 = { ...vista };
     const move = ev => { const d = (x0 - ev.clientX) / r.width * (v0.b - v0.a); ver(v0.a + d, v0.b + d); };

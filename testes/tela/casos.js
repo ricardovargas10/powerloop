@@ -8,7 +8,7 @@
   const aponta = (el, tipo, x = 0, y = 0) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
   const escreve = (el, texto) => { el.value = texto; el.dispatchEvent(new Event("input", { bubbles: true })); };
   const faixa = n => $("#tracks").children[n - 1];
-  const pisa = id => $(`.pedals .p-${id} .fs`).click();
+  const pisa = id => $(`.tablado .p-${id} .pisa`).click(), regua = (id, v) => escreve($(`[data-regua="${id}"]`), v), aba = (g, v) => $(`[data-grupo="${g}"] [data-v="${v}"]`);
   const gira = (sel, dy) => { const d = $(sel + " .k-dial"); aponta(d, "pointerdown", 0, 200); aponta(d, "pointermove", 0, 200 - dy); aponta(d, "pointerup", 0, 200 - dy); };
   const vai = pagina => $(`.nav [data-ir="${pagina}"]`).click(), pagina = () => $$(".pagina").filter(p => !p.hidden).map(p => p.dataset.pagina).join();
   const abreLista = (raiz, titulo) => { $(raiz + " .dd-btn").click(); $$(raiz + " .dd-opt").find(o => o.querySelector("b").textContent === titulo).click(); };
@@ -34,7 +34,8 @@
       t.igual("instrumento", U.instrumento, 1);
       t.igual("padrão", U["bateria.padrao"], st.padrao.map(l => [...l].reduce((m, b, i) => m | (b === "1" ? 1 << i : 0), 0)));
       t.igual("o que aparece no botão", $('.knob[data-p="gate.limite"] .k-val').textContent, "-68 dB");
-      t.igual("título do amplificador", $("#ampTitle").textContent, "Baixo");
+      t.igual("título do amplificador", $("#ampSub").textContent, "Baixo, uma oitava abaixo, caixa 2x10");
+      t.igual("pedaleira: os que estavam ligados", $$("#cadeia .mini-nome").map(e => e.textContent), ["Wah Wah", "Compressor", "Fuzz", "Distorção Solo", "Distorção", "Saturação", "Chorus", "Eco", "Reverb de Mola"]);
     }],
 
     ["Preset antigo: pedais que não existiam ficam desligados", "salvos=antigo", async t => {
@@ -52,7 +53,7 @@
       const salvo = MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes").pop();
       t.igual("nome salvo", JSON.parse(salvo.valor).map(p => p.nome), ["Teste"]);
       t.igual("nome na barra", $("#presetNome").textContent, "Teste"); t.ok("o campo solta o teclado", document.activeElement === document.body);
-      gira('.knob[data-p="dist.drive"]', -90); gira('.knob[data-p="voz.eco"]', 50); pisa("fuzz"); pisa("mola"); pisa("gate"); $$('[data-grupo="eco.modo"] button')[0].click(); $("#ampPower").click(); await espera(60);
+      gira('.knob[data-p="dist.drive"]', -90); regua("voz.eco", 40); pisa("fuzz"); pisa("mola"); pisa("gate"); $$('[data-grupo="eco.modo"] button')[0].click(); $("#ampPower").click(); await espera(60);
       t.ok("mudou", JSON.stringify(antes) !== JSON.stringify(MOTOR.param));
       tecla("F1", "F1"); await espera(60);
       t.igual("voltou igual", Object.keys(antes).filter(id => Math.abs(antes[id] - MOTOR.param[id]) > 0.05).map(id => `${id}: ${antes[id]} → ${MOTOR.param[id]}`), []);
@@ -103,9 +104,9 @@
     }],
 
     ["Páginas: uma por vez, com o menu marcado", "", async t => {
-      t.igual("começa em", pagina(), "timbre");
-      for (const p of ["loops", "ritmo", "voz", "presets", "biblioteca", "ajustes", "mais", "timbre"]) { vai(p); t.igual(p, [pagina(), $$(".nav [aria-current]").map(b => b.dataset.ir).join()], [p, p]); }
-      const corpo = $(".corpo"); corpo.scrollTop = 200; const altura = corpo.scrollTop; vai("loops"); vai("timbre"); t.ok("volta na mesma altura", altura > 0 && corpo.scrollTop === altura, corpo.scrollTop);
+      t.igual("começa em", pagina(), "palco"); vai("timbre");
+      for (const p of ["palco", "loops", "ritmo", "voz", "presets", "biblioteca", "ajustes", "mais", "timbre"]) { vai(p); t.igual(p, [pagina(), $$(".nav [aria-current]").map(b => b.dataset.ir).join()], [p, p]); }
+      const corpo = $(".corpo"); vai("ajustes"); $('[data-aba="atalhos"]').click(); corpo.scrollTop = 200; const altura = corpo.scrollTop; vai("loops"); vai("ajustes"); t.ok("volta na mesma altura", altura > 0 && corpo.scrollTop === altura, corpo.scrollTop);
       $("#presetNome").click(); t.igual("nome do preset", pagina(), "presets"); $("#latencia").click(); t.igual("latência", [pagina(), $$('[data-pagina="ajustes"] [data-secao]').filter(x => !x.hidden).map(x => x.dataset.secao).join()], ["ajustes", "desempenho"]);
       $('[data-pagina="mais"] [data-ir="biblioteca"]').click(); t.igual("pelo Mais", pagina(), "biblioteca"); t.igual("na Biblioteca, pede a lista", MOTOR.comandos("loop.lista").length > 0, true);
     }],
@@ -119,7 +120,7 @@
       MOTOR.emitir("transporte", T({ faixas: T().faixas.map(f => ({ ...f, estado: f.id === 1 ? "tocando" : "vazia" })) })); t.igual("tocando", [$("#tPosicao").textContent, $("#tTocarTxt").textContent, $("#tAndou").style.transform], ["0:02 / 0:08", "Parar", "scaleX(0.25)"]);
       MOTOR.limpar(); rec(); t.igual("próxima vazia", MOTOR.comandos("faixa.rec").map(v => v.id), [2]);
       MOTOR.emitir("transporte", tudo("tocando")); MOTOR.limpar(); rec(); t.igual("sem vazia: faixa nova", [MOTOR.ultimo["faixa.nova"].id, MOTOR.comandos("faixa.rec").map(v => v.id)], [5, [5]]);
-      MOTOR.limpar(); $("#tTocar").click(); $("#tDesfazer").click(); $("#tBateria").click(); $("#tMetro").click(); $("#tMais").click(); t.igual("comandos", MOTOR.log.map(c => c.acao), ["loop.tocarTudo", "loop.desfazer", "bateria.tocar", "loop.metronomo", "bateria.bpm"]);
+      MOTOR.limpar(); $("#tTocar").click(); $("#tDesfazer").click(); $("#tBateria").click(); $("#tMetro").click(); $("#tMais").click(); t.igual("compasso e tempo", $$("#tBatidas > *").map(e => e.tagName === "B" ? e.textContent : +e.classList.contains("on")), ["1", 0, 0, 1, 0]); t.igual("comandos", MOTOR.log.map(c => c.acao), ["loop.tocarTudo", "loop.desfazer", "bateria.tocar", "loop.metronomo", "bateria.bpm"]);
       t.igual("andamento", [$("#tBpm").textContent, $("#bpm").textContent], ["93 BPM", "93"]); t.ok("metrônomo nos dois lugares", $("#tMetro").classList.contains("on") && $("#btnMetro").classList.contains("on"));
       const c = tudo("vazia"); c.faixas[0] = { ...c.faixas[0], estado: "contagem", contagem: 3 }; MOTOR.emitir("transporte", c); t.igual("contagem", $("#tPosicao").textContent, "3");
     }],
@@ -138,24 +139,24 @@
 
     ["Trocar um atalho", "", async t => {
       vai("ajustes"); $('[data-aba="atalhos"]').click();
-      const linha = $$(".m-key").find(l => l.firstElementChild.textContent === "Bateria");
+      const linha = $$(".m-key").find(l => l.firstElementChild.textContent === "Gravar faixa 1");
       linha.querySelector('[data-tipo="local"]').click(); tecla("KeyJ", "j");
-      const v = MOTOR.comandos("dados.salvar").filter(x => x.chave === "atalhos").pop(); t.igual("salvo", JSON.parse(v.valor).bateria, "KeyJ");
-      MOTOR.limpar(); tecla("KeyB", "b"); tecla("KeyJ", "j"); t.igual("só o novo", MOTOR.log.map(c => c.acao), ["bateria.tocar"]);
-      t.igual("na tela", $('[data-atalho="bateria"]').textContent, "J");
-      linha.isConnected || t.ok("a lista foi redesenhada", true); const g = $$(".m-key").find(l => l.firstElementChild.textContent === "Virada").querySelector('[data-tipo="global"]'); g.click(); tecla("KeyU", "u"); t.igual("global sem Ctrl ou Alt", $("#toastMsg").textContent, "Atalhos globais exigem Ctrl ou Alt"); vai("timbre"); MOTOR.limpar(); tecla("Digit1", "1"); t.igual("sair da página cancela a espera", MOTOR.log.map(c => c.acao), ["faixa.rec"]);
+      const v = MOTOR.comandos("dados.salvar").filter(x => x.chave === "atalhos").pop(); t.igual("salvo", JSON.parse(v.valor).rec1, "KeyJ");
+      MOTOR.limpar(); tecla("Digit1", "1"); tecla("KeyJ", "j"); t.igual("só o novo", MOTOR.log.map(c => c.acao), ["faixa.rec"]);
+      t.igual("na tela", $('#pistas [data-atalho="rec1"]').textContent, "J");
+      linha.isConnected || t.ok("a lista foi redesenhada", true); const g = $$(".m-key").find(l => l.firstElementChild.textContent === "Virada").querySelector('[data-tipo="global"]'); g.click(); tecla("KeyU", "u"); t.igual("global sem Ctrl ou Alt", $("#toastMsg").textContent, "Atalhos globais exigem Ctrl ou Alt"); vai("timbre"); MOTOR.limpar(); tecla("KeyJ", "j"); t.igual("sair da página cancela a espera", MOTOR.log.map(c => c.acao), ["faixa.rec"]);
     }],
 
     ["Faixas: adicionar, apagar, remover e desfazer", "", async t => {
       t.igual("começa com 4", MOTOR.comandos("faixa.nova").map(v => v.id), [1, 2, 3, 4]); MOTOR.limpar();
       $("#addTrack").click(); t.igual("nova", MOTOR.ultimo["faixa.nova"], { id: 5 });
-      faixa(2).querySelector(".b-clear").click(); t.igual("apagar", MOTOR.ultimo["faixa.apagar"], { id: 2 });
-      aponta(faixa(3).querySelector(".fs-rec"), "pointerdown"); t.igual("rec", MOTOR.ultimo["faixa.rec"].id, 3);
-      faixa(1).querySelector(".t-remove").click(); t.igual("remover", MOTOR.ultimo["faixa.remover"], { id: 1 });
+      MOTOR.emitir("transporte", MOTOR.transporte({ faixas: [1, 2, 3, 4, 5].map(id => ({ id, estado: id === 2 ? "tocando" : "vazia", instrumento: 0, gravado: 0, contagem: 0 })) })); abreLista('.track[data-id="2"] .t-menu', "Apagar gravação"); t.igual("apagar", MOTOR.ultimo["faixa.apagar"], { id: 2 });
+      aponta(faixa(3).querySelector(".grava"), "pointerdown"); t.igual("rec", MOTOR.ultimo["faixa.rec"].id, 3);
+      faixa(1).querySelector(".t-menu .dd-btn").click(); t.igual("vazia: nada para apagar", [...faixa(1).querySelectorAll(".t-menu .dd-opt b")].map(e => e.textContent), ["Remover faixa"]); faixa(1).querySelector(".t-menu .dd-opt").click(); t.igual("remover", MOTOR.ultimo["faixa.remover"], { id: 1 });
       t.igual("renumerou", $$(".t-num").map(e => e.textContent), ["1", "2", "3", "4"]); t.igual("nomes", $$(".t-input").map(e => e.value), ["Faixa 1", "Faixa 2", "Faixa 3", "Faixa 4"]);
       $("#toastBtn").click(); t.igual("desfazer", MOTOR.ultimo["faixa.restaurar"], { id: 1 }); t.igual("voltou no lugar", faixa(1).dataset.id, "1");
       abreLista('.track[data-id="2"] .t-inst', "Baixo"); t.igual("instrumento", MOTOR.ultimo["faixa.instrumento"], { id: 2, v: 1 });
-      gira('.track[data-id="2"] .t-vol .knob', 50); await espera(40); t.igual("volume", MOTOR.ultimo["faixa.vol"], { id: 2, v: 80 });
+      escreve($('.track[data-id="2"] .t-vol input'), 80); await espera(40); t.igual("volume", MOTOR.ultimo["faixa.vol"], { id: 2, v: 80 });
     }],
 
     ["Salvar o loop", "cena=cheia", async t => {
@@ -207,15 +208,15 @@
 
     ["Bateria", "", async t => {
       $("#bpmUp").click(); t.igual("+", MOTOR.ultimo["bateria.bpm"], 93); $("#bpmDown").click(); $("#bpmDown").click(); t.igual("−", MOTOR.ultimo["bateria.bpm"], 91);
-      $$("#drStyles .chip")[1].click(); t.igual("estilo Pop", MOTOR.ultimo["bateria.padrao"], [321, 4112, 21845]);
+      $$("#drStyles .estilo")[1].click(); t.igual("estilo Pop", MOTOR.ultimo["bateria.padrao"], [321, 4112, 21845]);
       $$("#steps .cell")[1].click(); t.igual("um passo", MOTOR.ultimo["bateria.padrao"][0], 323);
-      $$('[data-grupo="bateria.modo"] button')[1].click(); t.igual("Metrônomo", MOTOR.ultimo["bateria.modo"], 1); $("#drPlay").click(); t.igual("play", MOTOR.log.slice(-1)[0].acao, "bateria.tocar");
+      aba("bateria.modo", 1).click(); t.igual("Metrônomo", MOTOR.ultimo["bateria.modo"], 1); $("#drPlay").click(); t.igual("play", MOTOR.log.slice(-1)[0].acao, "bateria.tocar");
       t.igual("delay mostra o andamento", $(".p-delay .sync").textContent.trim(), "91 BPM");
     }],
 
     ["Voz e amplificador", "", async t => {
       const P = MOTOR.param; $("#vozMudoFs").click(); t.igual("mudo", P["voz.mudo"], 1); $("#vozOuvirFs").click(); t.igual("ouvir no fone", P["voz.fone"], 1); $("#voiceFs").click(); t.igual("efeitos", P["voz.on"], 0);
-      $$('[data-grupo="voz.harmonia"] .chip')[3].click(); t.igual("harmonia", P["voz.harmonia"], 3); $$('[data-grupo="voz.zoeira"] .chip')[2].click(); t.igual("modificador", P["voz.zoeira"], 2);
+      aba("voz.harmonia", 3).click(); t.igual("harmonia", P["voz.harmonia"], 3); aba("voz.zoeira", 2).click(); regua("voz.volume", 20); await espera(40); t.igual("régua", P["voz.volume"], 20); t.igual("modificador", P["voz.zoeira"], 2);
       $("#ampPower").click(); t.igual("amp", P["amp.on"], 0); abreLista("#ddInst", "Violão"); t.igual("instrumento", MOTOR.ultimo.instrumento, 2);
       $("#btnMetro").click(); t.igual("metrônomo", MOTOR.ultimo["loop.metronomo"], true); $("#btnCount").click(); t.igual("contagem", MOTOR.ultimo["loop.contagem"], true);
     }],
@@ -245,35 +246,62 @@
       MOTOR.cheia(); parado(); await espera(2400); t.igual("nada mudou: não guarda de novo", G().length, 1); faixa(1).querySelector(".b-mute").click(); await espera(2300); t.igual("mudou: guarda", G().length, 2);
     }],
 
+    ["Pedaleira: adicionar, abrir, restaurar e remover", "", async t => {
+      const nomes = () => $$("#cadeia > *").map(e => e.classList.contains("elo-amp") ? "amp" : e.querySelector(".mini-nome").textContent), aberto = () => $$(".tablado > .pedal").filter(e => !e.hidden).map(e => e.querySelector("h2").textContent).join() || ($(".amp").hidden ? "" : "amp"), item = id => $(`[data-pedal="${id}"]`), P = MOTOR.param;
+      vai("timbre"); t.igual("começa com", nomes(), ["Noise Gate", "Compressor", "Distorção", "amp", "Chorus", "Delay", "Reverb"]); t.igual("aberto", aberto(), "Noise Gate");
+      item("wah").click(); await espera(30); t.igual("adicionou no lugar certo, ligado e aberto", [nomes().slice(0, 3), P["wah.on"], aberto(), item("wah").lastElementChild.textContent], [["Noise Gate", "Wah Wah", "Compressor"], 1, "Wah Wah", "Na cadeia"]);
+      gira('.knob[data-p="wah.sens"]', 50); aba("wah.modo", 1).click(); await espera(30); t.ok("mudou", P["wah.sens"] !== 60 && P["wah.modo"] === 1); $("#pedalRestaurar").click(); await espera(30); t.igual("restaurou", [P["wah.sens"], P["wah.modo"], P["wah.on"]], [60, 0, 1]);
+      $("#pedalTirar").click(); await espera(30); t.igual("removeu e desligou", [nomes().includes("Wah Wah"), P["wah.on"], aberto()], [false, 0, "Compressor"]);
+      $("#cadeia .p-chorus .mini-corpo").click(); t.igual("clicar abre, sem ligar", [aberto(), P["chorus.on"]], ["Chorus", 0]); $("#cadeia .p-chorus .pisa").click(); t.igual("pisar liga", P["chorus.on"], 1);
+      $(".elo-amp").click(); t.igual("amplificador", aberto(), "amp"); MOTOR.emitir("atalho", "pedal.fuzz"); await espera(20); t.ok("ligar por atalho põe na cadeia", nomes().includes("Fuzz") && P["fuzz.on"] === 1); MOTOR.emitir("atalho", "pedal.fuzz"); t.ok("desligar por atalho não tira", nomes().includes("Fuzz") && P["fuzz.on"] === 0);
+      const d = $('.knob[data-p="amp.ganho"] .k-dial'); d.focus(); tecla("ArrowUp", "ArrowUp"); tecla("ArrowUp", "ArrowUp", { shiftKey: true }); await espera(30); t.igual("pelo teclado", [P["amp.ganho"], $('.knob[data-p="amp.ganho"] .k-val').textContent], [73, "73"]);
+      escreve($("#presetName"), "Com fuzz"); $("#presetAdd").click(); item("rev").click(); $("#pedalTirar").click(); item("eco").click(); await espera(20); tecla("F1", "F1"); await espera(60); t.igual("o preset guarda a cadeia, ligados ou não", nomes(), ["Noise Gate", "Compressor", "Fuzz", "Distorção", "amp", "Chorus", "Delay", "Reverb"]); t.igual("e desliga o que saiu", P["eco.on"], 0);
+    }],
+
+    ["Palco: presets, pedais e faixas", "salvos=antigo&cena=cheia", async t => {
+      const P = MOTOR.param, cartoes = () => $$("#timbres .preset"); t.igual("presets", [cartoes().length, cartoes()[0].querySelector(".t2").textContent, cartoes()[0].querySelector(".xs").textContent, cartoes()[0].querySelector(".key").textContent], [2, "Base", "Noise Gate, Distorção, Reverb", "F1"]);
+      cartoes()[0].click(); await espera(60); t.igual("carregou", [P["dist.on"], P["wah.on"], $("#presetNome").textContent, cartoes()[0].classList.contains("on")], [1, 0, "Base", true]); t.igual("pedais do preset", $$("#efeitos .mini-nome").map(e => e.textContent), ["Noise Gate", "Distorção", "Reverb"]);
+      $("#efeitos .p-dist .pisa").click(); t.igual("pisou", [P["dist.on"], $("#efeitos .p-dist").classList.contains("off"), $("#cadeia .p-dist").classList.contains("off")], [0, true, true]); $("#efeitos .p-dist").click(); t.igual("clicar no corpo também liga", P["dist.on"], 1);
+      t.igual("faixas", $$("#pistas .pista:not(.vago)").map(e => [e.querySelector("h3").textContent, e.querySelector(".situacao").textContent]), [["Faixa 1", "Reproduzindo"], ["Faixa 2", "Reproduzindo"], ["Faixa 3", "Gravando 0:03"], ["Faixa 4", "Vazia"]]); t.ok("onda", $("#pistas .pista .onda > svg"));
+      MOTOR.limpar(); aponta($$("#pistas .grava")[3], "pointerdown"); t.igual("gravar na 4", MOTOR.comandos("faixa.rec").map(v => v.id), [4]); cartoes()[1].click(); for (let i = 0; i < 100 && document.activeElement === document.body; i++) await espera(10); t.igual("lugar vago salva um preset", [pagina(), document.activeElement.dataset.e], ["presets", "presetName"]);
+      vai("palco"); $$('[data-pagina="palco"] [data-ir]').forEach((b, i) => { b.click(); t.igual("atalho " + i, pagina(), ["presets", "timbre", "loops"][i]); });
+    }],
+
+    ["Loop novo: confirma quando há gravação", "cena=cheia", async t => {
+      vai("loops"); MOTOR.limpar(); $("#btnNovo").click(); t.igual("pergunta", [$("#loopConfirma").hidden, MOTOR.log.length], [false, 0]); $("#novoNao").click(); t.igual("cancelou", [$("#loopConfirma").hidden, $$(".track").length, MOTOR.log.length], [true, 4, 0]);
+      $("#btnNovo").click(); $("#novoSim").click(); t.igual("comandos", MOTOR.log.map(c => c.acao).filter(a => a !== "faixa.vol"), ["loop.reiniciar", "faixa.nova", "faixa.nova", "faixa.nova", "faixa.nova"]); t.igual("faixas novas", $$(".track").map(e => e.dataset.estado), ["vazia", "vazia", "vazia", "vazia"]); t.igual("nome", $("#loopNome").textContent, "Loop atual");
+      MOTOR.limpar(); $("#btnNovo").click(); t.igual("vazio: não pergunta", MOTOR.log[0].acao, "loop.reiniciar");
+    }],
+
     ["O mesmo componente em dois lugares mostra sempre o mesmo valor", "", async t => {
       const [{ pedal }, { amplificador }, { voz }, { bateria }, { PEDAIS }] = await Promise.all(["componentes/pedal", "componentes/amplificador", "componentes/voz", "componentes/bateria", "estado/parametros"].map(m => import("/" + m + ".js")));
       const outro = document.createElement("div"); document.body.appendChild(outro);
       const pecas = [...PEDAIS.map(pedal), amplificador(), voz(), bateria()]; outro.append(...pecas.map(p => p.el));
       const tela = document.querySelector(".app"), dupla = s => [tela.querySelector(s), outro.querySelector(s)], iguais = (nome, s, ler) => { const [a, b] = dupla(s).map(ler); t.igual(nome, b, a); return a; };
-      const clica = (s, i = 1) => dupla(s)[i].click(), texto = e => e.textContent, ligado = e => e.classList.contains("on");
-      MOTOR.limpar(); clica(".p-fuzz .fs"); t.igual("um clique, um comando", MOTOR.log, [{ acao: "param", valor: { id: "fuzz.on", v: 1 } }]); t.ok("Fuzz ligado nos dois", iguais("Fuzz", ".p-fuzz", ligado));
+      const clica = (s, i = 1) => dupla(s)[i].click(), texto = e => e.textContent, ligado = e => e.classList.contains("on"), P = ".pedal.p-";
+      MOTOR.limpar(); clica(P + "comp .pisa"); t.igual("um clique, um comando", MOTOR.log, [{ acao: "param", valor: { id: "comp.on", v: 1 } }]); t.ok("Compressor ligado nos dois", iguais("Compressor", P + "comp", ligado));
       const d = dupla('.knob[data-p="rev.mix"] .k-dial')[1]; aponta(d, "pointerdown", 0, 200); aponta(d, "pointermove", 0, 150); aponta(d, "pointerup", 0, 150);
-      t.igual("botão giratório", iguais("Mix", '.knob[data-p="rev.mix"] .k-val', texto), "60"); iguais("ponteiro", '.knob[data-p="rev.mix"] .k-rot', e => e.style.transform);
-      clica('[data-grupo="eco.modo"] button:nth-child(3)'); t.ok("modo", iguais("Reverso", '[data-grupo="eco.modo"] button:nth-child(3)', ligado));
-      clica('[data-e="ampPower"]'); t.ok("amplificador desligado", !iguais("Amp", ".amp-head", ligado)); clica('[data-e="vozMudoFs"]', 0); t.ok("mudo da voz", iguais("Mudo", '[data-e="vozMudoFs"]', e => e.classList.contains("ligado")));
-      clica('[data-e="bpmUp"]'); t.igual("andamento", iguais("BPM", '[data-e="bpm"]', texto), "93"); iguais("delay", ".p-delay .sync", texto);
-      clica('[data-e="steps"] .cell:nth-child(3)'); t.ok("passo da bateria", iguais("passo", '[data-e="steps"] .cell:nth-child(3)', e => e.classList.contains("hit"))); clica('[data-e="drStyles"] .chip:nth-child(3)', 0); t.ok("estilo", iguais("Funk", '[data-e="drStyles"] .chip:nth-child(3)', ligado));
-      tecla("F1", "F1"); MOTOR.emitir("transporte", MOTOR.transporte({ bateria: true, passo: 4, instrumento: 1 })); t.igual("título", iguais("Baixo", '[data-e="ampTitle"]', texto), "Baixo"); t.igual("tocando", iguais("luz", '[data-e="drLed"] .led-txt', texto), "Reproduzindo");
-      pecas.forEach(p => p.remover()); t.igual("removidos", outro.childElementCount, 0); MOTOR.limpar(); clica(".p-fuzz .fs", 0); t.igual("o que ficou continua funcionando", [MOTOR.log.length, ligado(tela.querySelector(".p-fuzz"))], [1, false]);
+      t.igual("botão giratório", iguais("Mix", '.knob[data-p="rev.mix"] .k-val', texto), "60"); iguais("ponteiro", '.knob[data-p="rev.mix"] .k-rot', e => e.style.transform); iguais("anel", '.knob[data-p="amp.ganho"] .k-cheio', e => e.getAttribute("stroke-dasharray"));
+      clica('[data-grupo="eco.modo"] [data-v="2"]'); t.ok("modo", iguais("Reverso", '[data-grupo="eco.modo"] [data-v="2"]', ligado)); escreve(dupla('[data-regua="voz.reverb"]')[1], 44); t.igual("régua", iguais("Reverb da voz", '[data-regua="voz.reverb"]', e => e.value), "44");
+      clica('[data-e="ampPower"]'); t.ok("amplificador desligado", !iguais("Amp", ".amp", ligado)); clica('[data-e="vozMudoFs"]', 0); t.ok("mudo da voz", iguais("Mudo", '[data-e="vozMudoFs"]', ligado));
+      clica('[data-e="bpmUp"]'); t.igual("andamento", iguais("BPM", '[data-e="bpm"]', texto), "93"); iguais("delay", P + "delay .sync", texto);
+      clica('[data-e="steps"] .cell:nth-child(3)'); t.ok("passo da bateria", iguais("passo", '[data-e="steps"] .cell:nth-child(3)', e => e.classList.contains("hit"))); clica('[data-e="drStyles"] .estilo:nth-child(3)', 0); t.ok("estilo", iguais("Funk", '[data-e="drStyles"] .estilo:nth-child(3)', ligado));
+      MOTOR.emitir("transporte", MOTOR.transporte({ bateria: true, passo: 4, instrumento: 1 })); t.igual("título", iguais("Baixo", '[data-e="ampSub"]', texto), "Baixo, uma oitava abaixo, caixa 2x10"); t.igual("tocando", iguais("botão", '[data-e="drPlay"]', texto), "Parar"); t.ok("passo de agora", iguais("agora", '[data-e="steps"] .cell:nth-child(6)', e => e.classList.contains("now")));
+      pecas.forEach(p => p.remover()); t.igual("removidos", outro.childElementCount, 0); MOTOR.limpar(); clica(P + "comp .pisa", 0); t.igual("o que ficou continua funcionando", [MOTOR.log.length, ligado(tela.querySelector(P + "comp"))], [1, false]);
     }],
 
-    ["Dois Loop Stations ao mesmo tempo", "cena=cheia", async t => {
+    ["Duas páginas de Loops ao mesmo tempo", "cena=cheia", async t => {
       const { loopStation } = await import("/componentes/loop-station.js"), dois = loopStation(); vai("loops"); document.querySelector('[data-pagina="loops"]').appendChild(dois.el);
-      const um = document.querySelector(".app .looper"), F = (ls, n) => ls.querySelectorAll(".track")[n - 1], iguais = (nome, ler) => { const a = ler(um); t.igual(nome, ler(dois.el), a); return a; };
-      t.igual("faixas", iguais("faixas", ls => [...ls.querySelectorAll(".track")].map(x => x.dataset.id + x.dataset.estado)).length, 4); iguais("onda", ls => F(ls, 1).querySelectorAll(".wave rect").length); iguais("visor", ls => ls.querySelector(".lcd").textContent);
-      MOTOR.limpar(); escreve(F(dois.el, 1).querySelector(".t-input"), "Base"); t.igual("nome", iguais("nome", ls => F(ls, 1).querySelector(".t-input").value), "Base");
+      const um = document.querySelector(".app .loops"), F = (ls, n) => ls.querySelectorAll(".track")[n - 1], iguais = (nome, ler) => { const a = ler(um); t.igual(nome, ler(dois.el), a); return a; };
+      t.igual("faixas", iguais("faixas", ls => [...ls.querySelectorAll(".track")].map(x => x.dataset.id + x.dataset.estado)).length, 4); iguais("onda", ls => F(ls, 1).querySelectorAll(".wave rect").length); t.igual("resumo", iguais("resumo", ls => ls.querySelector('[data-e="loopResumo"]').textContent), "8 s, 3 faixas gravadas");
+      MOTOR.limpar(); escreve(F(dois.el, 1).querySelector(".t-input"), "Base"); t.igual("nome", iguais("nome", ls => F(ls, 1).querySelector(".t-input").value), "Base"); t.igual("nome no Palco", $("#pistas h3").textContent, "Base");
       F(dois.el, 2).querySelector(".b-mute").click(); t.igual("um comando", MOTOR.log, [{ acao: "faixa.mudo", valor: { id: 2, v: true } }]); t.ok("mudo", iguais("mudo", ls => F(ls, 2).classList.contains("muted")));
-      const d = F(dois.el, 1).querySelector(".k-dial"); aponta(d, "pointerdown", 0, 200); aponta(d, "pointermove", 0, 150); aponta(d, "pointerup", 0, 150); t.igual("volume", iguais("volume", ls => F(ls, 1).querySelector(".k-val").textContent), "80");
+      escreve(F(dois.el, 1).querySelector(".t-vol input"), 80); t.igual("volume", iguais("volume", ls => F(ls, 1).querySelector(".t-vol input").value), "80");
       F(um, 1).querySelector(".b-cut").click(); t.ok("o corte abre só onde foi pedido", !F(dois.el, 1).classList.contains("cortando")); F(um, 1).querySelector(".b-aparar").click();
-      F(dois.el, 1).querySelector(".b-cut").click(); t.igual("trecho aparado nos dois", iguais("aparos", ls => F(ls, 1).querySelectorAll(".w-aparo").length), 1);
+      F(dois.el, 1).querySelector(".b-cut").click(); t.igual("trecho aparado nos dois", iguais("aparos", ls => F(ls, 1).querySelectorAll(".w-aparo").length), 1); F(dois.el, 1).querySelector(".b-cut").click(); t.ok("Editar de novo fecha", !F(dois.el, 1).classList.contains("cortando"));
       dois.el.querySelector('[data-e="btnMetro"]').click(); t.ok("metrônomo", iguais("metrônomo", ls => ls.querySelector('[data-e="btnMetro"]').classList.contains("on")));
-      dois.el.querySelector('[data-e="addTrack"]').click(); t.igual("faixa nova", iguais("faixa nova", ls => ls.querySelectorAll(".track").length), 5); F(um, 4).querySelector(".t-remove").click(); t.igual("faixa removida", iguais("números", ls => [...ls.querySelectorAll(".t-num")].map(x => x.textContent)), ["1", "2", "3", "4"]);
-      dois.remover(); MOTOR.emitir("transporte", MOTOR.transporte({ tocando: false })); t.igual("o que ficou continua", um.querySelector('[data-e="lcdTrack"]').textContent, "1");
+      dois.el.querySelector('[data-e="addTrack"]').click(); t.igual("faixa nova", iguais("faixa nova", ls => ls.querySelectorAll(".track").length), 5); F(um, 4).querySelector(".t-menu .dd-btn").click(); F(um, 4).querySelector(".t-menu .dd-opt").click(); t.igual("faixa removida", iguais("números", ls => [...ls.querySelectorAll(".t-num")].map(x => x.textContent)), ["1", "2", "3", "4"]);
+      dois.remover(); escreve(F(um, 1).querySelector(".t-input"), "Outra"); t.igual("o que ficou continua", $("#pistas h3").textContent, "Outra");
     }],
 
     ["Avisos do programa: o código vira texto", "", async t => {

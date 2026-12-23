@@ -1,38 +1,33 @@
-// Canal de voz.
-import { componente, ligarBotoes, ligarGrupos, ligarLuz } from "./componente.js";
-import { ler, alternar } from "../estado/estado.js";
+// Página Voz: nível, tratamento, ambiência, harmonia e efeito.
+import { componente, ligarGrupos } from "./componente.js";
+import { opcoes, regua, ligarReguas, ligarBotao } from "./controles.js";
+import { medidor } from "./medidor.js";
 import { VOZ } from "../estado/parametros.js";
-import { caixa, giratorio, giratorios, etiquetas, pisar } from "./caixa.js";
+import { aparelhos as ap, nosAparelhos, nomeCurto } from "../estado/aparelhos.js";
 import { T } from "../aparencia/textos.js";
 
-const V = T.voz;
-const html = () => caixa({ classes: "voice", titulo: V.titulo, sub: V.sub, corpo: `
-  ${giratorios("voz.", VOZ.controles, 4, "knob sm")}
-  <div class="v-split">
-    <div class="v-block">
-      <div class="v-block-title"><span>${V.dobra}</span><span class="led sm lit"></span></div>
-      <div class="v-row v-centro">${giratorio("voz." + VOZ.dobra[0], VOZ.dobra[1], "knob sm")}</div>
-    </div>
-    <div class="v-block">
-      <div class="v-block-title"><span>${V.harmonia}</span><span class="led sm" data-e="luzHarmonia"></span></div>
-      ${etiquetas("voz.harmonia", VOZ.harmonia)}
-    </div>
+const V = T.voz, nomeDe = Object.fromEntries([...VOZ.controles, VOZ.dobra].map(([c, nome]) => [c, nome]));
+const reguas = ids => ids.map(id => regua("voz." + id, id === VOZ.dobra[0] ? V.dobra : nomeDe[id])).join("");
+const bloco = (titulo, corpo) => `<section class="caixa cheia"><h2 class="t2">${titulo}</h2>${corpo}</section>`;
+const html = () => `
+<div class="voz">
+  <div class="linha entre quebra cabeca">
+    <div class="linha quebra"><h1 class="t1">${T.paginas.voz}</h1><span class="linha s" data-e="vozNivel"><span data-e="vozAparelho"></span></span></div>
+    <div class="linha quebra"><button class="bt" data-e="voiceFs">${V.efeitos}</button><button class="bt" data-e="vozOuvirFs" title="${V.dicaOuvir}">${V.ouvir}</button><button class="bt" data-e="vozMudoFs" title="${V.dicaMudo}">${V.mudo}</button></div>
   </div>
-  <div class="v-block"><div class="v-block-title"><span>${V.modificador}</span></div>${etiquetas("voz.zoeira", VOZ.zoeira)}</div>
-  <div class="v-foot">
-    ${pisar({ e: "voiceFs", rotulo: V.efeitos })}
-    ${pisar({ e: "vozMudoFs", rotulo: V.mudo, atalho: "mudoVoz", classes: "fs fs-mudo", dica: V.dicaMudo })}
-    ${pisar({ e: "vozOuvirFs", rotulo: V.ouvir, classes: "fs fs-ouvir", dica: V.dicaOuvir })}
-  </div>` });
+  <div class="colunas">
+    ${bloco(V.tratamento, reguas(["limpeza", "compressor", "grave", "médio", "agudo"]))}${bloco(V.ambiencia, reguas(["reverb", "eco", "dobra", "volume"]))}
+    ${bloco(V.harmonia, opcoes("voz.harmonia", VOZ.harmonia))}${bloco(V.modificador, opcoes("voz.zoeira", VOZ.zoeira))}
+  </div>
+</div>`;
 
 export function voz() {
   const c = componente(html());
-  ligarBotoes(c); ligarGrupos(c); ligarLuz(c, "voz.on");
-  c.observar("voz.harmonia", () => c.$("luzHarmonia").classList.toggle("lit", ler("voz.harmonia") > 0));
-  c.ouvir(c.$("voiceFs"), "click", () => alternar("voz.on"));
-  [["vozMudoFs", "voz.mudo"], ["vozOuvirFs", "voz.fone"]].forEach(([e, id]) => {
-    c.ouvir(c.$(e), "click", () => alternar(id));
-    c.observar(id, () => c.$(e).classList.toggle("ligado", !!ler(id)));
-  });
+  ligarReguas(c); ligarGrupos(c);
+  ligarBotao(c, c.$("voiceFs"), "voz.on"); ligarBotao(c, c.$("vozMudoFs"), "voz.mudo"); ligarBotao(c, c.$("vozOuvirFs"), "voz.fone");
+  c.$("vozNivel").prepend(c.usar(medidor("voz")));
+  const aparelho = () => { const nome = ap.vozEscolha === "auto" ? ap.vozDetectada : ap.vozEscolha; c.$("vozAparelho").textContent = nome ? nomeCurto(nome) : T.ajustes.semMicrofone; };
+  c.quando(nosAparelhos, aparelho);
+  aparelho();
   return c;
 }

@@ -38,16 +38,16 @@ SAIDA = os.path.join(PASTA, "dist", "testes")
 
 # em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric
 TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (390, 844), (360, 640)]
-PAGINAS = ("timbre", "loops", "ritmo", "voz", "presets", "biblioteca:loops", "biblioteca:gravadas", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre")
+PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "biblioteca:loops", "biblioteca:gravadas", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre")
 JANELAS = ("afinador", "sincronia", "corte", "instrumento")
 quadros = lambda quais, w, h: [(f"salvos=antigo&cena=cheia&abrir={a}", w, h) for a in quais]
 IMAGENS = {
-    "timbre-inteiro": (1440, 2300, [("salvos=0.3.1&cena=cheia", 1440, 2300)]),
+    "pedais": (4320, 3600, [("salvos=0.3.1&cena=cheia&abrir=timbre:" + p, 1440, 900) for p in ("gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "rev", "amp")]),
     "computador": (4320, 3600, quadros(PAGINAS, 1440, 900)),
     "janelas": (2880, 1800, quadros(JANELAS, 1440, 900)),
-    "vertical": (3456, 1536, quadros(PAGINAS[:4], 864, 1536)),
+    "vertical": (3456, 1536, quadros(PAGINAS[:3] + ("ritmo",), 864, 1536)),
     "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
-    "celular": (3120, 1688, quadros((*PAGINAS[:6], "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio"), 390, 844)[:16]),
+    "celular": (3120, 1688, quadros((*PAGINAS[:6], "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio"), 390, 844)),
 }
 GRUPOS = ("deitado", "em-pe", "tamanhos")      # um navegador para cada, ao mesmo tempo
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]

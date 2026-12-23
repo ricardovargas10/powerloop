@@ -1,0 +1,33 @@
+/* Palco: tudo grande, para tocar sem procurar */
+.palco { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 28px; min-height: calc(100cqh - 172px); }
+.palco > div { display: flex; flex-direction: column; gap: 28px; }
+.bloco { display: flex; flex-direction: column; gap: 14px; }
+.palco > :first-child > :first-child, .palco > :last-child > .bloco { flex: 1; }
+.atalho-da-pagina { min-height: 32px; flex: none; }
+.atalho-da-pagina:hover { color: var(--texto); }
+.timbres { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; flex: 1; }
+.preset { background: var(--painel); border-radius: 12px; padding: 16px; min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.preset .linha { width: 100%; }
+.preset:hover { background: var(--painel-2); }
+.preset.on { background: var(--destaque); color: var(--sobre-destaque); }
+.preset.on .xs { color: var(--sobre-destaque-fraco); }
+.preset.on .key { border-color: var(--sobre-destaque-fraco); }
+.preset.vago, .pista.vago { background: none; align-items: center; justify-content: center; }
+.efeitos { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.pistas { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; flex: 1; }
+.pista { background: var(--painel); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 180px; }
+.pista .onda { position: relative; flex: 1; min-height: 44px; overflow: hidden; }
+.pista .onda > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pista.muted .onda > svg { opacity: .3; }
+.pista.rec .situacao { color: var(--erro-texto); }
+.empty { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed var(--linha); }
+.agulha { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--texto); left: calc(var(--pos, 0) * 100%); display: none; }
+.com-loop .pista:not([data-estado="vazia"]) .agulha { display: block; }
+@container corpo (max-width: 860px) { .palco { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; } }
+@container corpo (max-width: 460px) {
+  .efeitos { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .preset { padding: 12px; min-height: 88px; }
+  .preset .key, .pista .key { display: none; }
+  .pistas { gap: 10px; }
+  .pista { padding: 12px; min-height: 160px; }
+}

@@ -1,6 +1,4 @@
-/* Página, letras e o suporte dos equipamentos.
-   As peças se arrumam pela medida do lugar em que estão ("lugar" é o suporte, "corpo" é a página), e não da janela:
-   assim, a mesma peça cabe em qualquer página. */
+/* Página e letras */
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
 html, body { height: 100%; }
 body { background: var(--fundo); color: var(--texto); font: 400 var(--letra-texto)/1.4 var(--letra); overflow: hidden; }
@@ -19,10 +17,4 @@ h1, h2 { font: inherit; }
 .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ic-mais { stroke-width: 3; }
-.board {
-  background: repeating-linear-gradient(180deg, transparent 0 60px, var(--trilho-fenda) 60px 70px), linear-gradient(180deg, var(--trilho-1), var(--trilho-2));
-  border-radius: 16px; padding: 18px; box-shadow: inset 0 2px 14px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.05);
-  container: lugar / inline-size; position: relative;
-}
 @keyframes blink { 50% { opacity: .25; } }
-@media (max-width: 640px) { .board { padding: 10px; } }

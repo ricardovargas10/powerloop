@@ -5,13 +5,13 @@ import { nav, naNavegacao, ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
 const P = T.paginas;
-export const EM_MAIS = ["presets", "biblioteca", "ajustes"];
+export const EM_MAIS = ["voz", "presets", "biblioteca", "ajustes"];
 const item = (id, classe = "") => `<button class="${classe}" data-ir="${id}">${icone(id)}<span>${P[id]}</span></button>`;
 const html = () => `
 <nav class="nav" aria-label="${P.nome}">
   <div class="logo">${marca}<span>PowerLoop</span></div>
-  ${["timbre", "loops", "ritmo", "voz"].map(id => item(id)).join("")}
-  ${item("presets", "extra")}${item("biblioteca", "extra")}${item("ajustes", "extra fim")}
+  ${["palco", "timbre", "loops", "ritmo"].map(id => item(id)).join("")}
+  ${item("voz", "extra")}${item("presets", "extra")}${item("biblioteca", "extra")}${item("ajustes", "extra fim")}
   ${item("mais", "so-telefone")}
 </nav>`;
 

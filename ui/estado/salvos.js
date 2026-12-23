@@ -1,9 +1,10 @@
 // O que fica guardado: som atual, pré-definições, loops e ajustes do app.
 // Formato do som (o mesmo desde a 0.1, para qualquer versão abrir o que outra salvou):
+//   cadeia: os pedais da pedaleira (desde a 0.4.2; sem ela, ficam os ligados)
 //   { versao, knobs: { "gate.limite": 45, … }, grupos: { "wah.modo": 0, bateriaModo, bateriaEstilo, instrumento, … }, padrao: [3 linhas], bpm, pedais: { "gate.on": true, … } }
 // Um campo novo entra sem mudar os que existem. Se um dia o sentido de um campo mudar, sobe a VERSAO e converte em atualizar().
 import { cmd, ouvir } from "./ponte.js";
-import { PARAMETROS, ESTILOS } from "./parametros.js";
+import { PARAMETROS, ESTILOS, PEDAIS } from "./parametros.js";
 import { ler, mudar, aoMudar } from "./estado.js";
 import { loop, armada, trocarFaixas, primeiroIdLivre, temSom, naLista, naFaixa } from "./loop.js";
 import { avisar } from "./janelas.js";
@@ -25,6 +26,7 @@ export function som() {
   const st = { versao: VERSAO, ...somDaBateria(), pedais: {} };
   for (const { id, salvo } of Object.values(PARAMETROS)) if (salvo) st[salvo][id] = salvo === "knobs" ? casa(ler(id)) : salvo === "pedais" ? !!ler(id) : ler(id);
   st.grupos.instrumento = ler("instrumento");
+  st.cadeia = [...ler("cadeia")];
   return st;
 }
 const atualizar = st => st;      // só existe a versão 1 (e a de antes, sem número, que é igual)
@@ -32,6 +34,7 @@ const atualizar = st => st;      // só existe a versão 1 (e a de antes, sem n�
 export function aplicar(guardado) {
   if (!guardado || typeof guardado !== "object") return;
   const st = atualizar(guardado), g = st.grupos || {};
+  if (st.pedais) mudar("cadeia", PEDAIS.map(p => p.id).filter(id => (Array.isArray(st.cadeia) && st.cadeia.includes(id)) || st.pedais[id + ".on"]));      // os ligados estão sempre na cadeia
   for (const { id, salvo, pedal } of Object.values(PARAMETROS)) {
     const v = salvo && st[salvo] ? st[salvo][id] : undefined;
     if (v !== undefined) mudar(id, v);
@@ -95,6 +98,7 @@ export function excluirSom(i) {
 // ---------- loops ----------
 export const loops = { lista: [], pasta: "", aberto: "" };
 export const nosLoops = sinal();
+export function fecharLoop() { loops.aberto = ""; nosLoops.avisa(); }
 export const pedirLoops = () => cmd("loop.lista");
 const faixasParaSalvar = () => loop.faixas.map(f => ({ id: f.id, nome: f.nome, vol: casa(f.vol), mudo: f.mudo }));
 export function salvarLoop(nome, sobrescrever) {

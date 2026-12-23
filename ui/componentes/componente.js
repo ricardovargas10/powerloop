@@ -30,18 +30,13 @@ export function componente(base) {
 export function ligarBotoes(c) {
   c.el.querySelectorAll(".knob[data-p]").forEach(k => k.replaceWith(c.usar(botaoGiratorio({ rotulo: k.dataset.label, valor: valorDe(k.dataset.p), classes: k.className }))));
 }
-// liga cada <div data-grupo="wah.modo"> (botões ou etiquetas, uma opção por vez) a esse valor
+// liga cada <div data-grupo="wah.modo"> (um botão por opção) a esse valor
 export function ligarGrupos(c) {
   c.el.querySelectorAll("[data-grupo]").forEach(g => {
-    const id = g.dataset.grupo, itens = [...g.querySelectorAll("button, .chip")];
-    itens.forEach((b, i) => c.ouvir(b, "click", () => mudar(id, i)));
-    c.observar(id, () => itens.forEach((b, i) => b.classList.toggle("on", i === ler(id))));
+    const id = g.dataset.grupo, itens = [...g.querySelectorAll("button")];
+    itens.forEach(b => c.ouvir(b, "click", () => mudar(id, +b.dataset.v)));
+    c.observar(id, () => itens.forEach(b => { const on = +b.dataset.v === ler(id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }));
   });
-}
-// liga e desliga: a classe on/off e a luz com ON / OFF
-export function ligarLuz(c, id, raiz = c.el) {
-  const txt = raiz.querySelector(".led-txt");
-  c.observar(id, () => { const on = !!ler(id); raiz.classList.toggle("on", on); raiz.classList.toggle("off", !on); if (txt) txt.textContent = on ? "ON" : "OFF"; });
 }
 
 // a tecla de uma ação, ao lado do nome do botão. Todas são atualizadas juntas quando um atalho muda

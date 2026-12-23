@@ -1,0 +1,90 @@
+// Palco: presets, pedais da cadeia e as faixas do loop, em botões grandes.
+import { componente, esc, tecla } from "./componente.js";
+import { miniatura } from "./pedal.js";
+import { desenharOnda } from "./onda.js";
+import { icone } from "./icones.js";
+import { tempo } from "./faixa.js";
+import { ler } from "../estado/estado.js";
+import { INSTRUMENTOS, PEDAIS } from "../estado/parametros.js";
+import { pedalDe } from "../estado/cadeia.js";
+import { loop, armada, naLista, naFaixa, noTransporte, noMarcador, gravar, novaFaixa } from "../estado/loop.js";
+import { predefinicoes, nasPredefinicoes, usar, loops, nosLoops } from "../estado/salvos.js";
+import { nosAtalhos, teclaDe } from "../estado/atalhos.js";
+import { ir } from "../estado/navegacao.js";
+import { T } from "../aparencia/textos.js";
+
+const P = T.palco, L = T.loop;
+const bloco = (nome, e, texto, link, corpo) => `<section class="bloco" aria-label="${nome}"><div class="linha entre"><h2 class="t2 corta" data-e="${e}">${nome}</h2><button class="s atalho-da-pagina" data-ir="${link}">${texto}</button></div>${corpo}</section>`;
+const irAoClicar = c => { const b = c.el.querySelector("[data-ir]"); c.ouvir(b, "click", () => ir(b.dataset.ir)); };
+
+// os presets com atalho; faltando algum, o próximo lugar salva o som atual
+export function presetsDoPalco() {
+  const c = componente(bloco(P.presets, "tituloPresets", P.verTodos, "presets", `<div class="timbres" data-e="timbres"></div>`)), caixa = c.$("timbres");
+  function desenhar() {
+    const { lista, emUso } = predefinicoes;
+    caixa.innerHTML = lista.slice(0, 4).map((p, i) => {
+      const ligados = PEDAIS.filter(x => p.estado && p.estado.pedais && p.estado.pedais[x.id + ".on"]).map(x => x.nome).join(", "), t = teclaDe("som" + (i + 1));
+      return `<button class="preset${i === emUso ? " on" : ""}" aria-pressed="${i === emUso}"><span class="linha entre"><span class="t2 corta">${esc(p.nome)}</span>${t ? `<span class="key">${esc(t)}</span>` : ""}</span><span class="xs corta">${ligados || P.semPedais}</span></button>`;
+    }).join("") + (lista.length < 4 ? `<button class="preset vago" data-novo>${icone("somar")}<span>${T.presets.salvar}</span></button>` : "");
+    caixa.querySelectorAll(".preset:not([data-novo])").forEach((b, i) => b.addEventListener("click", () => usar(i)));
+    const novo = caixa.querySelector("[data-novo]");
+    if (novo) novo.addEventListener("click", () => ir("presets", "", true));
+  }
+  c.quando(nasPredefinicoes, desenhar); c.quando(nosAtalhos, desenhar);
+  irAoClicar(c); desenhar();
+  return c;
+}
+
+export function pedaisDoPalco() {
+  const c = componente(bloco(P.pedais, "tituloPedais", P.pedaleira, "timbre", `<div class="efeitos" data-e="efeitos"></div>`)), caixa = c.$("efeitos"), minis = new Map();
+  c.observar("cadeia", () => {
+    const lista = ler("cadeia");
+    for (const [id, m] of minis) if (!lista.includes(id)) { m.remover(); minis.delete(id); }
+    lista.forEach(id => { if (!minis.has(id)) minis.set(id, miniatura(pedalDe(id))); });
+    caixa.append(...lista.map(id => minis.get(id).el));
+  });
+  c.aoRemover(() => minis.forEach(m => m.remover()));
+  irAoClicar(c);
+  return c;
+}
+
+// uma faixa: nome, onda, situação e Gravar
+function pista(f) {
+  const c = componente(`<article class="pista"><div class="linha entre"><div><h3 class="t3 corta"></h3><p class="xs corta"></p></div><button class="grava"></button></div><div class="onda"><div class="empty"></div><i class="agulha"></i></div><div class="linha entre"><span class="s corta situacao"></span><span class="tecla-da-faixa"></span></div></article>`);
+  const q = s => c.el.querySelector(s), rec = q(".grava"), onda = q(".onda");
+  c.ouvir(rec, "pointerdown", e => { if (e.button === 0) gravar(f, e); });
+  c.ouvir(rec, "keydown", e => { if (e.key === "Enter") gravar(f, e); });
+  function dados() { q("h3").textContent = f.nome; q("p").textContent = INSTRUMENTOS[f.inst] || INSTRUMENTOS[0]; c.el.classList.toggle("muted", f.mudo); }
+  function numero() { const n = loop.faixas.indexOf(f) + 1; if (n) q(".tecla-da-faixa").innerHTML = n <= 9 ? tecla("rec" + n) : ""; dados(); }
+  function situacao() {
+    q(".situacao").textContent = f.estado === "contagem" ? L.contando(f.contagem) : f.estado === "gravando" ? L.gravando(tempo(f.gravado)) : f.mudo && f.estado !== "vazia" ? T.faixa.mudo : L.estados[f.estado];
+  }
+  function estado() {
+    c.el.dataset.estado = f.estado; c.el.classList.toggle("rec", armada(f)); rec.classList.toggle("on", armada(f));
+    rec.setAttribute("aria-label", (armada(f) ? T.transporte.encerrar : f.estado === "vazia" ? T.transporte.gravar : P.camada) + ", " + f.nome);
+    q(".empty").hidden = desenharOnda(onda, f.onda && f.onda.picos, f.onda && f.onda.picosRec);
+    situacao();
+  }
+  c.quando(naLista, numero); c.quando(noTransporte, situacao);
+  c.quando(naFaixa, (x, qual) => { if (x !== f) return; if (qual === "dados") { dados(); situacao(); } else if (qual === "estado" || qual === "onda") estado(); });
+  numero(); estado();
+  return c;
+}
+export function pistasDoPalco() {
+  const c = componente(bloco("", "nomeDoLoop", P.faixas, "loops", `<div class="pistas" data-e="pistas"></div>`)), caixa = c.$("pistas"), minhas = new Map();
+  c.el.setAttribute("aria-label", T.paginas.loops);
+  const nova = componente(`<button class="pista vago">${icone("somar")}<span>${L.botoes.adicionar}</span></button>`);
+  c.usar(nova); c.ouvir(nova.el, "click", novaFaixa);
+  function montar() {
+    for (const [f, x] of minhas) if (!loop.faixas.includes(f)) { x.remover(); minhas.delete(f); }
+    loop.faixas.forEach(f => { if (!minhas.has(f)) minhas.set(f, pista(f)); });
+    caixa.append(...loop.faixas.map(f => minhas.get(f).el), ...(loop.faixas.length < 4 || loop.faixas.length % 2 ? [nova.el] : []));
+    if (loop.faixas.length >= 4 && loop.faixas.length % 2 === 0) nova.el.remove();
+  }
+  const nome = () => { c.$("nomeDoLoop").textContent = loops.aberto || L.atual; };
+  const marcar = () => { caixa.classList.toggle("com-loop", loop.existe); caixa.style.setProperty("--pos", loop.pos); };
+  c.quando(naLista, montar); c.quando(nosLoops, nome); c.quando(noMarcador, marcar);
+  c.aoRemover(() => minhas.forEach(x => x.remover()));
+  irAoClicar(c); montar(); nome(); marcar();
+  return c;
+}

@@ -171,3 +171,8 @@ export function comecar() {
   cmd("loop.reiniciar");
   for (let i = 0; i < 4; i++) novaFaixa();
 }
+// loop novo: as faixas de agora saem (a gravação continua em "Última sessão", na Biblioteca)
+export function novoLoop() {
+  loop.faixas = []; loop.ultima = null;
+  comecar();
+}

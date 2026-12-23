@@ -1,23 +1,23 @@
 // Os textos do app. Mudar uma frase é mudar aqui.
 // Os nomes dos pedais, dos controles e dos modos ficam na lista de parâmetros (estado/parametros.js).
 export const T = {
-  paginas: { nome: "Principal", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", ajustes: "Ajustes", mais: "Mais" },
+  paginas: { nome: "Principal", palco: "Palco", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", ajustes: "Ajustes", mais: "Mais" },
   topo: { anterior: "Preset anterior", proximo: "Próximo preset", escolher: "Escolher preset", nenhum: "Selecionar preset", salvar: "Salvar", dicaSalvar: "Salvar o som atual como preset", entrada: "Entrada", afinador: "Afinador" },
   transporte: {
     nome: "Transporte", gravar: "Gravar", encerrar: "Encerrar gravação", reproduzir: "Reproduzir", parar: "Parar", desfazer: "Desfazer", posicao: "Posição",
-    diminuir: "Diminuir andamento", aumentar: "Aumentar andamento", bpm: n => n + " BPM", metronomo: "Metrônomo", bateria: "Bateria", master: "Master"
+    diminuir: "Diminuir andamento", aumentar: "Aumentar andamento", bpm: n => n + " BPM", compasso: "Compasso e tempo", metronomo: "Metrônomo", bateria: "Bateria", master: "Master"
   },
-  timbre: { pedais: "Pedais", amplificador: "Amplificador" },
+  palco: { presets: "Presets", verTodos: "Ver todos", semPedais: "Sem pedais", pedais: "Pedais", pedaleira: "Abrir pedaleira", faixas: "Abrir loop", camada: "Gravar camada" },
+  timbre: { ativo: "Ativo", bypass: "Bypass", ativar: "Ativar", desativar: "Desativar", abrir: "Abrir", adicionar: "Adicionar pedal", incluir: "Adicionar", naCadeia: "Na cadeia", restaurar: "Restaurar", remover: "Remover" },
   loop: {
-    titulo: "Loop Station", sub: "Gravação em camadas", visor: { faixa: "Faixa", tempo: "Tempo", compasso: "Compasso" },
+    atual: "Loop atual", semGravacao: "Sem gravações", resumo: (s, n) => `${s.toFixed(1).replace(".", ",").replace(",0", "")} s, ${n} ${n === 1 ? "faixa gravada" : "faixas gravadas"}`, descartar: "Fechar as faixas atuais?",
     botoes: {
       contagem: ["Contagem", "Um compasso antes da gravação"], metronomo: ["Metrônomo", "Somente no monitor, fora da gravação"],
-      desfazer: ["Desfazer", "Reverter a última gravação ou exclusão"], gravadas: ["Gravações", "Adicionar da biblioteca"], salvar: ["Salvar loop", ""], adicionar: "Nova faixa"
+      desfazer: ["Desfazer"], gravadas: "Importar da biblioteca", novo: "Novo loop", adicionar: "Nova faixa"
     },
     estados: { vazia: "Vazia", contagem: "Contagem", aguardando: "Pronta para gravar", gravando: "Gravando", tocando: "Reproduzindo", parada: "Parada" },
     contando: n => "Contagem " + n,
     gravando: tempo => "Gravando " + tempo,
-    comTempo: (estado, tempo) => estado + " · " + tempo,
     nomeDaFaixa: n => "Faixa " + n,
     removida: nome => `${nome} removida`,
     semNome: "Informe o nome do loop",
@@ -25,8 +25,7 @@ export const T = {
     faixaAdicionada: nome => `"${nome}" adicionada ao loop`, ocupado: "Indisponível durante a gravação"
   },
   faixa: {
-    nome: "Nome da faixa", instrumento: "Instrumento", volume: "Volume", rec: "Rec", dicaRec: "Gravar, encerrar ou adicionar camada", mudo: "Mudo", apagar: "Apagar",
-    dicaApagar: "Apagar a gravação", remover: "Remover faixa"
+    nome: "Nome da faixa", instrumento: "Instrumento", volume: "Volume", camada: "Gravar camada", mudo: "Mudo", mais: "Mais ações", apagar: "Apagar gravação", remover: "Remover faixa"
   },
   corte: {
     inicio: "Início", fim: "Fim", afastar: "Reduzir zoom", aproximar: "Aumentar zoom", tudo: "Ajustar", dicaTudo: "Exibir a gravação inteira", cortar: "Editar", dicaCortar: "Início, fim e trechos", aparar: "Aparar",
@@ -36,18 +35,17 @@ export const T = {
     inicioDoTrecho: n => `Início do trecho ${n}`, fimDoTrecho: n => `Fim do trecho ${n}`
   },
   bateria: {
-    titulo: "Bateria", sub: "Sequenciador de 16 passos", andamento: "Andamento", compasso: "Compasso", volume: "Volume",
+    sequenciador: "Sequenciador", restaurar: "Restaurar", passo: (peca, n) => `${peca}, passo ${n}`, andamento: "Andamento", compasso: "Compasso", mixagem: "Mixagem",
+    metronomo: "Metrônomo", dicaMetronomo: "Somente no monitor, fora das gravações", ativar: "Ativar", ativado: "Ativado",
     maisDevagar: "Diminuir andamento", maisRapido: "Aumentar andamento", tap: "Tap tempo", dicaTap: "Definir o andamento pelo toque",
     virada: "Virada", dicaVirada: "No próximo compasso", iniciar: "Reproduzir", parar: "Parar",
-    tocando: "Reproduzindo", parada: "Parada", viradaParada: "Inicie a bateria para usar a virada", seguindo: bpm => bpm + " BPM"
+    viradaParada: "Inicie a bateria para usar a virada", seguindo: bpm => bpm + " BPM"
   },
   amplificador: {
-    ligar: "Ligar amplificador",
-    guitarra: { titulo: "Guitarra", sub: "Valvulado limpo", caixa: "Caixa 2x12" },
-    baixo: { titulo: "Baixo", sub: "Uma oitava abaixo", caixa: "Caixa 2x10" }
+    nome: "Amplificador", ligar: "Ligar amplificador", guitarra: "Valvulado limpo, caixa 2x12", baixo: "Baixo, uma oitava abaixo, caixa 2x10"
   },
   voz: {
-    titulo: "Voz", sub: "Canal de microfone", dobra: "Dobra", harmonia: "Harmonia", modificador: "Efeito de voz",
+    tratamento: "Tratamento", ambiencia: "Ambiência e nível", dobra: "Dobra", harmonia: "Harmonia", modificador: "Efeito de voz",
     efeitos: "Efeitos", mudo: "Mudo", dicaMudo: "Silenciar o microfone", ouvir: "Monitoração", dicaOuvir: "Retorno da voz. Use com fone de ouvido."
   },
   presets: {

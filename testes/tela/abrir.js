@@ -9,6 +9,7 @@
     else if (qual === "sincronia") { ir("ajustes", "desempenho"); E("abrirSincronia").click(); MOTOR.emitir("sincronia", MOTOR.sincronia({ guitarra: { ajuste: 131.6, total: 151.6, medido: 1, aparelho: true }, microfone: { ajuste: 0, total: 71, medido: -1, aparelho: true } })); }
     else if (qual === "corte") { ir("loops"); document.querySelector(".track .b-cut").click(); document.querySelector(".track .b-aparar").click(); }
     else if (qual === "instrumento") E("ddInst").querySelector(".dd-btn").click();
+    else if (qual === "timbre") { ir("timbre"); if (secao) (secao === "amp" ? document.querySelector(".elo-amp") : document.querySelector(`[data-pedal="${secao}"]`)).click(); }
     else if (qual) ir(qual, secao);
     if (document.activeElement) document.activeElement.blur();
     await document.fonts.ready; await new Promise(r => setTimeout(r, 400));

@@ -18,26 +18,18 @@
   /* Destaque (amarelo da marca) */
   --destaque: #f2c14e;
   --sobre-destaque: #1c1500;
-  --destaque-70: rgba(242,193,78,.7);
-  --destaque-45: rgba(242,193,78,.45);
   /* Situação: certo, atenção, gravando e erro */
   --certo: #62cc95;
-  --certo-brilho: #eafff2;
-  --certo-escuro: #0f6a38;
   --gravar: #c93a30;
   --gravar-aro: rgba(255,106,94,.35);
-  --gravando: #ff3b3b;
-  --gravando-brilho: #ffd0d0;
-  --gravando-medio: #e05050;
-  --gravando-escuro: #7a1d1d;
   --erro: #ff6a5e;
   --erro-texto: #ff8d84;
-  --erro-60: rgba(255,106,94,.6);
-  --erro-50: rgba(255,106,94,.5);
   /* Suporte dos equipamentos */
   --trilho-1: #232326;
   --trilho-2: #17171a;
   --trilho-fenda: #08080a;
+  --cabo: #232326;
+  --cabo-claro: #55555c;
   /* Metal: parafusos, luzes e pedais de pisar */
   --parafuso-claro: #d9dce0;
   --parafuso-escuro: #6c7178;
@@ -48,6 +40,7 @@
   --pisar-1: #e3e6ea;
   --pisar-2: #7a8088;
   --pisar-3: #4c5158;
+  --pisar-porca: #2a2c30;
   --pisar-botao-1: #b7bcc3;
   --pisar-botao-2: #6d737b;
   /* Botão giratório */
@@ -56,63 +49,35 @@
   --giratorio-aro: #101113;
   --giratorio-topo-1: #3a3c41;
   --giratorio-topo-2: #141518;
-  /* Visor */
-  --visor: #0a0d0a;
-  --visor-borda: #2a2f2a;
-  --visor-texto: #9cff9c;
-  --visor-rotulo: #7fcf7f;
-  --visor-apagado: #1d331d;
-  /* Loop Station */
-  --onda: #c7a2ff;
-  --onda-fundo: #08060d;
-  --onda-fundo-70: rgba(8,6,13,.7);
-  --onda-fundo-75: rgba(8,6,13,.75);
-  --onda-fundo-85: rgba(8,6,13,.85);
-  --onda-fundo-88: rgba(8,6,13,.88);
-  --onda-fundo-92: rgba(8,6,13,.92);
+  /* Loops e Ritmo */
+  --onda: #b79bff;
+  --onda-fundo: #141413;
+  --onda-fundo-70: rgba(20,20,19,.7);
+  --onda-fundo-75: rgba(20,20,19,.75);
+  --onda-fundo-88: rgba(20,20,19,.88);
   --loop: #b79bff;
-  --loop-borda: rgba(199,162,255,.45);
-  --loop-ativo: rgba(199,162,255,.08);
-  /* Bateria */
-  --passo-1: #ffe27a;
-  --passo-2: #d9a800;
-  --passo-brilho: rgba(255,210,63,.45);
+  --passo: #2b2b28;
+  --passo-forte: #363632;
+  --sobre-destaque-fraco: #4a3a08;
   /* Amplificador */
-  --amp-aro: #b9bec5;
-  --amp-luz-escuro: #7a0000;
-  --baixo-luz: #4f9bff;
-  --baixo-luz-escuro: #002b6e;
-  --baixo-destaque: #7fb2ff;
-  --chave: #0b0b0c;
-  --chave-aro: #9aa0a8;
-  --chave-claro: #f1f2f4;
-  --chave-escuro: #8d939a;
-  --caixa: #141516;
-  --caixa-borda: #121314;
-  --tela-1: #2a2620;
-  --tela-2: #141210;
-  --tela-baixo-1: #1c2230;
-  --tela-baixo-2: #0e1118;
+  --amp: #6a1424;
+  --amp-luz: #f2c14e;
+  --amp-baixo: #17306a;
+  --amp-baixo-luz: #7fb2ff;
   /* Afinador */
   --afinador-risco: #5a5a54;
 }
 
-/* Cada pedal e cada painel: cor de cima, cor de baixo e cor das letras, luzes e ponteiros */
-.pedal              { --c1: #333333; --c2: #111111; --accent: #ffffff; }
-.drums              { --c1: #6b5410; --c2: #261c03; --accent: #ffd23f; }
-.looper             { --c1: #3d1f6b; --c2: #170b2c; --accent: #c7a2ff; }
-.p-gate             { --c1: #3c4046; --c2: #15171a; --accent: #b8f25c; }
-.p-dist             { --c1: #7a3410; --c2: #3a1505; --accent: #ff9442; }
-.p-delay            { --c1: #1d5a2e; --c2: #0a2612; --accent: #6ee38a; }
-.p-rev              { --c1: #0f5560; --c2: #062a31; --accent: #5be0ea; }
-.p-wah              { --c1: #5c1a4a; --c2: #26081e; --accent: #ff6ec7; }
-.p-comp             { --c1: #1f3f73; --c2: #0b1a33; --accent: #7fb2ff; }
-.p-fuzz             { --c1: #6b1630; --c2: #2a0612; --accent: #ff5c7a; }
-.p-solo             { --c1: #7a5a08; --c2: #332402; --accent: #ffd04a; }
-.p-sat              { --c1: #6a5a48; --c2: #2a231b; --accent: #f0d9b0; }
-.p-chorus           { --c1: #3a2f8a; --c2: #15103d; --accent: #a99bff; }
-.p-eco              { --c1: #4f6312; --c2: #1d2605; --accent: #d3ec5a; }
-.p-mola             { --c1: #56626f; --c2: #1e252c; --accent: #cfe3f5; }
-.amp-head           { --c1: #6a1424; --c2: #2c0710; --accent: #f2c14e; }
-.amp.bass .amp-head { --c1: #17306a; --c2: #08142f; --accent: #7fb2ff; }
-.voice              { --c1: #6a1458; --c2: #2a0724; --accent: #ff7ad9; }
+/* Cada pedal: tinta em cima, tinta embaixo e a cor do nome e da luz */
+.p-gate   { --c1: #8b929c; --c2: #33373e; --accent: #ccff7d; }
+.p-wah    { --c1: #b03a92; --c2: #430f36; --accent: #ffa9dd; }
+.p-comp   { --c1: #4a82da; --c2: #152e5c; --accent: #bcd8ff; }
+.p-fuzz   { --c1: #cc3059; --c2: #520b21; --accent: #ffb3c1; }
+.p-solo   { --c1: #dfa417; --c2: #694803; --accent: #fff0a8; }
+.p-dist   { --c1: #e0652a; --c2: #662508; --accent: #ffd0a3; }
+.p-sat    { --c1: #bda57f; --c2: #52442f; --accent: #fff0d3; }
+.p-chorus { --c1: #6a59de; --c2: #28206b; --accent: #d3cbff; }
+.p-eco    { --c1: #8fae24; --c2: #364408; --accent: #efff9a; }
+.p-delay  { --c1: #379b52; --c2: #0f3d1d; --accent: #a6ffbd; }
+.p-mola   { --c1: #98a8b8; --c2: #3e4a55; --accent: #eef7ff; }
+.p-rev    { --c1: #2093a2; --c2: #083d45; --accent: #9cf6fd; }

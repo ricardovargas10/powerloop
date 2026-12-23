@@ -1,27 +1,24 @@
-// Loop Station: visor, comandos e as faixas.
-import { componente, tecla } from "./componente.js";
-import { caixa as equipamento } from "./caixa.js";
+// Página Loops: nome e tamanho do loop, comandos e as faixas.
+import { componente } from "./componente.js";
 import { icone } from "./icones.js";
-import { faixa, tempo } from "./faixa.js";
-import { ler, alternar } from "../estado/estado.js";
-import { loop, naLista, noTransporte, noMarcador, numeroDa, faixaPorId, novaFaixa, desfazer } from "../estado/loop.js";
+import { faixa } from "./faixa.js";
+import { ligarBotao } from "./controles.js";
+import { loop, naLista, naFaixa, noTransporte, noMarcador, novaFaixa, novoLoop, desfazer, temSom } from "../estado/loop.js";
+import { loops, nosLoops, fecharLoop } from "../estado/salvos.js";
 import { ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
 const L = T.loop, B = L.botoes;
-const botao = (e, texto, dica, acao) => `<button class="btn" data-e="${e}"${dica ? ` title="${dica}"` : ""}>${texto}${acao ? " " + tecla(acao) : ""}</button>`;
-const html = () => equipamento({ classes: "looper on", titulo: L.titulo, sub: L.sub,
-  direita: `
-  <div class="lp-master">
-    <div class="lcd">
-      <div><small>${L.visor.faixa}</small><b data-e="lcdTrack">—</b></div>
-      <div><small>${L.visor.tempo}</small><b data-e="clock">0:00</b></div>
-      <div><small>${L.visor.compasso}<span class="lcd-tempos" data-e="lcdTempos"><i></i><i></i><i></i><i></i></span></small><b data-e="lcdCompasso">—</b></div>
-    </div>
-    ${botao("btnCount", ...B.contagem)}${botao("btnMetro", ...B.metronomo)}${botao("btnUndo", ...B.desfazer, "desfazer")}
-    ${botao("btnGravadas", ...B.gravadas)}${botao("btnSaveLoop", ...B.salvar)}
-  </div>`,
-  corpo: `<div class="tracks" data-e="tracks"></div><button class="add-track" data-e="addTrack">${icone("somar")}${B.adicionar}</button>` });
+const html = () => `
+<div class="loops">
+  <div class="linha entre quebra cabeca">
+    <div><h1 class="t1 corta" data-e="loopNome"></h1><p class="s num" data-e="loopResumo"></p></div>
+    <div class="linha quebra" data-e="loopAcoes"><button class="bt" data-e="btnCount" title="${B.contagem[1]}">${B.contagem[0]}</button><button class="bt so-compacto" data-e="btnMetro" title="${B.metronomo[1]}">${B.metronomo[0]}</button><button class="bt q so-telefone" data-e="btnUndo" title="${B.desfazer[0]}" aria-label="${B.desfazer[0]}">${icone("desfazer")}</button><button class="bt" data-e="btnNovo">${B.novo}</button><button class="bt forte" data-e="btnSaveLoop">${T.geral.salvar}</button></div>
+    <div class="linha quebra" data-e="loopConfirma" hidden><span class="t3">${L.descartar}</span><button class="bt forte" data-e="novoSim">${B.novo}</button><button class="bt" data-e="novoNao">${T.geral.cancelar}</button></div>
+  </div>
+  <div class="tracks" data-e="tracks"></div>
+  <div class="linha quebra"><button class="bt" data-e="addTrack">${icone("somar")}${B.adicionar}</button><button class="bt liso" data-e="btnGravadas">${B.gravadas}</button></div>
+</div>`;
 
 export function loopStation() {
   const c = componente(html()), caixa = c.$("tracks"), minhas = new Map();
@@ -29,10 +26,13 @@ export function loopStation() {
   c.ouvir(c.$("btnUndo"), "click", desfazer);
   c.ouvir(c.$("btnSaveLoop"), "click", () => ir("biblioteca", "loops", true));
   c.ouvir(c.$("btnGravadas"), "click", () => ir("biblioteca", "gravadas"));
-  [["btnCount", "loop.contagem"], ["btnMetro", "loop.metronomo"]].forEach(([e, id]) => {
-    c.ouvir(c.$(e), "click", () => alternar(id));
-    c.observar(id, () => c.$(e).classList.toggle("on", !!ler(id)));
-  });
+  ligarBotao(c, c.$("btnCount"), "loop.contagem"); ligarBotao(c, c.$("btnMetro"), "loop.metronomo");
+
+  // loop novo: com algo gravado, confirma no próprio lugar dos botões
+  const perguntar = sim => { c.$("loopAcoes").hidden = sim; c.$("loopConfirma").hidden = !sim; if (sim) c.$("novoNao").focus(); };
+  const comecarOutro = () => { perguntar(false); novoLoop(); fecharLoop(); };
+  c.ouvir(c.$("btnNovo"), "click", () => temSom() ? perguntar(true) : comecarOutro());
+  c.ouvir(c.$("novoSim"), "click", comecarOutro); c.ouvir(c.$("novoNao"), "click", () => perguntar(false));
 
   // as faixas da lista, na ordem dela
   function montar() {
@@ -42,34 +42,21 @@ export function loopStation() {
       const el = minhas.get(f).el;
       if (caixa.children[i] !== el) caixa.insertBefore(el, caixa.children[i] || null);
     });
-    medir();
+    cabeca();
   }
-  // onde a onda começa e a largura dela dentro da faixa (igual em todas): o marcador é uma linha só, que cada faixa desenha em parte
-  function medir() {
-    const w = caixa.querySelector(".track:not(.cortando) .wave");
-    if (!w) return;
-    caixa.style.setProperty("--onda-x", w.offsetLeft + w.clientLeft + "px"); caixa.style.setProperty("--onda-l", w.clientWidth + "px"); caixa.style.setProperty("--onda-y", w.offsetTop + "px");
+  c.aoRemover(() => minhas.forEach(x => x.remover()));
+  function cabeca() {
+    const gravadas = loop.faixas.filter(f => f.estado !== "vazia").length;
+    c.$("loopNome").textContent = loops.aberto || L.atual;
+    c.$("loopResumo").textContent = loop.existe ? L.resumo(loop.dur, gravadas) : L.semGravacao;
   }
-  const tamanho = new ResizeObserver(medir);
-  tamanho.observe(caixa);
-  c.aoRemover(() => { tamanho.disconnect(); minhas.forEach(x => x.remover()); });
-  c.ouvir(caixa, "medir", medir);
-
   function marcar() {
     caixa.classList.toggle("com-loop", loop.existe); caixa.classList.toggle("gravando", loop.gravando);
     caixa.style.setProperty("--pos", loop.pos);
   }
-  const pontos = [...c.$("lcdTempos").children];
-  function visor() {
-    const f = faixaPorId(loop.ultima) || loop.faixas.find(x => x.estado === "gravando" || x.estado === "tocando");
-    c.$("lcdTrack").textContent = f ? numeroDa(f) : "—";
-    c.$("clock").textContent = f && f.estado === "contagem" ? String(f.contagem) : loop.existe ? tempo(loop.seg) : f ? tempo(f.gravado) : "0:00";
-    // compasso: gravando, tocando ou com o metrônomo ligado (na contagem, o Tempo já mostra o número)
-    const marcando = (loop.faixas.some(x => x.estado === "gravando" || x.estado === "tocando") || ler("loop.metronomo")) && !loop.faixas.some(x => x.estado === "contagem");
-    c.$("lcdCompasso").textContent = marcando && loop.compasso ? loop.compasso : "—";
-    pontos.forEach((p, i) => p.classList.toggle("on", !!marcando && loop.batida === i + 1));
-  }
-  c.quando(naLista, montar); c.quando(noMarcador, marcar); c.quando(noTransporte, visor);
-  montar(); marcar(); visor();
+  let dur = null;
+  c.quando(noTransporte, () => { if (loop.dur !== dur) { dur = loop.dur; cabeca(); } });
+  c.quando(naLista, montar); c.quando(noMarcador, marcar); c.quando(nosLoops, cabeca); c.quando(naFaixa, (f, qual) => { if (qual === "estado") cabeca(); });
+  montar(); marcar();
   return c;
 }

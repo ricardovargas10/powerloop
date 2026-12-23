@@ -33,6 +33,8 @@ export const PEDAIS = [
     controles: [["tamanho", "Tamanho", 55], ["tom", "Tom", 45], ["mix", "Mix", 30]] }
 ];
 
+export const GRUPOS_DE_PEDAIS = [["Dinâmica", "gate", "comp"], ["Filtro", "wah"], ["Drive", "sat", "solo", "dist", "fuzz"], ["Modulação", "chorus"], ["Tempo", "delay", "eco"], ["Ambiência", "rev", "mola"]];
+
 export const AMPLIFICADOR = [["ganho", "Ganho", 62], ["grave", "Grave", 55], ["medio", "Médio", 48], ["agudo", "Agudo", 60], ["presenca", "Presença", 40], ["volume", "Volume", 70]];
 
 export const VOZ = {
@@ -75,6 +77,8 @@ PEDAIS.forEach(p => {
   if (p.modo) opcao(p.id + ".modo", 0, p.modo.opcoes.length, { salvo: "grupos" });
   p.controles.forEach(([c, , v, op]) => numero(`${p.id}.${c}`, v, { ...op, salvo: "knobs" }));
 });
+// os pedais que estão na pedaleira (o motor não precisa saber: fora dela, o pedal fica desligado)
+PARAMETROS.cadeia = { id: "cadeia", fabrica: ["gate", "comp", "dist", "chorus", "delay", "rev"], ajusta: v => Array.isArray(v) ? PEDAIS.map(p => p.id).filter(id => v.includes(id)) : NaN, comando: null };
 liga("amp.on", 1, { salvo: "pedais" });
 opcao("amp.canal", 0, 1);                                               // o amplificador é sempre limpo
 AMPLIFICADOR.forEach(([c, , v]) => numero("amp." + c, v, { salvo: "knobs" }));

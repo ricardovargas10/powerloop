@@ -2,6 +2,7 @@
 import { componente } from "./componente.js";
 import { icone, trocarIcone } from "./icones.js";
 import { tempo } from "./faixa.js";
+import { pressionado } from "./controles.js";
 import { ler, mudar, alternar } from "../estado/estado.js";
 import { loop, armada, naLista, naFaixa, noTransporte, gravarOuEncerrar, tocarOuParar, desfazer, tocarBateria } from "../estado/loop.js";
 import { T } from "../aparencia/textos.js";
@@ -14,6 +15,7 @@ const html = () => `
   <button class="bt q so-tablet" data-e="tDesfazer" aria-label="${X.desfazer}" title="${X.desfazer}">${icone("desfazer")}</button>
   <span class="num t3 posicao" data-e="tPosicao" title="${X.posicao}"></span>
   <span class="trilho so-tablet" aria-hidden="true"><i data-e="tAndou"></i></span>
+  <span class="batidas so-tablet" data-e="tBatidas" title="${X.compasso}"><b class="num"></b><i></i><i></i><i></i><i></i></span>
   <div class="andamento">
     <button class="bt q liso so-tablet" data-e="tMenos" aria-label="${X.diminuir}">${icone("tirar")}</button>
     <span class="num t3" data-e="tBpm"></span>
@@ -29,7 +31,6 @@ export function ligarMaster(c, campo) {
   c.observar("geral.volume", () => { if (+campo.value !== ler("geral.volume")) campo.value = ler("geral.volume"); });
   c.ouvir(campo, "input", () => mudar("geral.volume", +campo.value));
 }
-const pressionado = (b, on) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
 
 export function transporte() {
   const c = componente(html()), rec = c.$("tGravar");
@@ -45,12 +46,16 @@ export function transporte() {
   c.observar("loop.metronomo", () => pressionado(c.$("tMetro"), !!ler("loop.metronomo")));
   ligarMaster(c, c.$("volGeral"));
 
+  const [compasso, ...tempos] = c.$("tBatidas").children;
   let antes = "";
   function mostrar() {
     const ativa = loop.faixas.find(armada), posicao = ativa && ativa.estado === "contagem" ? String(ativa.contagem)
       : loop.existe ? tempo(loop.seg) + " / " + tempo(loop.dur) : tempo(ativa ? ativa.gravado : 0);
     c.$("tPosicao").textContent = posicao;
     c.$("tAndou").style.transform = `scaleX(${loop.existe ? loop.pos.toFixed(4) : 0})`;
+    // compasso e tempo: gravando, tocando ou com o metrônomo ligado
+    const marcando = !!(loop.compasso && (ativa ? ativa.estado !== "contagem" : loop.faixas.some(f => f.estado === "tocando") || ler("loop.metronomo")));
+    compasso.textContent = marcando ? loop.compasso : "–"; tempos.forEach((p, i) => p.classList.toggle("on", marcando && loop.batida === i + 1));
     const agora = [!!ativa, loop.tocando, loop.bateria].join();
     if (agora === antes) return;
     antes = agora;

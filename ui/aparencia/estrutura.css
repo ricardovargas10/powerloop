@@ -32,7 +32,6 @@
 /* página */
 .corpo { grid-area: corpo; overflow: auto; container: corpo / inline-size; padding: 8px 24px 24px; }
 .pagina { display: flex; flex-direction: column; gap: 14px; }
-.pagina > .board + .t1 { margin-top: 12px; }
 
 /* transporte */
 .trans { grid-area: trans; background: var(--painel); display: flex; align-items: center; gap: 18px; padding: 0 24px; }
@@ -44,12 +43,18 @@
 .posicao { white-space: nowrap; min-width: 88px; }
 .trans .trilho { flex: 1 1 40px; height: 6px; border-radius: 3px; background: var(--painel-2); overflow: hidden; }
 .trilho i { display: block; height: 100%; background: var(--loop); transform-origin: left; }
+.batidas { display: flex; align-items: center; gap: 5px; }
+.batidas b { min-width: 18px; margin-right: 3px; text-align: right; font-weight: 600; color: var(--texto-2); }
+.batidas i { width: 8px; height: 8px; border-radius: 50%; background: var(--linha); }
+.batidas i.on { background: var(--destaque); }
 .andamento { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .andamento .num { min-width: 66px; text-align: center; }
 .master { display: flex; align-items: center; gap: 10px; width: 170px; }
 .master .s { flex: none; }
 
-@container app (max-width: 1180px) { .trans .so-largo { display: none; } .trans { gap: 12px; } }
+.so-compacto, .corpo .so-telefone { display: none; }
+@container app (max-width: 1320px) { .trans { gap: 12px; } .master { width: 130px; } }
+@container app (max-width: 1240px) { .trans .so-largo { display: none; } .so-compacto { display: inline-flex; } }
 /* tablet, celular deitado e monitor vertical estreito: menu em ícones */
 @container app (max-width: 1007px) {
   .casca { grid-template-columns: 84px minmax(0,1fr); }
@@ -61,13 +66,13 @@
   .corpo { padding: 8px 16px 16px; }
   .topo .so-largo { display: none; }
 }
-@container app (max-width: 780px) { .sinal { display: none; } }
+@container app (max-width: 780px) { .sinal, .batidas { display: none; } }
 /* celular e janela estreita: menu embaixo */
 @container app (max-width: 640px) {
   .casca { grid-template: "topo" 60px "corpo" minmax(0,1fr) "trans" 68px "nav" 64px / minmax(0,1fr); }
   .nav { flex-direction: row; padding: 4px 6px; gap: 0; overflow: hidden; }
   .logo, .nav .extra { display: none; }
-  .nav .so-telefone { display: flex; }
+  .nav .so-telefone, .corpo .so-telefone { display: flex; }
   .nav button { flex: 1; min-height: 52px; border-radius: 8px; }
   .topo { padding: 0 12px; gap: 8px; }
   .trans { padding: 0 12px; }

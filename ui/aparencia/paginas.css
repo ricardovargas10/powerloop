@@ -1,5 +1,7 @@
 /* Presets, Biblioteca, Ajustes e Mais */
 .caixa { background: var(--painel); border-radius: var(--canto-painel); padding: 6px 20px; }
+.caixa.cheia { padding: 20px; }
+.caixa.cheia > .t2 { margin-bottom: 10px; }
 .itens { display: flex; flex-direction: column; gap: 10px; }
 .itens .campo { justify-content: flex-start; min-height: 60px; gap: 14px; }
 .abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }

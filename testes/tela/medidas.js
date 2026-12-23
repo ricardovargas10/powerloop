@@ -5,13 +5,13 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)], E = nome => document.querySelector(`[data-e="${nome}"]`), espera = ms => new Promise(r => setTimeout(r, ms));
   const estilo = e => getComputedStyle(e), caixa = e => e.getBoundingClientRect(), nome = e => (e.dataset && e.dataset.e ? "#" + e.dataset.e : "." + String(e.className.baseVal ?? e.className).trim().split(/\s+/).slice(0, 2).join(".")) + " " + (e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 26);
   const visivel = e => { const r = caixa(e); return r.width > 0 && r.height > 0 && estilo(e).visibility !== "hidden"; };
-  const SOLTOS = ".wave, .k-dial, svg, .af-escala, .speaker, .steps, .beats";     // por dentro, as partes são sobrepostas de propósito
+  const SOLTOS = ".wave, .onda, .k-dial, svg, .af-escala, .speaker";     // por dentro, as partes são sobrepostas de propósito
 
   function confere(raiz) {
     const W = innerWidth, r = [], todos = $$("*", raiz).filter(e => !e.closest("svg") && visivel(e));
     for (const e of todos) {
       const q = caixa(e), dentro = e.parentElement.closest(SOLTOS);
-      if ((q.right > W + 1 || q.left < -1) && !e.closest(".abas, .lado")) r.push("fora da janela: " + nome(e));
+      if ((q.right > W + 1 || q.left < -1) && !e.closest(".abas, .lado, .cadeia")) r.push("fora da janela: " + nome(e));
       if (dentro) continue;
       if (estilo(e).display !== "inline" && !e.closest(".corta") && !e.querySelector(".corta") && [...e.childNodes].some(x => x.nodeType === 3 && x.data.trim()) && e.scrollWidth > e.clientWidth + 1) r.push(`texto cortado: ${nome(e)} (${e.scrollWidth} em ${e.clientWidth})`);
       if (e.matches("button") && (q.height < 24 || q.width < 24)) r.push("botão pequeno: " + nome(e));
@@ -27,7 +27,7 @@
     }
     for (const s of [".corpo", ".topo", ".trans", ".casca"]) { const e = document.querySelector(s); if (e.scrollWidth > e.clientWidth + 1) r.push(`${s} anda para o lado: ${e.scrollWidth} em ${e.clientWidth}`); }
     // rótulos vizinhos de botões giratórios
-    $$(".knobs, .amp-knobs", raiz).filter(visivel).forEach(g => { const l = $$(".k-label", g).map(x => { const n = document.createRange(); n.selectNodeContents(x); return [x, n.getBoundingClientRect()]; }); l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, s]) => { if (Math.min(p.right, s.right) - Math.max(p.left, s.left) > -2 && Math.min(p.bottom, s.bottom) - Math.max(p.top, s.top) > 1) r.push("rótulos encostados: " + a.textContent + " / " + b.textContent); })); });
+    $$(".botoes, .giros", raiz).filter(visivel).forEach(g => { const l = $$(".k-label", g).map(x => { const n = document.createRange(); n.selectNodeContents(x); return [x, n.getBoundingClientRect()]; }); l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, s]) => { if (Math.min(p.right, s.right) - Math.max(p.left, s.left) > -2 && Math.min(p.bottom, s.bottom) - Math.max(p.top, s.top) > 1) r.push("rótulos encostados: " + a.textContent + " / " + b.textContent); })); });
     return r;
   }
   // janelas flutuantes: inteiras e no centro
@@ -42,9 +42,9 @@
     return $$(".dd", raiz).filter(visivel).slice(0, 8).flatMap(dd => {
       const r = [], qual = `lista ${dd.dataset.e || "do instrumento da faixa"}, ${onde}`;
       dd.scrollIntoView({ block: "center" }); dd.querySelector(".dd-btn").click();
-      const q = caixa(dd.querySelector(".dd-panel")), x = q.left + q.width / 2, y = dd.classList.contains("acima") ? q.top + 8 : Math.min(q.bottom - 8, innerHeight - 150);
+      const q = caixa(dd.querySelector(".dd-panel")), x = q.left + q.width / 2, y = dd.classList.contains("acima") ? q.top + 8 : Math.max(q.top + 8, Math.min(q.bottom - 8, innerHeight - 150));
       if (q.left < 0 || q.right > innerWidth) r.push(`fora da janela: ${qual} (${Math.round(q.left)} a ${Math.round(q.right)})`);
-      if (!dd.contains(document.elementFromPoint(x, y))) r.push("coberta: " + qual);
+      const porCima = document.elementFromPoint(x, y); if (!dd.contains(porCima)) r.push(`coberta: ${qual} (por ${porCima ? porCima.className || porCima.tagName : "nada"}, em ${Math.round(x)} × ${Math.round(y)}, lista de ${Math.round(q.top)} a ${Math.round(q.bottom)}${dd.classList.contains("acima") ? ", para cima" : ""})`);
       dd.querySelector(".dd-btn").click();
       return r;
     });
@@ -57,7 +57,7 @@
       const { ir } = await import("/estado/navegacao.js");
       await document.fonts.ready; await espera(100);
       anota("estrutura", [".nav", ".topo", ".trans"].flatMap(s => confere(document.querySelector(s)))); r.push(...confereListas(document.querySelector(".topo"), "barra"));
-      const PAGINAS = ["timbre", "loops", "ritmo", "voz", "presets", "biblioteca:loops", "biblioteca:gravadas", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "mais"];
+      const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets", "biblioteca:loops", "biblioteca:gravadas", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "mais"];
       for (const p of PAGINAS) {
         ir(...p.split(":")); await espera(15);
         const pagina = document.querySelector(`.pagina:not([hidden])`);
@@ -66,9 +66,9 @@
         if (q && caixa(q).bottom > caixa(corpo).bottom + 1) r.push(p + ": o fim da página não aparece"); corpo.scrollTop = 0;
       }
       ir("loops"); await espera(15); E("tracks").querySelector(".b-cut").click(); E("tracks").querySelector(".b-aparar").click(); await espera(40); anota("editando", confere(E("tracks").firstElementChild));
-      const w = E("tracks").querySelector(".wave"), a = caixa(w.querySelector(".w-info")), b = caixa(w.querySelector(".w-tools"));
-      if (Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top)) r.push("editando: leitura e botões sobrepostos");
-      if ([a, b].some(x => x.right > caixa(w).right + 1 || x.left < caixa(w).left - 1)) r.push("editando: leitura ou botões fora da onda");
+      E("btnNovo").click(); anota("loop novo", confere(document.querySelector(".cabeca"))); E("novoNao").click();
+      ir("timbre"); for (const b of $$("[data-pedal]")) { b.click(); await espera(5); anota("pedal " + b.dataset.pedal, confere(E("destaque"))); } anota("todos os pedais", confere(E("cadeia").parentElement)); document.querySelector(".elo-amp").click(); await espera(5); anota("amplificador", confere(E("destaque")));
+      ir("palco"); await espera(15); anota("palco com todos os pedais", confere(document.querySelector(".palco")));
       const pr = document.querySelector("#presetList, [data-e=presetList]"); ir("presets"); pr.querySelector('[data-a="excluir"]').click(); anota("confirmando", confere(pr)); pr.querySelector('[data-a="nao"]').click(); pr.querySelector('[data-a="renomear"]').click(); anota("renomeando", confere(pr)); pr.querySelector('[data-a="nao"]').click();
       E("btnAfinador").click(); await espera(20); r.push(...confereJanela("afinador")); E("afinador").querySelector('[data-e="fechar"]').click();
       E("abrirSincronia").click(); await espera(20); r.push(...confereJanela("sincronia")); E("sincronia").querySelector('[data-e="fechar"]').click();

@@ -4,3 +4,4 @@ testes/**  text eol=lf
 *.png      binary
 *.webp     binary
 *.zip      binary
+assets/geist-licenca.txt -text

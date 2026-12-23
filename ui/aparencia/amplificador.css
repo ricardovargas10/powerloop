@@ -1,45 +1,22 @@
-/* Amplificador e caixa */
-/* alto-falantes mexendo com o som */
-.speaker { --k: 0; transform: scale(calc(1 + var(--k) * 0.045)); transition: transform 45ms linear; }
-.speaker .cap {
-  position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
-  background: radial-gradient(circle at 42% 38%, rgba(255,255,255,.10), rgba(0,0,0,.35) 70%); box-shadow: inset 0 0 10px rgba(0,0,0,.6);
-  transform: scale(calc(1 + var(--k) * 0.24)); transition: transform 45ms linear;
-}
-.amp-head { border-radius: var(--canto-painel) var(--canto-painel) var(--canto-interno) var(--canto-interno); padding: 18px 26px 22px; }
-.amp-row { display: flex; align-items: center; gap: 22px; }
-.amp-row + .amp-row { margin-top: 18px; }
-.amp-brand { min-width: 170px; }
-.amp-brand .p-title { font-size: var(--letra-pagina); }
-.amp-knobs { display: flex; gap: 4px; flex: 1; justify-content: space-between; }
-.power { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.jewel { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--amp-aro); background: radial-gradient(circle at 38% 35%, var(--branco), var(--gravando) 45%, var(--amp-luz-escuro)); box-shadow: 0 0 14px var(--gravando); }
-.amp.bass .jewel { background: radial-gradient(circle at 38% 35%, var(--branco), var(--baixo-luz) 45%, var(--baixo-luz-escuro)); box-shadow: 0 0 14px var(--baixo-luz); }
-.toggle { width: 18px; height: 34px; border-radius: var(--canto-botao); background: var(--chave); border: 2px solid var(--chave-aro); position: relative; }
-.toggle::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 14px; border-radius: var(--canto-tecla); background: linear-gradient(var(--chave-claro), var(--chave-escuro)); }
-.amp-head.off .toggle::after { top: auto; bottom: 2px; }
-.amp-head.off .jewel { filter: grayscale(1) brightness(.45); box-shadow: none; }
-.amp { flex: 1; display: flex; flex-direction: column; }
-.amp-cab {
-  flex: 1; min-height: 220px;
-  position: relative; margin-top: 6px; border-radius: var(--canto-interno) var(--canto-interno) var(--canto-painel) var(--canto-painel);
-  background: var(--caixa); border: 10px solid var(--caixa-borda);
-  box-shadow: 0 14px 30px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.06);
-  display: flex; align-items: center; justify-content: center; gap: 70px; overflow: hidden;
-}
-.grille {
-  position: absolute; inset: 12px; border-radius: var(--canto-interno);
-  background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), radial-gradient(ellipse at center, var(--tela-1), var(--tela-2));
-  box-shadow: inset 0 0 30px rgba(0,0,0,.8);
-}
-.amp.bass .grille { background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), radial-gradient(ellipse at center, var(--tela-baixo-1), var(--tela-baixo-2)); }
-.speaker { position: relative; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, transparent 0 20%, rgba(0,0,0,.4) 21% 23%, rgba(0,0,0,.15) 24% 68%, rgba(0,0,0,.45) 69% 72%, rgba(0,0,0,.1) 73%); }
-.cab-badge { position: absolute; top: 20px; left: 26px; z-index: 2; font-weight: 700; font-size: var(--letra-texto); color: var(--destaque); background: rgba(0,0,0,.55); padding: 5px 10px; border-radius: var(--canto-tecla); border: 1px solid rgba(255,255,255,.12); }
-.amp.bass .cab-badge { color: var(--baixo-destaque); }
-
-@container lugar (max-width: 560px) {
-  .amp-head { padding: 18px 18px 20px; }
-  .amp-knobs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 4px; }
-  .amp-cab { gap: 24px; min-height: 180px; }
-  .amp-cab .speaker { width: 130px; height: 130px; }
-}
+/* Amplificador: painel limpo, com a cor do instrumento */
+.aparelho { border-radius: var(--canto-janela); padding: 28px; display: flex; flex-direction: column; gap: 28px; min-height: 420px; background: var(--amp); color: var(--branco); --accent: var(--amp-luz); }
+.aparelho.bass { background: var(--amp-baixo); --accent: var(--amp-baixo-luz); }
+.aparelho.off { background: var(--painel); --accent: var(--texto-3); }
+.amp-sub { margin-top: 4px; opacity: .85; }
+.aparelho .chave { background: rgba(0,0,0,.4); }
+.aparelho .chave.on { background: var(--destaque); }
+.giros { display: flex; flex-wrap: wrap; gap: 20px 36px; justify-content: center; margin: auto 0; }
+.sobre-cor { background: rgba(0,0,0,.32); }
+.sobre-cor:not(:disabled):hover { background: rgba(0,0,0,.5); }
+/* botão em anel */
+.arco .k-dial { width: 92px; height: 92px; }
+.arco .k-dial svg { fill: none; stroke-width: 7; transform: rotate(135deg); }
+.arco .k-trilho { fill: rgba(0,0,0,.28); stroke: rgba(255,255,255,.16); }
+.arco .k-cheio { stroke: var(--accent); }
+.arco .k-val { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--letra-secao); font-weight: 600; }
+.arco { gap: 6px; }
+/* alto-falantes: mexem com o som */
+.falantes { display: flex; gap: 16px; }
+.speaker { --k: 0; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 5px rgba(0,0,0,.25); }
+.speaker b { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.2); transform: scale(calc(1 + var(--k) * .5)); transition: transform 45ms linear; }
+@container corpo (max-width: 620px) { .aparelho { padding: 18px; min-height: 0; gap: 20px; } .giros { gap: 16px 20px; } .arco .k-dial { width: 82px; height: 82px; } .speaker { width: 56px; height: 56px; } .speaker b { width: 28px; height: 28px; } }

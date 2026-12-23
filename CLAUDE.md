@@ -18,8 +18,9 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
 
 ## Aparência (aprovada pelo Ric em 23/12/2026)
 
-- Desenho de referência: https://claude.ai/artifact/53GA593N3gK9z6rgYuw4JE. A interface é limpa; pedais, amplificador e caixa mantêm
-  a aparência de equipamento real.
+- Desenho de referência: https://claude.ai/artifact/53GA593N3gK9z6rgYuw4JE. A interface é limpa em todas as páginas, com
+  o amplificador, os loops, a bateria e a voz. **Somente os pedais** têm aparência de equipamento real: pintura com textura, parafusos,
+  jaques, botões e pisante. O pedal é o mesmo componente em todo lugar (`componentes/pedal.js`: grande no Timbre, miniatura na cadeia e no Palco).
 - Letra Geist (licença OFL, em `assets/`), sem mudar o espaçamento entre letras. Nada em maiúsculas por CSS. Texto nunca abaixo de 12 px.
 - Nada quebra de 360 × 640 a 1920 × 1080, deitado ou em pé: os tamanhos do `testar.py` são conferidos em todas as páginas.
 

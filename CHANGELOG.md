@@ -13,6 +13,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.2] - 2026-12-23
+
+### Novo
+- **Palco**: página inicial com presets, pedais e faixas do loop em botões grandes.
+- **Pedaleira**: cadeia com os pedais escolhidos, na ordem do sinal. Adicionar, Remover e Restaurar em cada pedal. A cadeia fica salva nos presets.
+- **Novo loop**, na página Loops. A gravação anterior permanece na Biblioteca, em Última sessão.
+- Compasso e tempo no transporte, durante a gravação e a reprodução.
+- Botões giratórios ajustáveis pelo teclado.
+
+### Alterado
+- Pedais com novo acabamento: pintura texturizada, cabos, botões e pisante.
+- Loops, Ritmo, Voz e amplificador no novo desenho da interface.
+- Faixas com menu de ações: Apagar gravação e Remover faixa.
+- No telefone e em janelas estreitas, Voz fica no menu Mais.
+
 ## [0.4.1] - 2026-12-23
 
 ### Novo
