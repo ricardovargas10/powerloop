@@ -1,6 +1,5 @@
-// Abre o app: monta a tela e as janelas, liga o teclado e pede ao programa o que está salvo.
+// Abre o app: monta as páginas e as janelas, liga o teclado e pede ao programa o que está salvo.
 import { telaPrincipal } from "./telas/principal.js";
-import { janelaMenu } from "./componentes/janela-menu.js";
 import { afinador } from "./componentes/afinador.js";
 import { janelaSincronia } from "./componentes/janela-sincronia.js";
 import { aviso } from "./componentes/aviso.js";
@@ -11,7 +10,7 @@ import { lerAtalhos, ligarTeclado } from "./estado/atalhos.js";
 import { cmd, ouvir } from "./estado/ponte.js";
 
 comecar();
-document.body.append(telaPrincipal(), afinador().el, janelaMenu().el, janelaSincronia().el, aviso().el);
+document.body.append(telaPrincipal(), afinador().el, janelaSincronia().el, aviso().el);
 ligarTeclado();
 
 ouvir("dados", d => { lerAtalhos(d); lerSalvos(d); });

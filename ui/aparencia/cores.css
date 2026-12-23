@@ -1,56 +1,43 @@
-/* As cores do PowerLoop. Uma cor muda aqui e muda em todas as telas.
+/* As cores do PowerLoop. Uma cor muda aqui e muda em todas as páginas.
    Fora deste arquivo só existem luz e sombra: branco ou preto transparente, por cima da cor da peça. */
 :root {
-  /* Fundo e texto */
-  --fundo: #0d0e10;
-  --trilho-1: #17191c;
-  --trilho-2: #121417;
-  --trilho-fenda: #08090a;
-  --texto: #e9e6df;
-  --texto-fraco: #8b8f96;
-  --texto-etiqueta: #cfd2d6;
+  color-scheme: dark;
+  /* Fundo, painéis e texto */
+  --fundo: #141413;
+  --menu: #0d0d0c;
+  --painel: #1f1f1d;
+  --painel-2: #2b2b28;
+  --linha: #3b3b37;
+  --linha-campo: #6a6a63;
+  --texto: #f5f3ec;
+  --texto-2: #bab7ad;
+  --texto-3: #9b988f;
+  --sobre-claro: #141413;
   --branco: #fff;
-  --sobre-pedal: #141414;
-  /* Painéis, campos e bordas */
-  --painel-claro: #1b1d21;
-  --painel-escuro: #131518;
-  --painel-borda: #262a30;
-  --painel: #15171a;
-  --campo: #0e0f12;
-  --campo-digitar: #08090b;
-  --borda: #2c3037;
-  --borda-fraca: #23262b;
-  --item-ativo: #23262c;
-  --etiqueta: #1f2227;
-  --botao: #1d2025;
-  --botao-borda: #333840;
-  --botao-borda-ativa: #5a606b;
-  --botao-ativo: #2c3038;
+  --veu: rgba(8,8,7,.78);
   /* Destaque (amarelo da marca) */
   --destaque: #f2c14e;
-  --sobre-destaque: #241a00;
-  --destaque-fundo: #1f1a0c;
-  --destaque-borda: #4a3f1a;
-  --destaque-aviso: #2a2410;
-  --destaque-45: rgba(242,193,78,.45);
+  --sobre-destaque: #1c1500;
   --destaque-70: rgba(242,193,78,.7);
-  /* Situação: certo, gravando e erro */
-  --certo: #3ddc84;
-  --certo-fundo: #10261a;
-  --certo-borda: #1f4a31;
+  --destaque-45: rgba(242,193,78,.45);
+  /* Situação: certo, atenção, gravando e erro */
+  --certo: #62cc95;
   --certo-brilho: #eafff2;
   --certo-escuro: #0f6a38;
-  --erro: #ff5b5b;
-  --erro-texto: #ff8a8a;
-  --erro-fundo: #2a1212;
-  --erro-borda: #4a1f1f;
+  --gravar: #c93a30;
+  --gravar-aro: rgba(255,106,94,.35);
   --gravando: #ff3b3b;
   --gravando-brilho: #ffd0d0;
   --gravando-medio: #e05050;
   --gravando-escuro: #7a1d1d;
-  --erro-50: rgba(255,91,91,.5);
-  --erro-60: rgba(255,91,91,.6);
-  --nivel-alto: #ff4d4d;
+  --erro: #ff6a5e;
+  --erro-texto: #ff8d84;
+  --erro-60: rgba(255,106,94,.6);
+  --erro-50: rgba(255,106,94,.5);
+  /* Suporte dos equipamentos */
+  --trilho-1: #232326;
+  --trilho-2: #17171a;
+  --trilho-fenda: #08080a;
   /* Metal: parafusos, luzes e pedais de pisar */
   --parafuso-claro: #d9dce0;
   --parafuso-escuro: #6c7178;
@@ -63,8 +50,6 @@
   --pisar-3: #4c5158;
   --pisar-botao-1: #b7bcc3;
   --pisar-botao-2: #6d737b;
-  --tecla-texto: #111;
-  --tecla-sombra: #7d7a73;
   /* Botão giratório */
   --giratorio-1: #1b1c1f;
   --giratorio-2: #26282c;
@@ -75,7 +60,7 @@
   --visor: #0a0d0a;
   --visor-borda: #2a2f2a;
   --visor-texto: #9cff9c;
-  --visor-rotulo: #5fae5f;
+  --visor-rotulo: #7fcf7f;
   --visor-apagado: #1d331d;
   /* Loop Station */
   --onda: #c7a2ff;
@@ -85,6 +70,7 @@
   --onda-fundo-85: rgba(8,6,13,.85);
   --onda-fundo-88: rgba(8,6,13,.88);
   --onda-fundo-92: rgba(8,6,13,.92);
+  --loop: #b79bff;
   --loop-borda: rgba(199,162,255,.45);
   --loop-ativo: rgba(199,162,255,.08);
   /* Bateria */
@@ -108,9 +94,7 @@
   --tela-baixo-1: #1c2230;
   --tela-baixo-2: #0e1118;
   /* Afinador */
-  --afinador-longe: #3a1d1d;
-  --afinador-perto: #2a2614;
-  --afinador-centro: #173322;
+  --afinador-risco: #5a5a54;
 }
 
 /* Cada pedal e cada painel: cor de cima, cor de baixo e cor das letras, luzes e ponteiros */

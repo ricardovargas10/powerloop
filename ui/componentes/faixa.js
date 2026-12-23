@@ -4,8 +4,9 @@ import { botaoGiratorio } from "./botao-giratorio.js";
 import { lista } from "./lista.js";
 import { editorDeCorte, naOnda } from "./editor-de-corte.js";
 import { desenharOnda } from "./onda.js";
+import { icone } from "./icones.js";
 import { loop, naLista, naFaixa, noTransporte, numeroDa, gravar, apagarFaixa, removerFaixa, renomearFaixa, mudarMudo, mudarVolume, mudarInstrumento, irPara } from "../estado/loop.js";
-import { nosAtalhos, teclaDe } from "../estado/atalhos.js";
+import { nosAtalhos } from "../estado/atalhos.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
 import { T } from "../aparencia/textos.js";
 
@@ -15,21 +16,21 @@ const F = T.faixa, C = T.corte;
 const HTML = id => `
 <div class="track" data-id="${id}">
   <div class="t-name"><div class="t-num"></div><div>
-    <div><input class="t-input" spellcheck="false" aria-label="${F.nome}"><span class="t-edit">✎</span></div>
+    <div><input class="t-input" spellcheck="false" aria-label="${F.nome}">${icone("editar")}</div>
     <div class="t-state"><span class="led sm"></span><span class="t-label"></span></div>
-    <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${F.instrumento}"><span class="dd-value"></span><span class="chev">▾</span></button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
+    <div class="dd t-inst"><button class="dd-btn" aria-haspopup="listbox" aria-expanded="false" title="${F.instrumento}"><span class="dd-value"></span>${icone("descer")}</button><div class="dd-panel" role="listbox" hidden></div></div></div></div>
   <div class="wave"><canvas class="w-cv"></canvas><div class="empty"></div>
     <div class="w-info"></div>
     <div class="w-fora w-fora-l"></div><div class="w-fora w-fora-r"></div>
     <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="${C.inicio}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="${C.fim}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-aparos"></div>
-    <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="${C.afastar}">−</button><button class="w-btn b-zin" title="${C.aproximar}">+</button><button class="w-btn b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><button class="w-btn b-cut" title="${C.dicaCortar}">${C.cortar}</button><button class="w-btn b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="w-btn b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><button class="w-btn b-ok">${C.pronto}</button></div><div class="playhead"></div></div>
+    <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("tirar")}</button><button class="w-btn b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("somar")}</button><button class="w-btn b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><button class="w-btn b-cut" title="${C.dicaCortar}">${C.cortar}</button><button class="w-btn b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="w-btn b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><button class="w-btn b-ok">${C.pronto}</button></div><div class="playhead"></div></div>
   <div class="t-vol"></div>
-  <button class="t-remove" title="${F.remover}" aria-label="${F.remover}">×</button>
+  <button class="t-remove" title="${F.remover}" aria-label="${F.remover}">${icone("fechar")}</button>
   <div class="t-actions">
     <div class="t-btns"><button class="btn b-mute"></button><button class="btn b-clear" title="${F.dicaApagar}">${F.apagar}</button></div>
-    <div class="fs-box"><div class="fs fs-rec" title="${F.dicaRec}"><i></i></div><div class="fs-label lb-rec"></div></div>
+    <div class="fs-box"><button class="fs fs-rec" title="${F.dicaRec}" aria-label="${F.dicaRec}"><i></i></button><div class="fs-label lb-rec"></div></div>
   </div>
   <div class="marca"></div>
 </div>`;
@@ -47,6 +48,7 @@ export function faixa(f) {
 
   // ---------- comandos ----------
   c.ouvir(q(".fs-rec"), "pointerdown", e => { if (e.button === 0) gravar(f, e); });      // no toque, e não ao soltar: é o tempo do loop
+  c.ouvir(q(".fs-rec"), "keydown", e => { if (e.key === "Enter") gravar(f, e); });
   c.ouvir(q(".b-mute"), "click", () => mudarMudo(f, !f.mudo));
   c.ouvir(q(".b-clear"), "click", () => apagarFaixa(f));
   c.ouvir(q(".t-remove"), "click", () => removerFaixa(f));
@@ -80,7 +82,6 @@ export function faixa(f) {
     q(".t-num").textContent = n;
     q(".lb-rec").innerHTML = F.rec + " " + (n <= 9 ? tecla("rec" + n) : "");
     q(".b-mute").innerHTML = F.mudo + " " + (n <= 9 ? tecla("mudo" + n) : "");
-    vazia.textContent = T.loop.faixaVazia(n <= 9 ? teclaDe("rec" + n) : "");
     dados();
   }
   function dados() {

@@ -3,6 +3,7 @@ import { loop, naFaixa, noMarcador, enviarCorte, corteAutomatico, pedirDetalhe, 
 import { MAX_APAROS, moverAlca, valorDaAlca, novoAparo, aparado, duracao } from "../estado/corte.js";
 import { avisar } from "../estado/janelas.js";
 import { desenharOndaDeCorte } from "./onda.js";
+import { icone } from "./icones.js";
 import { T } from "../aparencia/textos.js";
 
 export const naOnda = (w, e) => { const r = w.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
@@ -46,7 +47,7 @@ export function editorDeCorte(c, f) {
     q(".w-fora-r").style.width = lim(1 - px(k.fim)) * 100 + "%";
     if (trechos.childElementCount !== k.aparos.length * 3) {           // refaz só quando muda a quantidade
       trechos.innerHTML = k.aparos.map((_, i) =>
-        `<div class="w-aparo"><button class="w-aparo-x" type="button" title="${T.corte.restaurar}" aria-label="${T.corte.restaurar}">×</button></div>` +
+        `<div class="w-aparo"><button class="w-aparo-x" type="button" title="${T.corte.restaurar}" aria-label="${T.corte.restaurar}">${icone("fechar")}</button></div>` +
         `<div class="w-alca w-tr" data-q="a${i}" role="slider" tabindex="0" aria-label="${T.corte.inicioDoTrecho(i + 1)}" aria-valuemin="0" aria-valuemax="100"></div>` +
         `<div class="w-alca w-tr" data-q="b${i}" role="slider" tabindex="0" aria-label="${T.corte.fimDoTrecho(i + 1)}" aria-valuemin="0" aria-valuemax="100"></div>`).join("");
       trechos.querySelectorAll(".w-alca").forEach(ligarAlca);
@@ -151,7 +152,9 @@ export function editorDeCorte(c, f) {
   }
 
   c.quando(noMarcador, marcar);
-  c.ouvir(window, "resize", desenhar);
+  const tamanho = new ResizeObserver(desenhar);              // também quando a página volta para a tela
+  tamanho.observe(w);
+  c.aoRemover(() => tamanho.disconnect());
   c.aoRemover(() => clearTimeout(espera));
   return { aberto, fechar, posicionar, desenhar, levarMarcador, novaGravacao() { verTudoDoCorte(); pedir(); } };
 }

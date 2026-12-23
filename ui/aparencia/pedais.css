@@ -1,6 +1,5 @@
 /* Pedais */
-.pedals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 22px; }
-.pedals .pedal { flex: 1; display: flex; flex-direction: column; }
-.pedals .pedal .fs-box { margin-top: auto; padding-top: 16px; }
-.sync { display: inline-flex; align-items: center; gap: 6px; font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-rotulo); text-transform: uppercase; color: var(--accent); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); border-radius: var(--canto-etiqueta); padding: 4px 8px; margin: -4px 0 12px; }
-@container lugar (max-width: 720px) { .pedals { gap: 14px; } }
+.pedals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+.pedals .pedal { display: flex; flex-direction: column; }
+.pedals .pedal .fs-box { margin-top: auto; padding-top: 14px; }
+.sync { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; font-weight: 600; font-size: var(--letra-dica); color: var(--accent); background: rgba(0,0,0,.42); border-radius: 8px; padding: 6px 10px; margin: -4px 0 14px; }

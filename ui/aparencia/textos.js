@@ -1,124 +1,119 @@
 // Os textos do app. Mudar uma frase é mudar aqui.
-// Os nomes dos pedais e dos botões ficam na lista de parâmetros (estado/parametros.js).
+// Os nomes dos pedais, dos controles e dos modos ficam na lista de parâmetros (estado/parametros.js).
 export const T = {
-  secoes: {
-    loop: ["Loop station", "A primeira gravação define o tamanho do loop. Rec grava, encerra e soma camadas."],
-    pedais: ["Pedais", "Clique no pedal para ligar ou desligar. Arraste os botões para cima ou para baixo para ajustar."],
-    amplificador: ["Amplificador", "No modo Baixo, a guitarra soa uma oitava abaixo."], voz: ["Voz", "Processamento do microfone USB"],
-    bateria: ["Bateria", "Play / Stop inicia e para a bateria. O Delay acompanha o andamento."]
+  paginas: { nome: "Principal", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", ajustes: "Ajustes", mais: "Mais" },
+  topo: { anterior: "Preset anterior", proximo: "Próximo preset", escolher: "Escolher preset", nenhum: "Selecionar preset", salvar: "Salvar", dicaSalvar: "Salvar o som atual como preset", entrada: "Entrada", afinador: "Afinador" },
+  transporte: {
+    nome: "Transporte", gravar: "Gravar", encerrar: "Encerrar gravação", reproduzir: "Reproduzir", parar: "Parar", desfazer: "Desfazer", posicao: "Posição",
+    diminuir: "Diminuir andamento", aumentar: "Aumentar andamento", bpm: n => n + " BPM", metronomo: "Metrônomo", bateria: "Bateria", master: "Master"
   },
-  menu: { titulo: "Menu", sons: "Pré-definições de som", abas: { sons: "Pré-definições", loops: "Loops salvos", gravadas: "Faixas gravadas", atalhos: "Atalhos" } },
+  timbre: { pedais: "Pedais", amplificador: "Amplificador" },
   loop: {
-    topo: ["Faixas ilimitadas"], titulo: "Loop Station", sub: "Gravação em camadas", visor: { faixa: "Faixa", tempo: "Tempo", compasso: "Compasso" },
+    titulo: "Loop Station", sub: "Gravação em camadas", visor: { faixa: "Faixa", tempo: "Tempo", compasso: "Compasso" },
     botoes: {
-      contagem: ["Contagem 1·2·3·4", "Contagem de 1 a 4 antes de gravar, com o loop parado."], metronomo: ["Metrônomo", "Clique em cada tempo, no andamento da bateria. Só no fone: não entra na gravação."],
-      desfazer: ["Desfazer", "Desfaz a última gravação ou exclusão."], gravadas: ["Faixas gravadas", "Adicionar uma faixa de um loop salvo."], salvar: ["Salvar loop", "Salva as faixas para continuar depois."], adicionar: "+ Adicionar faixa"
+      contagem: ["Contagem", "Um compasso antes da gravação"], metronomo: ["Metrônomo", "Somente no monitor, fora da gravação"],
+      desfazer: ["Desfazer", "Reverter a última gravação ou exclusão"], gravadas: ["Gravações", "Adicionar da biblioteca"], salvar: ["Salvar loop", ""], adicionar: "Nova faixa"
     },
-    estados: { vazia: "Vazia", contagem: "Contando", aguardando: "Aguardando som", gravando: "Gravando", tocando: "Tocando", parada: "Parada" },
-    contando: n => "Contando… " + n,
+    estados: { vazia: "Vazia", contagem: "Contagem", aguardando: "Pronta para gravar", gravando: "Gravando", tocando: "Reproduzindo", parada: "Parada" },
+    contando: n => "Contagem " + n,
     gravando: tempo => "Gravando " + tempo,
     comTempo: (estado, tempo) => estado + " · " + tempo,
     nomeDaFaixa: n => "Faixa " + n,
-    faixaVazia: tecla => tecla ? `Pressione Rec (${tecla}) para gravar` : "Pressione Rec para gravar",
-    tocar: "Tocar faixas", parar: "Parar tudo",
     removida: nome => `${nome} removida`,
-    semNome: "Dê um nome ao loop",
+    semNome: "Informe o nome do loop",
     salvo: nome => `Loop "${nome}" salvo`, aberto: nome => `Loop "${nome}" aberto`,
-    faixaAdicionada: nome => `"${nome}" adicionada`, ocupado: "Indisponível durante a gravação"
+    faixaAdicionada: nome => `"${nome}" adicionada ao loop`, ocupado: "Indisponível durante a gravação"
   },
   faixa: {
-    nome: "Nome da faixa", instrumento: "Instrumento desta faixa", volume: "Vol", rec: "Rec", dicaRec: "Rec: grava, encerra e soma camadas", mudo: "Mudo", apagar: "Apagar",
-    dicaApagar: "Apaga a gravação da faixa. Use Desfazer para recuperar.", remover: "Remover faixa"
+    nome: "Nome da faixa", instrumento: "Instrumento", volume: "Volume", rec: "Rec", dicaRec: "Gravar, encerrar ou adicionar camada", mudo: "Mudo", apagar: "Apagar",
+    dicaApagar: "Apagar a gravação", remover: "Remover faixa"
   },
   corte: {
-    inicio: "Início", fim: "Fim", afastar: "Afastar", aproximar: "Aproximar", tudo: "Tudo", dicaTudo: "Ver a gravação inteira", cortar: "✂ Cortar", dicaCortar: "Editar início e fim", aparar: "Aparar",
-    dicaAparar: "Aparar um trecho do loop, no ponto clicado", automatico: "Automático", dicaAutomatico: "Restaurar o corte automático", pronto: "Pronto",
-    semEspaco: "Sem espaço livre nesta área", restaurar: "Restaurar",
+    inicio: "Início", fim: "Fim", afastar: "Reduzir zoom", aproximar: "Aumentar zoom", tudo: "Ajustar", dicaTudo: "Exibir a gravação inteira", cortar: "Editar", dicaCortar: "Início, fim e trechos", aparar: "Aparar",
+    dicaAparar: "Remover um trecho do loop", automatico: "Corte automático", dicaAutomatico: "Detectar início e fim", pronto: "Concluir",
+    semEspaco: "Sem espaço para um novo trecho", restaurar: "Restaurar trecho",
     leitura: (ini, fim, aparado, dur) => `Início ${ini}  ·  Fim ${fim}` + (aparado ? `  ·  Aparado ${aparado}` : "") + `  ·  Duração ${dur}`,
-    inicioDoTrecho: n => `Início da região aparada ${n}`, fimDoTrecho: n => `Fim da região aparada ${n}`
+    inicioDoTrecho: n => `Início do trecho ${n}`, fimDoTrecho: n => `Fim do trecho ${n}`
   },
-  pedal: { topo: ["9V DC", "True bypass"], pisar: "Pedal" },
   bateria: {
-    topo: ["Marcador de tempo", "Sincroniza o Delay"], titulo: "Bateria", sub: "Clique ou bateria completa", andamento: "Andamento", compasso: "Compasso", volume: "Volume",
-    maisDevagar: "Mais devagar", maisRapido: "Mais rápido", tap: "Tap tempo", dicaTap: "Toque no ritmo para definir o andamento.",
-    virada: "Virada", dicaVirada: "Executa uma virada no próximo compasso.", play: "Play / Stop",
-    tocando: "Tocando", parada: "Parada", viradaParada: "Ligue a bateria para usar a virada", seguindo: bpm => "Seguindo a bateria · " + bpm
+    titulo: "Bateria", sub: "Sequenciador de 16 passos", andamento: "Andamento", compasso: "Compasso", volume: "Volume",
+    maisDevagar: "Diminuir andamento", maisRapido: "Aumentar andamento", tap: "Tap tempo", dicaTap: "Definir o andamento pelo toque",
+    virada: "Virada", dicaVirada: "No próximo compasso", iniciar: "Reproduzir", parar: "Parar",
+    tocando: "Reproduzindo", parada: "Parada", viradaParada: "Inicie a bateria para usar a virada", seguindo: bpm => bpm + " BPM"
   },
   amplificador: {
-    topo: ["Simulador valvulado", "Caixa simulada"], ligar: "Liga e desliga o amplificador",
-    guitarra: { titulo: "Amp Guitarra", sub: "Valvulado · limpo", caixa: "Caixa 2x12" },
-    baixo: { titulo: "Amp Baixo", sub: "Guitarra uma oitava abaixo", caixa: "Caixa 2x10 de baixo" }
+    ligar: "Ligar amplificador",
+    guitarra: { titulo: "Guitarra", sub: "Valvulado limpo", caixa: "Caixa 2x12" },
+    baixo: { titulo: "Baixo", sub: "Uma oitava abaixo", caixa: "Caixa 2x10" }
   },
   voz: {
-    topo: ["Microfone USB", "Canal de voz"], titulo: "Voz", sub: "Limpeza · compressor · efeitos", dobra: "Dobra", harmonia: "Harmonia", notaHarmonia: "Segunda voz cantando junto", modificador: "Modificador de voz",
-    efeitos: "Efeitos", mudo: "Mudo", dicaMudo: "Silencia o microfone", ouvir: "Ouvir no fone", dicaOuvir: "Retorno da voz no fone de ouvido. Mantenha desligado ao usar caixas de som."
+    titulo: "Voz", sub: "Canal de microfone", dobra: "Dobra", harmonia: "Harmonia", modificador: "Efeito de voz",
+    efeitos: "Efeitos", mudo: "Mudo", dicaMudo: "Silenciar o microfone", ouvir: "Monitoração", dicaOuvir: "Retorno da voz. Use com fone de ouvido."
   },
-  predefinicoes: {
-    titulo: "Pré-definições", salvarAtual: "+ Salvar som atual", editar: "Editar", salvar: "Salvar som atual", exemplo: "Nome (ex.: Base da live)",
-    dica: "Salve o som montado (pedais, amplificador, bateria e voz). O som atual é guardado automaticamente e restaurado ao abrir o PowerLoop. As 4 primeiras pré-definições da lista recebem atalho.",
-    usar: "Usar", atualizar: "Atualizar", dicaAtualizar: "Substitui esta pré-definição pelo som atual", subir: "Subir na lista", descer: "Descer na lista",
-    nenhuma: "Nenhuma ainda", listaVazia: "Nenhuma pré-definição salva. Monte o som e salve-o abaixo.", semNome: n => "Som " + n,
-    salva: nome => `"${nome}" salva`, atualizada: nome => `"${nome}" atualizada`, excluida: nome => `"${nome}" excluída`,
-    trocar: nome => `Trocar "${nome}" pelo som atual?`, excluir: nome => `Excluir "${nome}"?`,
-    emUso: "em uso · ", atalho: tecla => `atalho ${tecla}`, semAtalho: "sem atalho"
+  presets: {
+    titulo: "Presets", salvar: "Salvar preset", exemplo: "Nome do preset",
+    usar: "Carregar", atualizar: "Substituir", dicaAtualizar: "Substituir pelo som atual", subir: "Mover para cima", descer: "Mover para baixo",
+    listaVazia: "Nenhum preset salvo", semNome: n => "Preset " + n,
+    salva: nome => `"${nome}" salvo`, atualizada: nome => `"${nome}" atualizado`, excluida: nome => `"${nome}" excluído`,
+    trocar: nome => `Substituir "${nome}"?`, excluir: nome => `Excluir "${nome}"?`, emUso: "Em uso", semAtalho: "Sem atalho"
   },
+  biblioteca: { titulo: "Biblioteca", abas: { loops: "Loops", gravadas: "Gravações" } },
   loops: {
-    sessao: "Última sessão", sessaoAnterior: "Sessão anterior",
-    dica: "Salve as faixas do loop para continuar depois. A gravação em andamento é guardada automaticamente em “Última sessão”; renomeie para mantê-la.", exemplo: "Nome do loop (ex.: Ideia do refrão)", salvar: "Salvar loop atual",
-    botaoAbrir: "Abrir", salvarPorCima: "Salvar por cima", dicaPorCima: "Substitui este loop pelas faixas atuais",
-    vazio: "Nenhum loop salvo ainda.", pasta: p => "Ficam em " + p, faixas: n => `${n} ${n === 1 ? "faixa gravada" : "faixas gravadas"}`, abertoAgora: " · aberto agora",
-    abrir: "As faixas atuais serão fechadas. Deseja abrir este loop?", trocar: nome => `Trocar "${nome}" pelas faixas de agora?`,
-    excluir: nome => `Excluir "${nome}"? O loop será movido para a Lixeira.`
+    sessao: "Última sessão", sessaoAnterior: "Sessão anterior",                      // também é o nome da pasta de cada uma: não mudar
+    exemplo: "Nome do loop", salvar: "Salvar loop", botaoAbrir: "Abrir", salvarPorCima: "Substituir", dicaPorCima: "Substituir pelas faixas atuais",
+    vazio: "Nenhum loop salvo", pasta: "Pasta", faixas: n => `${n} ${n === 1 ? "faixa" : "faixas"}`, abertoAgora: "Aberto agora",
+    abrir: nome => `Fechar as faixas atuais e abrir "${nome}"?`, trocar: nome => `Substituir "${nome}"?`, excluir: nome => `Excluir "${nome}"?`
   },
-  gravadas: { dica: "Faixas dos loops salvos, adicionadas na primeira posição vazia. Em um loop de outro tamanho, a faixa se repete até preencher.", vazio: "Nenhuma faixa gravada nos loops salvos", adicionar: "Adicionar" },
+  gravadas: { vazio: "Nenhuma gravação salva", adicionar: "Adicionar", dicaAdicionar: "Adicionar ao loop atual" },
+  ajustes: {
+    titulo: "Ajustes", secoes: { audio: "Áudio", transmissao: "Transmissão", desempenho: "Desempenho", atalhos: "Atalhos", interface: "Interface", sobre: "Sobre" },
+    instrumento: "Instrumento", entrada: "Entrada do instrumento", microfone: "Microfone", saida: "Saída principal", master: "Master",
+    automatica: "Automática", automatico: "Automático", nenhuma: "Nenhuma", nenhum: "Nenhum", padraoDoSistema: "Padrão do sistema",
+    semInstrumento: "Nenhum instrumento detectado", semMicrofone: "Nenhum microfone detectado",
+    transmissao: "Transmissão", subTransmissao: "Saída dedicada para Discord, OBS e videochamadas", desativada: "Desativada",
+    notaTransmissao: "No outro programa, selecione o mesmo dispositivo como microfone.",
+    latencia: "Latência", latenciaTotal: "Latência total", driver: "Driver", buffer: "Buffer", subBuffer: "Valores menores reduzem a latência e aumentam o uso da CPU",
+    drivers: {
+      "Windows Audio": ["Compartilhado", "Maior compatibilidade"],
+      "Windows Audio (Low Latency Mode)": ["Baixa latência", "Compartilha a saída com outros programas"],
+      "Windows Audio (Exclusive Mode)": ["Exclusivo", "Menor latência, sem outros sons na mesma saída"],
+      "ASIO": ["ASIO", "Interfaces de áudio com driver ASIO"]
+    },
+    padrao: "Padrão", menorLatencia: "Menor latência", amostras: (n, fixo) => n + " amostras" + (fixo ? ", fixo neste driver" : ""),
+    compensacao: "Compensação de gravação", subCompensacao: "Alinha as gravações ao que você ouve", calibrar: "Calibrar",
+    // no lugar da latência, na barra superior e em Desempenho
+    situacao: { semSaida: "Saída indisponível", semEntrada: "Entrada desativada", semInstrumento: "Sem instrumento" },
+    telaCheia: "Tela cheia", versao: v => "PowerLoop " + v
+  },
   atalhos: {
-    dica: "Clique em um atalho e pressione as teclas. Esc cancela, Delete remove.<br>Global: funciona com o PowerLoop em segundo plano e no Stream Deck (ação Atalho). Exige Ctrl ou Alt.", restaurar: "Restaurar padrão",
-    grupos: { loop: "Loop station", bateria: "Bateria", pedais: "Pedais", predefinicoes: "Pré-definições", voz: "Voz", geral: "Geral" },
-    acoes: { rec: n => "Rec · faixa " + n, mudo: n => "Mudo · faixa " + n, desfazer: "Desfazer", pararTudo: "Tocar / parar faixas", metronomo: "Metrônomo", bateria: "Play / stop", virada: "Virada", tap: "Tap tempo",
-      som: n => "Pré-definição " + n, mudoVoz: "Mudo", instrumento: "Guitarra / Baixo", afinador: "Afinador", telaCheia: "Tela cheia" },
-    colunas: ["Ação", "Atalho", "Global"], pressione: "Pressione…", nenhum: "—", emUso: "Em uso por outro programa",
+    dica: "Atalhos globais funcionam com o PowerLoop em segundo plano.", dicaTecla: "Pressione a tecla. Esc cancela, Delete remove.", restaurar: "Restaurar padrão",
+    grupos: { loop: "Loops", bateria: "Ritmo", pedais: "Pedais", predefinicoes: "Presets", voz: "Voz", geral: "Geral" },
+    acoes: { rec: n => "Gravar faixa " + n, mudo: n => "Mudo da faixa " + n, desfazer: "Desfazer", pararTudo: "Reproduzir ou parar", metronomo: "Metrônomo", bateria: "Bateria", virada: "Virada", tap: "Tap tempo",
+      som: n => "Preset " + n, mudoVoz: "Mudo da voz", instrumento: "Guitarra ou baixo", afinador: "Afinador", telaCheia: "Tela cheia" },
+    colunas: ["Ação", "Atalho", "Global"], pressione: "Pressione…", nenhum: "Definir", emUso: "Em uso por outro programa",
     exigeModificador: "Atalhos globais exigem Ctrl ou Alt", removido: (tecla, acao) => `${tecla} removido de "${acao}"`, restaurados: "Atalhos padrão restaurados"
   },
-  aparelhos: {
-    guitarra: "Guitarra", microfone: "Microfone", instrumento: "Instrumento", dicaInstrumento: "Instrumento em uso. Vale para o som ao vivo e para as novas faixas.", atraso: "Atraso", dicaAtraso: "Latência entre tocar e ouvir. Clique para ajustar.",
-    chamada: "Chamada", dicaChamada: "Envia o som do PowerLoop, com a sua voz, para o Discord ou para a transmissão.", volume: "Volume geral",
-    automatico: "Automático", nenhuma: "Nenhuma", nenhum: "Nenhum", conecte: "Conecte a guitarra", semMicrofone: "Sem microfone", desligada: "Desligada",
-    igualAoWindows: "Igual ao Windows", saida: "Saída", saidaWindows: "Saída · igual ao Windows",
-    modos: {
-      "Windows Audio": ["Normal", "Maior compatibilidade, com mais latência"],
-      "Windows Audio (Low Latency Mode)": ["Baixa latência", "Os demais sons do computador continuam funcionando"],
-      "Windows Audio (Exclusive Mode)": ["Exclusivo", "Menor latência. Os demais sons do computador ficam indisponíveis nesta saída enquanto o PowerLoop estiver aberto"],
-      "ASIO": ["ASIO", "Para interface de áudio ou driver ASIO"]
-    },
-    grupoSincronia: "Gravação", grupoModo: "Modo do áudio", grupoBuffer: "Tamanho do buffer", padrao: "Padrão", menorAtraso: "Menor atraso",
-    amostras: (n, fixo) => n + " amostras" + (fixo ? " · tamanho fixo neste modo" : ""),
-    dicaBuffer: "Buffers menores reduzem a latência. Se o som falhar, escolha um tamanho maior.",
-    semSom: "Sem som", guitarraDesligada: "Guitarra desligada", plugue: "Plugue a guitarra"
-  },
   afinador: {
-    titulo: "Afinador", abrir: "Afinar", dica: "Abre o afinador. O som do instrumento fica mudo enquanto ele estiver aberto.", mudo: "O som do instrumento fica mudo enquanto o afinador estiver aberto.",
-    tocar: "Toque uma corda", afinado: "Afinado", abaixo: "Abaixo do tom", acima: "Acima do tom",
-    cordas: ["Guitarra · afinação padrão: E2 A2 D3 G3 B3 E4", "Baixo · afinação padrão: E1 A1 D2 G2", "Violão (microfone) · afinação padrão: E2 A2 D3 G3 B3 E4"]
+    titulo: "Afinador", mudo: "Saída em mudo", tocar: "Aguardando sinal", afinado: "Afinado", abaixo: "Aperte a corda", acima: "Solte a corda",
+    cordas: ["E2 A2 D3 G3 B3 E4", "E1 A1 D2 G2", "E2 A2 D3 G3 B3 E4"], afinacao: c => "Afinação padrão: " + c
   },
   sincronia: {
-    titulo: "Sincronia", dica: "Compensa o atraso entre tocar e gravar. Encoste o fone no captador da guitarra ou no microfone e clique em Calibrar.",
-    calibrar: "Calibrar", medindo: "Medindo…", guitarra: "Guitarra e baixo", microfone: "Voz e violão", menos: "Menos 1 ms", mais: "Mais 1 ms", zerar: "Zerar",
-    total: ms => `Atraso total ${ms} ms`, calibrado: " · calibrado", naoCaptado: " · sinal não captado", semAparelho: "Sem microfone", semSinal: "Aumente o volume geral ou aproxime o fone.",
-    opcao: "Calibrar sincronia", subDaOpcao: "Ajusta o tempo das gravações aos seus aparelhos"
+    titulo: "Compensação de gravação", dica: "Aproxime o fone do captador ou do microfone e inicie a calibração.",
+    calibrar: "Calibrar", medindo: "Medindo…", guitarra: "Guitarra e baixo", microfone: "Voz e violão", menos: "Diminuir 1 ms", mais: "Aumentar 1 ms", zerar: "Zerar",
+    total: ms => `Total ${ms} ms`, calibrado: " · calibrado", naoCaptado: " · sem sinal", semAparelho: "Nenhum microfone detectado", semSinal: "Sinal não detectado. Aumente o Master ou aproxime o fone."
   },
-  janela: { telaCheia: "Tela cheia", sairDaTelaCheia: "Sair da tela cheia", versao: v => "PowerLoop · versão " + v },
   // avisos do programa, pelo código que ele manda
   programa: {
-    "nada-para-desfazer": "Não há nada para desfazer",
-    "corte-gravando": "Corte indisponível durante a gravação",
-    "loop-sem-nome": "Dê um nome ao loop",
+    "nada-para-desfazer": "Nada para desfazer",
+    "corte-gravando": "Edição indisponível durante a gravação",
+    "loop-sem-nome": "Informe o nome do loop",
     "loop-ja-existe": "Já existe um loop com este nome",
     "loop-nao-salvou": "Não foi possível salvar o loop",
-    "loop-nao-abriu": "Não foi possível abrir este loop",
+    "loop-nao-abriu": "Não foi possível abrir o loop",
     "faixa-gravando": "Indisponível durante a gravação",
-    "faixa-nao-abriu": "Não foi possível abrir esta faixa",
+    "faixa-nao-abriu": "Não foi possível abrir a gravação",
     "loop-nao-renomeou": "Não foi possível renomear o loop",
     "loop-nao-excluiu": "Não foi possível excluir o loop"
   },
-  geral: { sim: "Sim", nao: "Não", salvar: "Salvar", cancelar: "Cancelar", fechar: "Fechar", desfazer: "Desfazer", renomear: "Renomear", excluir: "Excluir" }
+  geral: { salvar: "Salvar", cancelar: "Cancelar", fechar: "Fechar", desfazer: "Desfazer", renomear: "Renomear", excluir: "Excluir", substituir: "Substituir", abrir: "Abrir" }
 };

@@ -1,0 +1,88 @@
+/* Estrutura do app: menu, barra superior, página e transporte */
+.app { container: app / size; height: 100vh; min-height: 320px; overflow: hidden; }
+.casca { height: 100%; display: grid; grid-template: "nav topo" 64px "nav corpo" minmax(0,1fr) "nav trans" 76px / 212px minmax(0,1fr); }
+.corpo, .nav { scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+
+/* menu */
+.nav { grid-area: nav; background: var(--menu); display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; overflow: auto; }
+.logo { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font-weight: 700; font-size: var(--letra-secao); }
+.simbolo { width: 28px; height: 28px; flex: none; fill: none; stroke-width: 11; stroke-linecap: round; }
+.simbolo .aro { stroke: var(--destaque); }
+.simbolo .haste { stroke: var(--texto); }
+.nav button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--canto-botao); color: var(--texto-2); font-weight: 500; width: 100%; flex: none; }
+.nav button:hover { background: var(--painel); }
+.nav button.on { background: var(--painel-2); color: var(--texto); }
+.nav button.on .ic { color: var(--destaque); }
+.nav .fim { margin-top: auto; }
+.nav .so-telefone { display: none; }
+
+/* barra superior: as listas dela abrem por cima da página */
+.topo { grid-area: topo; display: flex; align-items: center; gap: 10px; padding: 0 24px; position: relative; z-index: 3; }
+.vao { flex: 1; }
+.troca { display: flex; align-items: center; gap: 2px; background: var(--painel); border-radius: var(--canto-botao); height: 44px; padding: 0 4px; flex: 0 1 auto; }
+.troca > button { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 8px; }
+.troca > button:not(:disabled):hover { background: var(--painel-2); }
+.troca .nome { display: flex; justify-content: center; width: auto; max-width: 260px; flex: 1 1 auto; padding: 0 10px; font-weight: 600; }
+.topo .bt, .topo .dd { flex: none; }
+.topo .dd-btn { gap: 6px; }
+.sinal { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: var(--canto-botao); }
+.topo .medio { color: var(--destaque); }
+.topo .alto { color: var(--erro-texto); }
+
+/* página */
+.corpo { grid-area: corpo; overflow: auto; container: corpo / inline-size; padding: 8px 24px 24px; }
+.pagina { display: flex; flex-direction: column; gap: 14px; }
+.pagina > .board + .t1 { margin-top: 12px; }
+
+/* transporte */
+.trans { grid-area: trans; background: var(--painel); display: flex; align-items: center; gap: 18px; padding: 0 24px; }
+.trans > * { flex: none; }
+.grava { width: 52px; height: 52px; border-radius: 50%; background: var(--gravar); display: grid; place-items: center; touch-action: manipulation; }
+.grava::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--branco); }
+.grava.on { box-shadow: 0 0 0 4px var(--gravar-aro); }
+.grava.on::before { border-radius: 4px; }
+.posicao { white-space: nowrap; min-width: 88px; }
+.trans .trilho { flex: 1 1 40px; height: 6px; border-radius: 3px; background: var(--painel-2); overflow: hidden; }
+.trilho i { display: block; height: 100%; background: var(--loop); transform-origin: left; }
+.andamento { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.andamento .num { min-width: 66px; text-align: center; }
+.master { display: flex; align-items: center; gap: 10px; width: 170px; }
+.master .s { flex: none; }
+
+@container app (max-width: 1180px) { .trans .so-largo { display: none; } .trans { gap: 12px; } }
+/* tablet, celular deitado e monitor vertical estreito: menu em ícones */
+@container app (max-width: 1007px) {
+  .casca { grid-template-columns: 84px minmax(0,1fr); }
+  .logo { justify-content: center; padding: 2px 0 12px; }
+  .logo span { display: none; }
+  .nav { padding: 14px 8px; }
+  .nav button { flex-direction: column; gap: 4px; justify-content: center; min-height: 56px; padding: 6px 2px; font-size: var(--letra-tecla); }
+  .topo, .trans { padding: 0 16px; }
+  .corpo { padding: 8px 16px 16px; }
+  .topo .so-largo { display: none; }
+}
+@container app (max-width: 780px) { .sinal { display: none; } }
+/* celular e janela estreita: menu embaixo */
+@container app (max-width: 640px) {
+  .casca { grid-template: "topo" 60px "corpo" minmax(0,1fr) "trans" 68px "nav" 64px / minmax(0,1fr); }
+  .nav { flex-direction: row; padding: 4px 6px; gap: 0; overflow: hidden; }
+  .logo, .nav .extra { display: none; }
+  .nav .so-telefone { display: flex; }
+  .nav button { flex: 1; min-height: 52px; border-radius: 8px; }
+  .topo { padding: 0 12px; gap: 8px; }
+  .trans { padding: 0 12px; }
+  .corpo { padding: 4px 12px 16px; }
+  .so-tablet, .vao { display: none; }
+  .troca { flex: 1; }
+  .troca .nome { max-width: none; text-align: center; }
+  .andamento { margin-left: auto; }
+}
+/* janela baixa */
+@container app (max-height: 520px) and (min-width: 641px) {
+  .casca { grid-template-rows: 52px minmax(0,1fr) 60px; }
+  .nav { padding: 6px 8px; gap: 0; }
+  .logo { display: none; }
+  .nav button { min-height: 44px; }
+  .grava { width: 44px; height: 44px; }
+}
+@container app (max-height: 520px) and (min-width: 641px) and (max-width: 1007px) { .nav button { font-size: 0; gap: 0; } }

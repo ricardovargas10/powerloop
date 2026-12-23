@@ -8,10 +8,10 @@ import { T } from "../aparencia/textos.js";
 
 const html = () => `
 <div class="amp">
-  ${caixa({ classes: "amp-head", topo: T.amplificador.topo, corpo: `
+  ${caixa({ classes: "amp-head", corpo: `
     <div class="amp-row">
       <div class="amp-brand"><div class="p-title" data-e="ampTitle"></div><div class="p-sub" data-e="ampSub"></div></div>
-      <div class="power" data-e="ampPower" title="${T.amplificador.ligar}"><div class="jewel"></div><div class="toggle"></div></div>
+      <button class="power" data-e="ampPower" title="${T.amplificador.ligar}" aria-label="${T.amplificador.ligar}"><span class="jewel"></span><span class="toggle"></span></button>
     </div>
     <div class="amp-row"><div class="amp-knobs">${AMPLIFICADOR.map(([c, nome]) => giratorio("amp." + c, nome)).join("")}</div></div>` })}
   <div class="amp-cab"><div class="grille"></div><div class="cab-badge" data-e="cabBadge"></div>${`<div class="speaker"><i class="cap"></i></div>`.repeat(2)}</div>

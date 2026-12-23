@@ -124,7 +124,7 @@ export function ligarTeclado() {
     if (janelas.aberta && e.key === "Escape") return fechar();
     if (janelas.aberta && janelas.aberta !== "afinador") return;
     if (e.metaKey || e.repeat || ["Control", "Alt", "Shift"].includes(e.key)) return;
-    if (e.target.closest && e.target.closest("input, textarea, .dd, .menu-wrap")) return;
+    if (e.target.closest && e.target.closest("input:not([type=range]), textarea, .dd")) return;
     const c = comboDe(e), acao = Object.keys(atalhos.local).find(a => atalhos.local[a] === c);
     if (!acao) return;
     if (janelas.aberta === "afinador" && acao !== "afinador" && acao !== "telaCheia") return;      // o instrumento está mudo: nada de gravar ou tocar
@@ -132,7 +132,7 @@ export function ligarTeclado() {
     executar(acao, e);
   });
   // botão clicado não fica com a barra de espaço
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest(".dd, .modal, .menu-wrap")) b.blur(); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest(".dd, .modal")) b.blur(); });
 }
 ouvir("atalho", acao => executar(acao));
 ouvir("atalhosFalha", lista => { atalhos.recusados = new Set(lista || []); nosAtalhos.avisa(); });

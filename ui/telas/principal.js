@@ -1,25 +1,31 @@
-// Tela principal: só diz quais componentes aparecem e em que lugar.
+// Estrutura do app: menu, barra superior, a página escolhida e o transporte.
 import { elemento } from "../componentes/componente.js";
+import { menu } from "../componentes/menu.js";
 import { barra } from "../componentes/barra.js";
-import { barraDePredefinicoes } from "../componentes/predefinicoes.js";
-import { loopStation } from "../componentes/loop-station.js";
-import { pedal } from "../componentes/pedal.js";
-import { amplificador } from "../componentes/amplificador.js";
-import { voz } from "../componentes/voz.js";
-import { bateria } from "../componentes/bateria.js";
-import { PEDAIS } from "../estado/parametros.js";
+import { transporte } from "../componentes/transporte.js";
+import { PAGINAS } from "./paginas.js";
+import { nav, naNavegacao } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
-const lugar = (html, ...pecas) => { const el = elemento(html); el.append(...pecas.map(p => p.el || p)); return el; };
-const secao = ([titulo, dica], ...pecas) => lugar(`<section class="secao"><div class="section-title">${titulo} <small>${dica}</small></div></section>`, lugar(`<div class="board"></div>`, ...pecas));
-
 export function telaPrincipal() {
-  const S = T.secoes;
-  return lugar(`<div class="wrap"></div>`,
-    barra(),
-    barraDePredefinicoes(),
-    secao(S.loop, loopStation()),
-    secao(S.pedais, lugar(`<div class="pedals"></div>`, ...PEDAIS.map(pedal))),
-    lugar(`<div class="row2"></div>`, secao(S.amplificador, amplificador()), secao(S.voz, voz())),
-    secao(S.bateria, bateria()));
+  const el = elemento(`<div class="app"><div class="casca"></div></div>`), corpo = elemento(`<main class="corpo"></main>`), altura = {};
+  naNavegacao.ouvir(() => mostrar());                        // antes das peças: quando elas forem avisadas, a página já está à vista
+  const paginas = Object.entries(PAGINAS).map(([id, montar]) => {
+    const p = elemento(`<section class="pagina" data-pagina="${id}" aria-label="${T.paginas[id]}" hidden></section>`);
+    p.append(...montar().map(x => x.el || x));
+    return p;
+  });
+  corpo.append(...paginas);
+  el.firstElementChild.append(menu().el, barra().el, corpo, transporte().el);
+
+  let atual = null;
+  function mostrar() {
+    if (nav.pagina === atual) return;
+    if (atual) altura[atual] = corpo.scrollTop;
+    atual = nav.pagina;
+    paginas.forEach(p => { p.hidden = p.dataset.pagina !== atual; });
+    corpo.scrollTop = altura[atual] || 0;                    // cada página volta onde estava
+  }
+  mostrar();
+  return el;
 }

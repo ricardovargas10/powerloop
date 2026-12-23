@@ -3,7 +3,7 @@ const NS = "http://www.w3.org/2000/svg", SILENCIO = 0.002;
 
 // roxo o que já está no loop, vermelho a gravação em andamento. Devolve false quando não há nada para mostrar
 export function desenharOnda(quadro, picos, gravando) {
-  quadro.querySelectorAll("svg").forEach(e => e.remove());
+  quadro.querySelectorAll(":scope > svg").forEach(e => e.remove());
   const series = [[picos, "var(--onda)"], [gravando, "var(--erro)"]].filter(([p]) => p && p.some(x => x > SILENCIO));
   if (!series.length) return false;
   const topo = Math.max(0.05, ...series.flatMap(([p]) => p)), n = series[0][0].length, svg = document.createElementNS(NS, "svg");

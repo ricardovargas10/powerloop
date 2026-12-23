@@ -10,13 +10,13 @@
 .amp-row { display: flex; align-items: center; gap: 22px; }
 .amp-row + .amp-row { margin-top: 18px; }
 .amp-brand { min-width: 170px; }
-.amp-brand .p-title { font-size: var(--letra-amp); }
+.amp-brand .p-title { font-size: var(--letra-pagina); }
 .amp-knobs { display: flex; gap: 4px; flex: 1; justify-content: space-between; }
 .power { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .jewel { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--amp-aro); background: radial-gradient(circle at 38% 35%, var(--branco), var(--gravando) 45%, var(--amp-luz-escuro)); box-shadow: 0 0 14px var(--gravando); }
 .amp.bass .jewel { background: radial-gradient(circle at 38% 35%, var(--branco), var(--baixo-luz) 45%, var(--baixo-luz-escuro)); box-shadow: 0 0 14px var(--baixo-luz); }
-.toggle { width: 18px; height: 34px; border-radius: var(--canto-chave); background: var(--chave); border: 2px solid var(--chave-aro); position: relative; }
-.toggle::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 14px; border-radius: var(--canto-etiqueta); background: linear-gradient(var(--chave-claro), var(--chave-escuro)); }
+.toggle { width: 18px; height: 34px; border-radius: var(--canto-botao); background: var(--chave); border: 2px solid var(--chave-aro); position: relative; }
+.toggle::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 14px; border-radius: var(--canto-tecla); background: linear-gradient(var(--chave-claro), var(--chave-escuro)); }
 .amp-head.off .toggle::after { top: auto; bottom: 2px; }
 .amp-head.off .jewel { filter: grayscale(1) brightness(.45); box-shadow: none; }
 .amp { flex: 1; display: flex; flex-direction: column; }
@@ -34,9 +34,8 @@
 }
 .amp.bass .grille { background: repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 5px), radial-gradient(ellipse at center, var(--tela-baixo-1), var(--tela-baixo-2)); }
 .speaker { position: relative; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, transparent 0 20%, rgba(0,0,0,.4) 21% 23%, rgba(0,0,0,.15) 24% 68%, rgba(0,0,0,.45) 69% 72%, rgba(0,0,0,.1) 73%); }
-.cab-badge { position: absolute; top: 20px; left: 26px; z-index: 2; font-family: var(--letra-forte); font-weight: 700; font-size: var(--letra-texto); text-transform: uppercase; color: var(--destaque); background: rgba(0,0,0,.55); padding: 5px 10px; border-radius: var(--canto-passo); border: 1px solid rgba(255,255,255,.12); }
+.cab-badge { position: absolute; top: 20px; left: 26px; z-index: 2; font-weight: 700; font-size: var(--letra-texto); color: var(--destaque); background: rgba(0,0,0,.55); padding: 5px 10px; border-radius: var(--canto-tecla); border: 1px solid rgba(255,255,255,.12); }
 .amp.bass .cab-badge { color: var(--baixo-destaque); }
-.power { cursor: pointer; }
 
 @container lugar (max-width: 560px) {
   .amp-head { padding: 18px 18px 20px; }

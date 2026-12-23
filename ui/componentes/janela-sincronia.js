@@ -1,20 +1,21 @@
 // Janela de sincronia: Calibrar e ajuste à mão.
-import { janela } from "./janela.js";
+import { janela, topoDaJanela } from "./janela.js";
+import { icone } from "./icones.js";
 import { sincronia, naSincronia, pedirSincronia, calibrar, pararDeCalibrar, ajustar } from "../estado/sincronia.js";
 import { T } from "../aparencia/textos.js";
 
 const S = T.sincronia, LINHAS = ["guitarra", "microfone"];
 const linha = qual => `
 <div class="m-row" data-linha="${qual}">
-  <div class="m-name">${S[qual]}<small></small></div>
-  <button class="btn" data-passo="-1" aria-label="${S.menos}">−</button><b class="sc-valor"></b><button class="btn" data-passo="1" aria-label="${S.mais}">+</button>
+  <div class="m-name"><span>${S[qual]}</span><small></small></div>
+  <button class="bt q" data-passo="-1" aria-label="${S.menos}">${icone("tirar")}</button><b class="sc-valor"></b><button class="bt q" data-passo="1" aria-label="${S.mais}">${icone("somar")}</button>
 </div>`;
 const html = () => `
-<div class="af-topo"><b>${S.titulo}</b><button class="af-fechar" data-e="fechar" aria-label="${T.geral.fechar}">✕</button></div>
-<p class="modal-hint sc-dica">${S.dica}</p>
-<button class="btn on sc-calibrar" data-e="calibrar"></button>
+${topoDaJanela(S.titulo)}
+<p class="s sc-dica">${S.dica}</p>
+<button class="bt forte sc-calibrar" data-e="calibrar"></button>
 <div class="m-list">${LINHAS.map(linha).join("")}</div>
-<div class="m-new"><span class="modal-hint" data-e="recado"></span><button class="btn" data-e="zerar">${S.zerar}</button></div>`;
+<div class="m-new"><span class="s" data-e="recado"></span><button class="bt" data-e="zerar">${S.zerar}</button></div>`;
 
 export function janelaSincronia() {
   const c = janela({ nome: "sincronia", rotulo: S.titulo, classes: "sc-box", html: html() });

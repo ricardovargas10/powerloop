@@ -3,29 +3,29 @@
 // Os valores vão de 0 a 100; min, max e sufixo dizem só como o número aparece.
 
 export const PEDAIS = [
-  { id: "gate", nome: "Noise Gate", sub: "Reduz ruídos e chiados", ligado: 1,
+  { id: "gate", nome: "Noise Gate", sub: "Redução de ruído", ligado: 1,
     controles: [["limite", "Limite", 45, { min: -80, max: 0, sufixo: " dB" }], ["soltura", "Soltura", 30, { min: 20, max: 300, sufixo: " ms" }]] },
-  { id: "wah", nome: "Wah Wah", sub: "Filtro de timbre variável",
-    modo: { opcoes: ["Automático", "Parado"], dica: "Automático: responde à intensidade da palhetada. Parado: mantém a posição escolhida." },
+  { id: "wah", nome: "Wah Wah", sub: "Filtro dinâmico",
+    modo: { opcoes: ["Automático", "Fixo"], dica: "Automático: resposta à palhetada. Fixo: posição constante." },
     controles: [["posicao", "Posição", 35], ["sens", "Abertura", 60], ["intens", "Intensidade", 50]] },
-  { id: "comp", nome: "Compressor", sub: "Mais sustentação e uniformidade",
+  { id: "comp", nome: "Compressor", sub: "Controle de dinâmica",
     controles: [["sust", "Sustentação", 55], ["ataque", "Ataque", 30], ["nivel", "Nível", 50]] },
-  { id: "fuzz", nome: "Fuzz", sub: "Distorção saturada e encorpada",
+  { id: "fuzz", nome: "Fuzz", sub: "Saturação extrema",
     controles: [["sust", "Sustentação", 60], ["tom", "Tom", 45], ["volume", "Volume", 55]] },
-  { id: "solo", nome: "Distorção Solo", sub: "Para riffs e solos",
-    modo: { opcoes: ["Normal", "Solo"], dica: "Solo: realça as frequências médias para destacar o solo." },
+  { id: "solo", nome: "Distorção Solo", sub: "Realce de médios",
+    modo: { opcoes: ["Normal", "Solo"], dica: "Solo: médios em destaque." },
     controles: [["drive", "Drive", 55], ["tom", "Tom", 55], ["nivel", "Nível", 55]] },
-  { id: "dist", nome: "Distortion", sub: "Distorção clássica de pedal",
+  { id: "dist", nome: "Distorção", sub: "Alto ganho",
     controles: [["drive", "Drive", 65], ["tom", "Tom", 50], ["nivel", "Nível", 70]] },
-  { id: "sat", nome: "Saturação", sub: "Ganho de entrada valvulado",
+  { id: "sat", nome: "Saturação", sub: "Overdrive valvulado",
     controles: [["ganho", "Ganho", 45], ["tom", "Tom", 55], ["nivel", "Nível", 50]] },
-  { id: "chorus", nome: "Chorus", sub: "Modulação em estéreo",
-    modo: { opcoes: ["Chorus", "Vibrato"], dica: "Chorus: soma o som direto ao modulado. Vibrato: somente o som modulado." },
+  { id: "chorus", nome: "Chorus", sub: "Modulação estéreo",
+    modo: { opcoes: ["Chorus", "Vibrato"], dica: "Vibrato: somente o sinal modulado." },
     controles: [["vel", "Velocidade", 30], ["prof", "Profundidade", 50], ["nivel", "Nível", 50]] },
-  { id: "eco", nome: "Eco", sub: "Repetições com tempo livre",
-    modo: { opcoes: ["Analógico", "Modulado", "Reverso"], dica: "Analógico: repetições progressivamente mais escuras. Modulado: chorus nas repetições. Reverso: repetições invertidas." },
+  { id: "eco", nome: "Eco", sub: "Tempo livre",
+    modo: { opcoes: ["Analógico", "Modulado", "Reverso"], dica: "Analógico: repetições mais escuras. Modulado: chorus nas repetições. Reverso: repetições invertidas." },
     controles: [["tempo", "Tempo", 28, { min: 60, max: 1250, sufixo: " ms" }], ["rep", "Repetições", 35], ["mix", "Mix", 30]] },
-  { id: "delay", nome: "Delay", sub: "Eco sincronizado com o andamento", ligado: 1, segueBateria: true,
+  { id: "delay", nome: "Delay", sub: "Sincronizado", ligado: 1, segueBateria: true,
     controles: [["tempo", "Tempo", 62, { passos: ["1/16", "1/8", "1/8 pont.", "1/4", "1/2"] }], ["rep", "Repetições", 40], ["mix", "Mix", 25]] },
   { id: "mola", nome: "Reverb de Mola", sub: "Ambiência de mola",
     controles: [["decai", "Decaimento", 40], ["tom", "Tom", 60], ["mix", "Mix", 30]] },
@@ -36,17 +36,17 @@ export const PEDAIS = [
 export const AMPLIFICADOR = [["ganho", "Ganho", 62], ["grave", "Grave", 55], ["medio", "Médio", 48], ["agudo", "Agudo", 60], ["presenca", "Presença", 40], ["volume", "Volume", 70]];
 
 export const VOZ = {
-  controles: [["limpeza", "Limpeza", 50], ["compressor", "Compressor", 45], ["grave", "Grave", 50], ["médio", "Médio", 50], ["agudo", "Agudo", 55], ["reverb", "Reverb", 20], ["eco", "Eco", 10], ["volume", "Volume", 75]],
+  controles: [["limpeza", "Redução de ruído", 50], ["compressor", "Compressão", 45], ["grave", "Grave", 50], ["médio", "Médio", 50], ["agudo", "Agudo", 55], ["reverb", "Reverb", 20], ["eco", "Eco", 10], ["volume", "Volume", 75]],
   dobra: ["dobra", "Quantidade", 35],
-  harmonia: ["Desligada", "3ª", "5ª", "Oitava"],
-  zoeira: ["Desligado", "Rádio", "Megafone", "Robô", "Voz grossa", "Voz fina"]
+  harmonia: ["Desativada", "3ª", "5ª", "Oitava"],
+  zoeira: ["Nenhum", "Rádio", "Megafone", "Robô", "Grave", "Agudo"]
 };
 
 export const INSTRUMENTOS = ["Guitarra", "Baixo", "Violão", "Voz"];      // a Voz existe só como instrumento de faixa
 
 // bateria: 16 passos de bumbo, caixa e chimbal
 export const PECAS_DA_BATERIA = ["Bumbo", "Caixa", "Chimbal"];
-export const MODOS_DA_BATERIA = ["Desligada", "Só clique", "Bateria"];
+export const MODOS_DA_BATERIA = ["Desativada", "Metrônomo", "Bateria"];
 export const ESTILOS = [
   { nome: "Rock",   padrao: ["1000000010100000", "0000100000001000", "1010101010101010"] },
   { nome: "Pop",    padrao: ["1000001010000000", "0000100000001000", "1010101010101010"] },

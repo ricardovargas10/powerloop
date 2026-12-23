@@ -1,8 +1,10 @@
 // Lista que abre abaixo do campo (padrão "select-only combobox" do W3C).
 // cfg: rotulo() texto do campo; opcoes() [{ valor, titulo, sub, escolhida, etiqueta, classeDaEtiqueta } ou { grupo }]; escolher(opcao); rodape(); sinais que atualizam
 import { componente, esc } from "./componente.js";
+import { icone } from "./icones.js";
 
 const abertas = new Set();
+export const campoLista = ({ e, rotulo, classes, botao }) => `<div class="dd ${classes}" data-e="${e}"><button class="${botao} dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${rotulo}"><span class="dd-value"></span>${icone("descer")}</button><div class="dd-panel" role="listbox" hidden></div></div>`;
 
 export function lista(base, cfg) {
   const c = componente(base), raiz = c.el, btn = raiz.querySelector(".dd-btn"), painel = raiz.querySelector(".dd-panel"), campo = btn.querySelector(".dd-value");
@@ -32,7 +34,10 @@ export function lista(base, cfg) {
     abertas.forEach(f => f());
     desenhar(); painel.hidden = false; raiz.classList.add("open"); btn.setAttribute("aria-expanded", "true");
     abertas.add(fechar);
-    // perto da borda, a lista anda para o lado até caber na janela
+    // sem espaço embaixo, abre para cima; perto da borda, anda para o lado até caber na janela
+    raiz.classList.remove("acima");
+    const lugar = (raiz.closest(".corpo") || document.documentElement).getBoundingClientRect(), b = btn.getBoundingClientRect(), h = painel.offsetHeight + 8;
+    if (b.bottom + h > Math.min(lugar.bottom, innerHeight) && b.top - h > Math.max(lugar.top, 0)) raiz.classList.add("acima");
     painel.style.marginLeft = painel.style.marginRight = "";
     const r = painel.getBoundingClientRect(), passa = r.right - (window.innerWidth - 8);
     if (passa > 0) painel.style.marginLeft = -Math.min(passa, r.left - 8) + "px"; else if (r.left < 8) painel.style.marginRight = r.left - 8 + "px";

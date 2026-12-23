@@ -36,16 +36,20 @@ UI = os.path.join(PASTA, "ui")
 REF = os.path.join(AQUI, "referencia")
 SAIDA = os.path.join(PASTA, "dist", "testes")
 
-# em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric; 480 é a menor janela que o programa deixa fazer
-TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1080, 1920), (1024, 768), (864, 1536), (768, 1366), (640, 900), (480, 800)]
-JANELAS = ("sons", "loops", "gravadas", "atalhos", "afinador", "corte", "sincronia")
+# em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric
+TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (390, 844), (360, 640)]
+PAGINAS = ("timbre", "loops", "ritmo", "voz", "presets", "biblioteca:loops", "biblioteca:gravadas", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre")
+JANELAS = ("afinador", "sincronia", "corte", "instrumento")
+quadros = lambda quais, w, h: [(f"salvos=antigo&cena=cheia&abrir={a}", w, h) for a in quais]
 IMAGENS = {
-    "tela-principal": (1600, 3560, [("salvos=vazio&cena=cheia", 1600, 3560)]),
-    "tela-vertical": (864, 4700, [("salvos=vazio&cena=cheia", 864, 4700)]),
-    "tela-estreita": (960, 7600, [("salvos=vazio&cena=cheia", 480, 7600), ("salvos=0.3.1&cena=cheia&abrir=corte", 480, 7600)]),
-    "tela-janelas-vertical": (3456, 2400, [(f"salvos=antigo&cena=cheia&abrir={a}", 864, 1200) for a in JANELAS]),
-    "tela-janelas": (2880, 3200, [(f"salvos=antigo&cena=cheia&abrir={a}", 1440, 800) for a in JANELAS]),
+    "timbre-inteiro": (1440, 2300, [("salvos=0.3.1&cena=cheia", 1440, 2300)]),
+    "computador": (4320, 3600, quadros(PAGINAS, 1440, 900)),
+    "janelas": (2880, 1800, quadros(JANELAS, 1440, 900)),
+    "vertical": (3456, 1536, quadros(PAGINAS[:4], 864, 1536)),
+    "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
+    "celular": (3120, 1688, quadros((*PAGINAS[:6], "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio"), 390, 844)[:16]),
 }
+GRUPOS = ("deitado", "em-pe", "tamanhos")      # um navegador para cada, ao mesmo tempo
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
 
 ESPERA = 45      # segundos; com o computador livre, tudo leva uns 10
@@ -119,6 +123,8 @@ def testar_pacote(exe):
         for a in arqs:
             p = os.path.join(raiz, a)
             confere(f"tela embutida igual à da pasta: {os.path.relpath(p, UI)}", open(p, "rb").read() in dados, "compilar de novo")
+    for a in ("geist.woff2", "geist-licenca.txt"):
+        confere(f"{a} dentro do programa", open(os.path.join(PASTA, "assets", a), "rb").read() in dados)
     confere("sem caminhos de teste no programa", b"scratchpad" not in dados)
 
 
@@ -207,13 +213,13 @@ class Servidor(http.server.ThreadingHTTPServer):
 
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Pedido)
-        self.resultados, self.chegou = {}, {n: threading.Event() for n in ("tela", *IMAGENS)}
+        self.resultados, self.chegou = {}, {n: threading.Event() for n in (*GRUPOS, *IMAGENS)}
         self.fabrica = json.dumps(valores_de_fabrica()).encode()
         self.url = f"http://127.0.0.1:{self.server_address[1]}"
 
 
 class Pedido(http.server.BaseHTTPRequestHandler):
-    TIPOS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json"}
+    TIPOS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2"}
 
     def log_message(self, *_):
         pass
@@ -222,7 +228,7 @@ class Pedido(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", tipo + ("; charset=utf-8" if tipo.startswith(("text", "app")) else ""))
         self.send_header("Content-Length", str(len(corpo)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "max-age=600")
         self.end_headers()
         self.wfile.write(corpo)
 
@@ -236,16 +242,13 @@ class Pedido(http.server.BaseHTTPRequestHandler):
         caminho = self.path.split("?")[0].lstrip("/") or "index.html"
         if caminho == "teste/fabrica.json":
             return self.manda(self.server.fabrica, "application/json")
-        if caminho == "teste/tudo":
-            return self.manda(pagina_dos_testes().encode(), "text/html")
+        if caminho.startswith("teste/grupo/"):
+            return self.manda(pagina_dos_testes(caminho.split("/")[-1]).encode(), "text/html")
         if caminho.startswith("teste/pronta/"):   # segura a página até os quadros estarem prontos: o Edge só tira a foto depois
             self.server.chegou[caminho.split("/")[-1]].wait(ESPERA)
             return self.manda(b"", "image/png")
         if caminho.startswith("teste/imagem/"):
             return self.manda(pagina_da_imagem(caminho.split("/")[-1]).encode(), "text/html")
-        if caminho.startswith("fonts/"):      # as mesmas fontes que o programa usa
-            f = os.path.join(os.environ["APPDATA"], "Adobe", "CoreSync", "plugins", "livetype", "r", {"fonts/nh-bold": "39500", "fonts/nh-reg": "39496"}.get(caminho, "-"))
-            return self.manda(open(f, "rb").read(), "font/otf") if os.path.isfile(f) else self.send_error(404)
         bases = [(AQUI + os.sep + "tela", caminho[6:])] if caminho.startswith("teste/") else [(UI, caminho), (os.path.join(PASTA, "assets"), caminho)]
         for base, resto in bases:
             p = os.path.normpath(os.path.join(base, resto))
@@ -258,21 +261,21 @@ class Pedido(http.server.BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-def pagina_dos_testes():
+def pagina_dos_testes(qual):
     return """<!DOCTYPE html><meta charset="utf-8"><style>iframe{border:0;display:block}</style><script src="/teste/casos.js"></script><body><script>
-const TAM = %s, casos = {}, medidas = {}; let faltam = CASOS.length * 2 + TAM.length;
-// 4 páginas por vez, sem animação: leve o bastante para rodar com o computador ocupado
-// cada caso roda deitado e em pé
-const fila = [...CASOS.flatMap((c, i) => [[1600, 960], [864, 1536]].map(([w, h]) => [`/index.html?parado=1&caso=${i}&${c[1]}`, w, h])), ...TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&cena=cheia", w, h])];
+const QUAL = "%s", TAM = %s, r = {};
+// 4 páginas por vez, sem animação: leve o bastante para rodar com o computador ocupado. Cada caso roda deitado e em pé
+const fila = QUAL !== "tamanhos" ? CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, ...(QUAL === "deitado" ? [1600, 960] : [864, 1536])]) : TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&salvos=antigo&cena=cheia", w, h]);
+let faltam = fila.length;
 const proximo = () => { const q = fila.shift(); if (!q) return; const f = document.createElement("iframe"); [f.src, f.width, f.height] = q; document.body.appendChild(f); };
 addEventListener("message", e => {
   const d = e.data; if (d === "pronta") return;
-  if (d.caso !== undefined) casos[d.caso * 2 + (d.em_pe ? 1 : 0)] = { nome: CASOS[d.caso][0], ...d }; else medidas[d.largura + "x" + d.altura] = d.problemas;
+  if (d.caso !== undefined) r[d.caso] = { nome: CASOS[d.caso][0], ...d }; else r[d.largura + "x" + d.altura] = d.problemas;
   [...document.querySelectorAll("iframe")].find(f => f.contentWindow === e.source).remove(); proximo();
-  if (--faltam === 0) fetch("/resultado", { method: "POST", body: JSON.stringify({ nome: "tela", dado: { casos, medidas } }) });
+  if (--faltam === 0) fetch("/resultado", { method: "POST", body: JSON.stringify({ nome: QUAL, dado: r }) });
 });
 for (let i = 0; i < 4; i++) proximo();
-</script></body>""" % json.dumps(TAMANHOS)
+</script></body>""" % (qual, json.dumps(TAMANHOS))
 
 
 def pagina_da_imagem(nome):
@@ -290,36 +293,38 @@ def edge(tmp, nome, *args):
 
 
 def abrir_tela(srv, tmp):
-    return edge(tmp, "tela", "--window-size=1920,1080", srv.url + "/teste/tudo")
+    return {n: edge(tmp, n, "--window-size=1920,1080", f"{srv.url}/teste/grupo/{n}") for n in GRUPOS}
 
 
-def abrir_imagens(srv, tmp):
+def abrir_imagens(srv, tmp, nomes):
     ps = []
-    for nome, (w, h, _) in IMAGENS.items():
+    for nome in nomes:
+        w, h, _ = IMAGENS[nome]
         arq = os.path.join(tmp, nome + ".png")
         ps.append((nome, arq, edge(tmp, nome, f"--window-size={w},{h}", "--screenshot=" + arq, f"{srv.url}/teste/imagem/{nome}")))
     return ps
 
 
-def testar_tela(srv, p):
-    srv.chegou["tela"].wait(ESPERA)
-    p.kill()
-    r = srv.resultados.get("tela")
+def testar_tela(srv, ps):
+    r = {}
+    for n, p in ps.items():
+        srv.chegou[n].wait(ESPERA)
+        p.kill()
+        r[n] = srv.resultados.get(n)
     print("\nTela")
-    if not confere("os testes da tela terminaram", bool(r), f"passou de {ESPERA} s"):
+    if not confere("os testes da tela terminaram", all(r.values()), f"passou de {ESPERA} s: " + ", ".join(n for n in r if not r[n])):
         return
-    casos = [c for _, c in sorted(r["casos"].items(), key=lambda x: int(x[0]))]
-    for deitado, em_pe in zip(casos[::2], casos[1::2]):
+    for i in sorted(r["deitado"], key=int):
+        deitado, em_pe = r["deitado"][i], r["em-pe"][i]
         f = deitado["falhas"] + ["em pé: " + x for x in em_pe["falhas"]]
         confere(deitado["nome"], not f and deitado["feitos"] > 0 and em_pe["feitos"] > 0, "; ".join(f))
     for w, h in TAMANHOS:
-        prob = r["medidas"].get(f"{w}x{h}", ["não mediu"])
+        prob = r["tamanhos"].get(f"{w}x{h}", ["não mediu"])
         confere(f"encaixe em {w} × {h}", not prob, f"{len(prob)}: " + "; ".join(prob[:14]))
 
 
 def testar_imagem(srv, ps):
     from PIL import Image, ImageChops
-    print("\nImagem")
     for nome, arq, p in ps:
         try:
             p.wait(ESPERA + 30)
@@ -371,12 +376,12 @@ def main():
         if so & {"tela", "imagem"}:
             srv = Servidor()
             threading.Thread(target=srv.serve_forever, daemon=True).start()
-            p_tela = abrir_tela(srv, tmp) if "tela" in so else None     # os dois ao mesmo tempo
-            p_imagens = abrir_imagens(srv, tmp) if "imagem" in so else None
-            if p_tela:
-                testar_tela(srv, p_tela)
-            if p_imagens:
-                testar_imagem(srv, p_imagens)
+            if "tela" in so:
+                testar_tela(srv, abrir_tela(srv, tmp))
+            if "imagem" in so:         # depois da tela e poucas por vez: juntas, passam do que o computador aguenta
+                print("\nImagem")
+                for i in range(0, len(IMAGENS), 3):
+                    testar_imagem(srv, abrir_imagens(srv, tmp, list(IMAGENS)[i:i + 3]))
     finally:
         if srv:
             srv.shutdown()

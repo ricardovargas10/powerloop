@@ -19,6 +19,7 @@ namespace
         if (path.endsWith (".css"))  return "text/css";
         if (path.endsWith (".png"))  return "image/png";
         if (path.endsWith (".svg"))  return "image/svg+xml";
+        if (path.endsWith (".woff2")) return "font/woff2";
         return "application/octet-stream";
     }
 
@@ -36,26 +37,13 @@ namespace
         return r;
     }
 
-    // Entrega a tela e a fonte para o WebView.
+    // Entrega a tela, a fonte e as imagens para o WebView.
     std::optional<Resource> getResource (const juce::String& url)
     {
         auto path = url.upToFirstOccurrenceOf ("?", false, false).trimCharactersAtStart ("/");
 
         if (path.isEmpty())
             path = "index.html";
-
-        // Neue Haas Grotesk do Adobe Fonts do Ric (mesma usada na tela de início das lives)
-        if (path.startsWith ("fonts/"))
-        {
-            auto livetype = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                                .getChildFile ("Adobe/CoreSync/plugins/livetype/r");
-            auto id = path == "fonts/nh-bold" ? "39500" : path == "fonts/nh-reg" ? "39496" : "";
-
-            if (*id != 0)
-                return fileResource (livetype.getChildFile (id), "font/otf");
-
-            return std::nullopt;
-        }
 
         // Rodando da pasta do projeto (build), a tela é lida da pasta ui (dá para mexer sem recompilar).
         // A versão instalada pelo launcher usa sempre a tela embutida.
@@ -132,7 +120,7 @@ private:
             .withWinWebView2Options (Opt::WinWebView2{}
                                          .withUserDataFolder (teste.isEmpty() ? juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("PowerLoop")
                                                                               : dados.app.getChildFile ("webview"))
-                                         .withBackgroundColour (juce::Colour (0xff0d0e10))
+                                         .withBackgroundColour (juce::Colour (0xff141413))
                                          .withStatusBarDisabled())
             .withNativeIntegrationEnabled()
             .withKeepPageLoadedWhenBrowserIsHidden()
@@ -557,7 +545,7 @@ public:
     {
     public:
         MainWindow (const juce::String& name, Dados dados, const juce::String& roteiro)
-            : DocumentWindow (name, juce::Colour (0xff0d0e10), DocumentWindow::allButtons, false),
+            : DocumentWindow (name, juce::Colour (0xff141413), DocumentWindow::allButtons, false),
               teste (roteiro.isNotEmpty()), foraDaTela (teste && ! roteiro.startsWith ("// na tela")), lugar (dados.app.getChildFile ("janela.txt"))
         {
             addToDesktop (getDesktopWindowStyleFlags());

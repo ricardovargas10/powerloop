@@ -6,7 +6,7 @@ import { caixa, giratorio, giratorios, etiquetas, pisar } from "./caixa.js";
 import { T } from "../aparencia/textos.js";
 
 const V = T.voz;
-const html = () => caixa({ classes: "voice", topo: V.topo, titulo: V.titulo, sub: V.sub, corpo: `
+const html = () => caixa({ classes: "voice", titulo: V.titulo, sub: V.sub, corpo: `
   ${giratorios("voz.", VOZ.controles, 4, "knob sm")}
   <div class="v-split">
     <div class="v-block">
@@ -16,7 +16,6 @@ const html = () => caixa({ classes: "voice", topo: V.topo, titulo: V.titulo, sub
     <div class="v-block">
       <div class="v-block-title"><span>${V.harmonia}</span><span class="led sm" data-e="luzHarmonia"></span></div>
       ${etiquetas("voz.harmonia", VOZ.harmonia)}
-      <div class="p-sub v-nota">${V.notaHarmonia}</div>
     </div>
   </div>
   <div class="v-block"><div class="v-block-title"><span>${V.modificador}</span></div>${etiquetas("voz.zoeira", VOZ.zoeira)}</div>

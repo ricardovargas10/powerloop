@@ -16,9 +16,16 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
 - Pedais com nome simples em português, sem marca nem nome registrado; "Wah wah".
 - Antes de publicar, reler cada texto novo e perguntar: "um app profissional escreveria assim?"
 
+## Aparência (aprovada pelo Ric em 23/12/2026)
+
+- Desenho de referência: https://claude.ai/artifact/53GA593N3gK9z6rgYuw4JE. A interface é limpa; pedais, amplificador e caixa mantêm
+  a aparência de equipamento real.
+- Letra Geist (licença OFL, em `assets/`), sem mudar o espaçamento entre letras. Nada em maiúsculas por CSS. Texto nunca abaixo de 12 px.
+- Nada quebra de 360 × 640 a 1920 × 1080, deitado ou em pé: os tamanhos do `testar.py` são conferidos em todas as páginas.
+
 ## Janelas flutuantes (regra fixa do Ric)
 
-- Toda janela flutuante (afinador, menu de loops e as próximas) abre **no centro da tela**, na horizontal e na vertical.
+- Toda janela flutuante (afinador, compensação de gravação e as próximas) abre **no centro da tela**, na horizontal e na vertical.
   Nunca presa no topo. Usar a classe `.modal`, sem mudar a posição dela.
 
 ## Reaproveitar, nunca recriar (regra fixa do Ric)
@@ -29,8 +36,9 @@ Cada peça existe em um lugar só e é posicionada onde for preciso. Mudou ali, 
   Pedal novo = uma entrada em `PEDAIS` (`parametros.js`), as cores dele em `cores.css` e o som no motor.
 - `componentes/`: cada peça é uma função que devolve `{ el, remover }`. Lê do estado e pede mudanças ao estado.
   Sem `id` no HTML (usar `data-e="nome"`): a mesma peça pode aparecer duas vezes. Todo componente novo entra no teste de dois lugares.
-- `telas/`: só dizem quais componentes aparecem e em que posição.
-- `aparencia/`: cores (`cores.css`), letras e medidas (`medidas.css`), um `.css` por componente e todos os textos (`textos.js`).
+- `telas/`: `principal.js` é a estrutura (menu, barra superior, página, transporte) e `paginas.js` diz quais componentes aparecem
+  em cada página. Página nova = uma entrada em `PAGINAS`, o nome em `textos.js` e o ícone em `icones.js`. Trocar de página é `ir()`, em `estado/navegacao.js`.
+- `aparencia/`: cores (`cores.css`), letras e medidas (`medidas.css`), a estrutura e as páginas (`estrutura.css`, `paginas.css`), um `.css` por componente e todos os textos (`textos.js`).
   Nenhuma cor fora do `cores.css`. O programa (C++) manda códigos; o texto fica no `textos.js`.
 - O que é salvo mantém o formato antigo: a Release e a Pre-release usam a mesma pasta. Campo novo entra sem mudar os que existem.
 - Dois arquivos em `ui/` nunca têm o mesmo nome (a tela embutida é achada pelo nome).

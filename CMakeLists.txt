@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 # Versão no padrão SemVer (semver.org): MAJOR.MINOR.PATCH
 #   PATCH (0.1.1): só correção  ·  MINOR (0.2.0): coisa nova  ·  MAJOR (1.0.0): versão pronta/estável pras lives
 #   Correção: preencha POWERLOOP_TESTE com o número da correção (ex.: "1" vira 0.2.7-1, que vem depois da 0.2.7)
-project(PowerLoop VERSION 0.3.9 LANGUAGES C CXX)
+project(PowerLoop VERSION 0.4.1 LANGUAGES C CXX)
 set(POWERLOOP_TESTE "")
 # Launcher: versão própria, separada da do app. Suba só quando o launcher mudar (correção = último número, novidade = o do meio).
 # Sempre acima de 0.x: os launchers até a 0.2.1 usavam o número do app e não podem ficar por cima deste.
@@ -45,7 +45,8 @@ target_sources(PowerLoop PRIVATE
 
 # A tela vai embutida no programa (e, enquanto a pasta ui existir, é lida de lá)
 file(GLOB_RECURSE POWERLOOP_UI CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*)
-juce_add_binary_data(PowerLoopUI SOURCES ${POWERLOOP_UI} assets/icone-256.png)
+# Geist (licença OFL, em geist-licenca.txt): a letra acompanha o programa em qualquer computador
+juce_add_binary_data(PowerLoopUI SOURCES ${POWERLOOP_UI} assets/icone-256.png assets/geist.woff2 assets/geist-licenca.txt)
 
 target_compile_definitions(PowerLoop PRIVATE
     JUCE_WEB_BROWSER=1

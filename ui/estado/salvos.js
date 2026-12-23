@@ -5,8 +5,9 @@
 import { cmd, ouvir } from "./ponte.js";
 import { PARAMETROS, ESTILOS } from "./parametros.js";
 import { ler, mudar, aoMudar } from "./estado.js";
-import { loop, trocarFaixas, primeiroIdLivre, temSom, naLista, naFaixa } from "./loop.js";
-import { avisar, fechar } from "./janelas.js";
+import { loop, armada, trocarFaixas, primeiroIdLivre, temSom, naLista, naFaixa } from "./loop.js";
+import { avisar } from "./janelas.js";
+import { ir } from "./navegacao.js";
 import { sinal } from "./sinal.js";
 import { T } from "../aparencia/textos.js";
 
@@ -60,17 +61,22 @@ export function usar(i) {
 }
 export function salvarSom(nome) {
   const p = predefinicoes;
-  nome = (nome || "").trim() || T.predefinicoes.semNome(p.lista.length + 1);
+  nome = (nome || "").trim() || T.presets.semNome(p.lista.length + 1);
   p.lista.push({ nome, estado: som() });
   p.emUso = p.lista.length - 1;
   mudou();
-  avisar(T.predefinicoes.salva(nome));
+  avisar(T.presets.salva(nome));
 }
 export function atualizarSom(i) {
   predefinicoes.lista[i].estado = som();
   predefinicoes.emUso = i;
   mudou();
-  avisar(T.predefinicoes.atualizada(predefinicoes.lista[i].nome));
+  avisar(T.presets.atualizada(predefinicoes.lista[i].nome));
+}
+// o preset vizinho na lista, dando a volta; sem nenhum em uso, começa por uma das pontas
+export function usarVizinho(passo) {
+  const { lista, emUso } = predefinicoes, n = lista.length;
+  if (n) usar(emUso < 0 ? (passo > 0 ? 0 : n - 1) : (emUso + passo + n) % n);
 }
 export function moverSom(i, d) {
   const p = predefinicoes, [x] = p.lista.splice(i, 1);
@@ -83,7 +89,7 @@ export function excluirSom(i) {
   const p = predefinicoes, [x] = p.lista.splice(i, 1);
   if (p.emUso === i) p.emUso = -1; else if (p.emUso > i) p.emUso--;
   mudou();
-  avisar(T.predefinicoes.excluida(x.nome));
+  avisar(T.presets.excluida(x.nome));
 }
 
 // ---------- loops ----------
@@ -109,7 +115,7 @@ ouvir("loopAberto", d => {
   if (d.extra && d.extra.bateria) aplicar(d.extra.bateria);
   loops.aberto = d.nome;
   comoEstaSalvo(true);
-  fechar();
+  ir("loops");
   avisar(T.loop.aberto(d.nome));
 });
 
@@ -128,7 +134,7 @@ function comoEstaSalvo(abriu) {
 const mudouDesdeSalvo = () => daPessoa() !== salvo.pessoa || loop.faixas.some(f => doSom(f) !== salvo.som.get(f.id));
 function talvezGuardar() {
   esperaSessao = null;
-  if (loop.faixas.some(f => ["gravando", "aguardando", "contagem"].includes(f.estado))) return agendarSessao();
+  if (loop.faixas.some(f => armada(f))) return agendarSessao();
   if (!temSom() || !mudouDesdeSalvo()) return;
   comoEstaSalvo();
   cmd("loop.guardar", { nome: T.loops.sessao, anterior: T.loops.sessaoAnterior, continua: loops.aberto === T.loops.sessao, faixas: faixasParaSalvar(), extra: { bateria: somDaBateria() } });

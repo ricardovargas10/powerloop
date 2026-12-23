@@ -1,15 +1,16 @@
-// Qual janela flutuante está aberta ("menu" ou "afinador", uma por vez) e os avisos do rodapé.
+// Qual janela flutuante está aberta ("afinador" ou "sincronia", uma por vez) e os avisos do rodapé.
 import { sinal } from "./sinal.js";
 import { cmd, ouvir } from "./ponte.js";
 import { T } from "../aparencia/textos.js";
 
-export const janelas = { aberta: null, aba: "sons", digitar: false };
+export const janelas = { aberta: null };
 export const nasJanelas = sinal(), nosAvisos = sinal();
 
-export function abrir(qual, aba, digitar) {
-  if (janelas.aberta === "afinador" && qual !== "afinador") cmd("afinador", false);
-  if (qual === "afinador" && janelas.aberta !== "afinador") cmd("afinador", true);      // o instrumento fica mudo
-  Object.assign(janelas, { aberta: qual, aba: aba || janelas.aba, digitar: !!digitar });
+export function abrir(qual) {
+  if (janelas.aberta === qual) return;
+  if (janelas.aberta === "afinador") cmd("afinador", false);
+  if (qual === "afinador") cmd("afinador", true);                 // o instrumento fica mudo
+  janelas.aberta = qual;
   nasJanelas.avisa();
 }
 export function fechar() {

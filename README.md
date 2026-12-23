@@ -19,11 +19,12 @@ Correção sobe o último número (0.1.1), coisa nova sobe o do meio (0.2.0) e a
 
 ## O que tem
 
-- **Amp e pedais**: noise gate, distorção, delay, reverb e amp limpo com caixa 2x12 (ou modo baixo, uma oitava abaixo).
-- **Bateria**: só clique ou bateria completa, estilos, tap tempo e virada. Liga e desliga sozinha, sem depender do loop.
-- **Loop station**: faixas ilimitadas em um loop único, gravação em camadas, marcador para todas as faixas, desfazer, salvar e abrir loops.
-- **Pré-definições de som**: salve o som montado e troque com F1–F4. O som atual volta sozinho quando o programa abre.
-- **Atalhos do teclado** editáveis no Menu, e tela cheia (F11).
+- **Timbre**: 12 pedais e amplificador com caixa 2x12 para guitarra ou 2x10 para baixo.
+- **Ritmo**: bateria com 6 estilos, sequenciador de 16 passos, metrônomo, tap tempo e virada.
+- **Loops**: faixas ilimitadas, gravação em camadas, edição com corte e trechos aparados.
+- **Voz**: redução de ruído, compressão, harmonia, dobra e efeitos.
+- **Presets e Biblioteca**: sons, loops e gravações salvos. O som atual é restaurado ao abrir o programa.
+- **Atalhos** no app e globais, editáveis nos Ajustes, e tela cheia (F11).
 
 ## Para quem for mexer no código
 
@@ -36,7 +37,7 @@ powershell -ExecutionPolicy Bypass -File preparar.ps1
 ```
 
 - `Source/`: o programa (C++ / JUCE). `motor/` é o som: um arquivo por pedal, `Corrente.h` com a ordem deles, `loop/`, voz e afinador. `testes/` são os testes internos (`PowerLoop.exe --teste-som <pasta>`).
-- `ui/`: a tela. `estado/` guarda os valores e fala com o motor, `componentes/` são as peças, `telas/` dizem quais peças aparecem e `aparencia/` tem as cores, as medidas e os textos.
+- `ui/`: a tela. `estado/` guarda os valores e fala com o motor, `componentes/` são as peças, `telas/` são a estrutura e as páginas, e `aparencia/` tem as cores, as medidas e os textos.
 - `launcher/`: o launcher (confere as versões publicadas em Releases).
 - `testes/testar.py`: testes de som, loop, arquivos salvos e tela (precisa do Python com Pillow e do Edge). O `publicar.py` roda antes de publicar.
 - `empacotar.ps1`: gera os `.zip` de uma versão nova para subir em Releases (a tag é `v` + a versão do `CMakeLists.txt`).

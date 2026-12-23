@@ -5,9 +5,9 @@ import { caixa, giratorios, botoes, pisar } from "./caixa.js";
 import { T } from "../aparencia/textos.js";
 
 const html = p => caixa({
-  classes: "p-" + p.id, topo: T.pedal.topo, titulo: p.nome, sub: p.sub,
+  classes: "p-" + p.id, titulo: p.nome, sub: p.sub,
   corpo: (p.modo ? botoes(p.id + ".modo", p.modo.opcoes, "p-seg", p.modo.dica) : "") + (p.segueBateria ? `<div class="sync"><span class="led sm lit"></span> </div>` : "") +
-    giratorios(p.id + ".", p.controles, Math.min(3, p.controles.length)) + pisar({ rotulo: T.pedal.pisar })
+    giratorios(p.id + ".", p.controles, Math.min(3, p.controles.length)) + pisar({ rotulo: p.nome, visivel: false })
 });
 
 export function pedal(p) {

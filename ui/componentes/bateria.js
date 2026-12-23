@@ -5,20 +5,21 @@ import { PECAS_DA_BATERIA, MODOS_DA_BATERIA, ESTILOS } from "../estado/parametro
 import { escolherEstilo } from "../estado/salvos.js";
 import { loop, noTransporte, tocarBateria, virada } from "../estado/loop.js";
 import { tap } from "../estado/atalhos.js";
+import { icone } from "./icones.js";
 import { caixa, giratorio, botoes, pisar } from "./caixa.js";
 import { T } from "../aparencia/textos.js";
 
 const B = T.bateria;
-const html = () => caixa({ classes: "drums", topo: B.topo, corpo: `
+const html = () => caixa({ classes: "drums", corpo: `
   <div class="dr-grid">
     <div class="dr-left">
       <div class="dr-head"><div><div class="p-title">${B.titulo}</div><div class="p-sub">${B.sub}</div></div>
         <div class="led-box dr-led" data-e="drLed"><span class="led"></span><span class="led-txt"></span></div></div>
       ${botoes("bateria.modo", MODOS_DA_BATERIA)}
       <div class="dr-bpm">
-        <button class="btn" data-e="bpmDown" title="${B.maisDevagar}">−</button>
+        <button class="btn" data-e="bpmDown" title="${B.maisDevagar}" aria-label="${B.maisDevagar}">${icone("tirar")}</button>
         <div class="lcd"><div><small>${B.andamento}</small><b data-e="bpm"></b></div><div><small>${B.compasso}</small><b>4/4</b></div></div>
-        <button class="btn" data-e="bpmUp" title="${B.maisRapido}">+</button>
+        <button class="btn" data-e="bpmUp" title="${B.maisRapido}" aria-label="${B.maisRapido}">${icone("somar")}</button>
       </div>
       <button class="btn dr-tap" data-e="btnTap" title="${B.dicaTap}">${B.tap} ${tecla("tap")}</button>
     </div>
@@ -30,7 +31,7 @@ const html = () => caixa({ classes: "drums", topo: B.topo, corpo: `
     <div class="dr-right">
       ${giratorio("bateria.volume", B.volume, "knob sm")}
       <button class="btn" data-e="btnFill" title="${B.dicaVirada}">${B.virada} ${tecla("virada")}</button>
-      ${pisar({ e: "drPlay", rotulo: B.play, atalho: "bateria" })}
+      ${pisar({ e: "drPlay", rotulo: B.iniciar, atalho: "bateria" })}
     </div>
   </div>` });
 
@@ -66,6 +67,8 @@ export function bateria() {
     luz.classList.toggle("on", loop.bateria);
     luz.querySelector(".led-txt").textContent = loop.bateria ? T.bateria.tocando : T.bateria.parada;
     c.el.classList.toggle("parada", !loop.bateria);
+    const play = c.$("drPlay"), rotulo = loop.bateria ? B.parar : B.iniciar;
+    play.setAttribute("aria-label", rotulo); play.nextElementSibling.firstElementChild.textContent = rotulo;
     c.$("btnFill").classList.toggle("on", loop.virada);
     if (loop.passo === passo) return;
     passo = loop.passo;

@@ -13,6 +13,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.1] - 2026-12-23
+
+### Novo
+- **Páginas**: Timbre, Loops, Ritmo, Voz, Presets, Biblioteca e Ajustes, em um menu lateral. Em janelas estreitas, o menu fica embaixo.
+- **Transporte** em todas as páginas: Gravar, Reproduzir, Desfazer, posição, andamento, Metrônomo, Bateria e Master.
+- **Barra superior** com o preset em uso, preset anterior e próximo, nível de entrada, instrumento, latência e afinador.
+- **Ajustes** com Áudio, Transmissão, Desempenho, Atalhos, Interface e Sobre.
+
+### Alterado
+- Interface redesenhada, com letras maiores e a fonte incluída no programa.
+- Textos revisados em todo o programa. Pré-definições passa a Presets, Chamada a Transmissão, Atraso a Latência e Volume geral a Master.
+- Atalhos do teclado ativos em todas as páginas.
+
+### Removido
+- Janela do Menu. O conteúdo passa para Presets, Biblioteca e Ajustes.
+
 ## [0.3.9] - 2026-12-23
 
 ### Novo
