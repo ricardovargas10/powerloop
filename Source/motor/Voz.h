@@ -110,7 +110,8 @@ public:
         for (int i = 0; i < numParams; ++i) p[i].store (d[i]);
     }
 
-    void setParam (int i, float v) { if (i >= 0 && i < numParams) { p[i].store (v); ++version; } }
+    void setParam (int i, float v) { if (i >= 0 && i < numParams && std::isfinite (v)) { p[i].store (juce::jlimit (0.0f, 100.0f, v)); ++version; } }
+    bool quebrou() const { return quebrado.load(); }
 
     void prepare (double sampleRate, int maxBlock)
     {
@@ -125,8 +126,11 @@ public:
         sala.setSampleRate (fs); sala.reset();
         fEfeitos.prepare (fs); fMudo.prepare (fs);
         fEfeitos.value = p[efeitos] > 0.5f; fMudo.value = p[mudo] > 0.5f ? 0.0f : 1.0f;
-        seen = -1;
+        seen = version.load();
+        botoes.tempo = 0.030;
+        botoes.jaNoLugar (p);
         update();
+        quebrado = false;
         for (auto* b : { &hp, &eqG, &eqM, &eqA, &zBp1, &zBp2, &zPk, &zShelf, &robCombLp }) b->reset();
         carrier = 0;
         robBuf.assign ((size_t) juce::nextPowerOfTwo ((int) (0.02 * fs)), 0.0f);
@@ -136,11 +140,30 @@ public:
     // mono entra, estéreo sai
     void process (const float* in, float* outL, float* outR, int n)
     {
-        if (seen != version.load()) update();
+        if (const int v = version.load(); seen != v)
+        {
+            seen = v;
+            botoes.pedir (p, fs, [] (int i) { return i != efeitos && i != mudo && i != harmonia && i != zoeira; });
+            update();
+        }
+        for (int feito = 0; feito < n && ! quebrado; )
+        {
+            int m = n - feito;
+            if (botoes.andando()) { m = juce::jmin (m, botoes.bloco); botoes.andar(); update(); }
+            bloco (in != nullptr ? in + feito : nullptr, outL + feito, outR + feito, m);
+            if (! efx::tudoFinito (outL + feito, m) || ! efx::tudoFinito (outR + feito, m)) quebrado = true;
+            feito += m;
+        }
+        if (quebrado) { juce::FloatVectorOperations::clear (outL, n); juce::FloatVectorOperations::clear (outR, n); }
+    }
 
+private:
+    void bloco (const float* in, float* outL, float* outR, int n)
+    {
         for (int i = 0; i < n; ++i)
         {
-            float s = hp.process (in != nullptr ? in[i] : 0.0f);
+            const float entrou = in != nullptr ? in[i] : 0.0f;
+            float s = hp.process (std::isfinite (entrou) ? entrou : 0.0f);
 
             if (limpezaOn) s = gate.process (s);
             if (compOn) s = comp.process (s);
@@ -181,7 +204,6 @@ public:
         }
     }
 
-private:
     float zoeiraProcess (float s) noexcept
     {
         switch (zMode)
@@ -211,8 +233,7 @@ private:
 
     void update()
     {
-        seen = version.load();
-        auto v = [this] (Param i) { return p[i].load(); };
+        auto v = [this] (Param i) { return botoes.agora[i]; };
 
         hp.highPass (fs, 80);
 
@@ -254,6 +275,8 @@ private:
     std::atomic<float> p[numParams];
     std::atomic<int> version { 0 };
     int seen = -1;
+    efx::Botoes<numParams, 8> botoes;
+    std::atomic<bool> quebrado { false };
     double fs = 48000;
 
     efx::Biquad hp, eqG, eqM, eqA, zBp1, zBp2, zPk, zShelf, robCombLp;

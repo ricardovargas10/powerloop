@@ -59,11 +59,12 @@ export function barra() {
     opcoes: () => [{ valor: "windows", titulo: A.igualAoWindows, escolhida: windows() }, ...nomes(ap.saidas, ap.saidaEscolha)] });
   por("ddChamada", { sinais: [nosAparelhos], escolher: o => escolherChamada(o.valor), rotulo: () => ap.chamadaEscolha ? nomeCurto(ap.chamadaEscolha) : A.desligada,
     opcoes: () => [{ valor: "", titulo: A.desligada, escolhida: !ap.chamadaEscolha }, ...nomes(ap.saidas, ap.chamadaEscolha)] });
-  por("ddAtraso", { sinais: [nosAparelhos], rodape: () => A.dicaBuffer, escolher: o => o.modo ? escolherModo(o.valor) : escolherBuffer(o.valor),
+  por("ddAtraso", { sinais: [nosAparelhos], rodape: () => A.dicaBuffer, escolher: o => o.sincronia ? abrir("sincronia") : o.modo ? escolherModo(o.valor) : escolherBuffer(o.valor),
     opcoes: () => {
       const fixo = ap.buffers.length <= 1;
       return [{ grupo: A.grupoModo }, ...Object.entries(A.modos).filter(([m]) => ap.tipos.includes(m)).map(([m, [titulo, sub]]) => ({ modo: true, valor: m, titulo, sub, escolhida: m === ap.tipo, etiqueta: m === "Windows Audio (Low Latency Mode)" ? A.padrao : "" })),
-        { grupo: A.grupoBuffer }, ...ap.buffers.map((b, i) => ({ valor: b, titulo: (b / ap.taxa * 1000).toFixed(1).replace(".", ",") + " ms", sub: A.amostras(b, fixo), escolhida: b === ap.buffer, etiqueta: i === 0 && !fixo ? A.menorAtraso : "", classeDaEtiqueta: "ok" }))];
+        { grupo: A.grupoBuffer }, ...ap.buffers.map((b, i) => ({ valor: b, titulo: (b / ap.taxa * 1000).toFixed(1).replace(".", ",") + " ms", sub: A.amostras(b, fixo), escolhida: b === ap.buffer, etiqueta: i === 0 && !fixo ? A.menorAtraso : "", classeDaEtiqueta: "ok" })),
+        { grupo: A.grupoSincronia }, { sincronia: true, titulo: T.sincronia.opcao, sub: T.sincronia.subDaOpcao }];
     } });
 
   // atraso: o tempo entre tocar e ouvir, ou o que falta para ter som

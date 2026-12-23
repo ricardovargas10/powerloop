@@ -56,7 +56,8 @@
         E("menuPanel", ` [data-tab="${aba}"]`).click(); await espera(30);
         r.push(...confereJanela(E("menu", " .modal-box"), aba), ...confere(E("menu")).map(x => aba + ", " + x)); E("menu").querySelector('[data-e="fechar"]').click();
       }
-      E("btnAfinador").click(); await espera(30); r.push(...confereJanela(E("afinador", " .modal-box"), "afinador"));
+      E("btnAfinador").click(); await espera(30); r.push(...confereJanela(E("afinador", " .modal-box"), "afinador")); E("afinador").querySelector('[data-e="fechar"]').click();
+      E("ddAtraso").querySelector(".dd-btn").click(); $$(".dd-opt", E("ddAtraso")).pop().click(); await espera(30); r.push(...confereJanela(E("sincronia", " .modal-box"), "sincronia"), ...confere(E("sincronia")).map(x => "sincronia, " + x));
     } catch (e) { r.push("parou: " + e.message); }
     MOTOR.erros.forEach(e => r.push("erro na página: " + e));
     parent.postMessage({ largura: innerWidth, altura: innerHeight, problemas: r }, "*");

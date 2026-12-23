@@ -193,6 +193,24 @@
       escreve($("#volGeral"), 35); await espera(40); t.igual("volume", U.volume, 35);
     }],
 
+    ["Sincronia: calibrar e ajustar à mão", "", async t => {
+      const linha = q => $(`[data-linha="${q}"]`), v = q => linha(q).querySelector(".sc-valor").textContent, det = q => linha(q).querySelector("small").textContent;
+      abreLista("#ddAtraso", "Calibrar sincronia"); t.ok("abriu", !$("#sincronia").hidden); t.igual("valores", [v("guitarra"), v("microfone")], ["0 ms", "+12 ms"]);
+      MOTOR.limpar(); tecla("Digit1", "1"); tecla("Space", " "); t.igual("atalhos parados", MOTOR.log.map(c => c.acao), []);
+      linha("guitarra").querySelector('[data-passo="1"]').click(); t.igual("+1", MOTOR.ultimo["sincronia.ajuste"], { qual: "guitarra", ms: 1 }); linha("microfone").querySelector('[data-passo="-1"]').click(); t.igual("−1", MOTOR.ultimo["sincronia.ajuste"], { qual: "microfone", ms: 11 });
+      $("#calibrar").click(); t.igual("calibrar", MOTOR.ultimo["sincronia.calibrar"], true); MOTOR.emitir("sincronia", MOTOR.sincronia({ medindo: true })); t.ok("medindo", $("#calibrar").disabled && $("#calibrar").textContent === "Medindo…");
+      MOTOR.emitir("sincronia", MOTOR.sincronia({ guitarra: { ajuste: 131.6, total: 151.6, medido: 1, aparelho: true }, microfone: { ajuste: 0, total: 71, medido: -1, aparelho: true } })); t.igual("mediu", [v("guitarra"), det("guitarra"), det("microfone"), $("#recado").textContent], ["+132 ms", "Atraso total 152 ms · calibrado", "Atraso total 71 ms · sinal não captado", ""]);
+      MOTOR.emitir("sincronia", MOTOR.sincronia({ guitarra: { ajuste: 0, total: 20, medido: -1, aparelho: true }, microfone: { ajuste: 0, total: 0, medido: 0, aparelho: false } })); t.igual("nada captado", [$("#recado").textContent, det("microfone")], ["Aumente o volume geral ou aproxime o fone.", "Sem microfone"]);
+      MOTOR.emitir("sincronia", MOTOR.sincronia({ medindo: true })); tecla("Escape", "Escape"); t.ok("Esc fecha e para de medir", $("#sincronia").hidden && MOTOR.ultimo["sincronia.calibrar"] === false);
+    }],
+
+    ["A gravação em andamento é guardada sozinha", "cena=cheia", async t => {
+      const G = () => MOTOR.comandos("loop.guardar"), parado = () => MOTOR.emitir("transporte", MOTOR.transporte({ faixas: MOTOR.transporte().faixas.map(f => f.id === 3 ? { ...f, estado: "tocando" } : f) }));
+      await espera(2300); t.igual("gravando: espera", G().length, 0); parado(); await espera(4300); t.igual("parou de gravar: guarda uma vez", G().length, 1);
+      const g = G()[0] || {}; t.igual("nome", [g.nome, g.anterior, g.continua, (g.faixas || []).length], ["Última sessão", "Sessão anterior", false, 4]);
+      MOTOR.cheia(); parado(); await espera(2400); t.igual("nada mudou: não guarda de novo", G().length, 1); faixa(1).querySelector(".b-mute").click(); await espera(2300); t.igual("mudou: guarda", G().length, 2);
+    }],
+
     ["O mesmo componente em dois lugares mostra sempre o mesmo valor", "", async t => {
       const [{ pedal }, { amplificador }, { voz }, { bateria }, { PEDAIS }] = await Promise.all(["componentes/pedal", "componentes/amplificador", "componentes/voz", "componentes/bateria", "estado/parametros"].map(m => import("/" + m + ".js")));
       const outro = document.createElement("div"); document.body.appendChild(outro);

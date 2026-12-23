@@ -23,7 +23,10 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       ok("toca: o marcador anda", await ate(() => E("stopAllTxt").textContent === "Parar tudo" && +E("tracks").style.getPropertyValue("--pos") > 0.02), E("stopAllTxt").textContent);
       E("btnStopAll").click(); E("drPlay").click();
       ok("a bateria toca", await ate(() => $(".cell.now")), E("drLed").textContent);
-      await new Promise(r => setTimeout(r, 1500));
+      $$(".b-mute")[1].click(); await new Promise(r => setTimeout(r, 3500));         // tempo de guardar a sessão
+      E("ddAtraso").querySelector(".dd-btn").click(); $$('[data-e="ddAtraso"] .dd-opt').pop().click(); E("sincronia").querySelector('[data-linha="guitarra"] [data-passo="1"]').click();
+      ok("ajuste da sincronia", await ate(() => E("sincronia").querySelector(".sc-valor").textContent === "+1 ms"), E("sincronia").querySelector(".sc-valor").textContent);
+      E("calibrar").click(); ok("calibração sem sinal", await ate(() => E("recado").textContent.length > 5), E("recado").textContent);
     } else if (VEZ === 3) {
       ok("o som ligou", await ate(() => /\d+ ms|guitarra/i.test(E("atraso").textContent)), E("atraso").textContent);
       ok("tem saída", E("ddSaida").textContent.length > 3, E("ddSaida").textContent);
@@ -32,6 +35,9 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       ok("Fuzz ligado", $(".pedals .p-fuzz").classList.contains("on")); ok("andamento", E("bpm").textContent === "93", E("bpm").textContent);
       ok("volume geral", +E("volGeral").value === 35, E("volGeral").value); ok("pré-definição", $('[data-e="presetChips"]').textContent.includes("Do teste"), $('[data-e="presetChips"]').textContent);
       ok("começa sem loop", $$(".track").length === 4);
+      E("btnSaveLoop").click(); await ate(() => $$('[data-e="loopList"] .m-row').length === 6);
+      const sessao = $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("Última sessão")); ok("última sessão na lista", sessao && sessao.textContent.includes("3 faixas"), $$('[data-e="loopList"] .m-row').length);
+      if (sessao) { $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("0.2.11 loop")).querySelector('[data-a="abrir"]').click(); await ate(() => $$(".track").length === 2); await new Promise(r => setTimeout(r, 2600)); $$(".b-mute")[0].click(); await new Promise(r => setTimeout(r, 3200)); }
     }
   } catch (e) { falhas.push("parou: " + e.message); }
   window.RESULTADO = JSON.stringify(falhas);

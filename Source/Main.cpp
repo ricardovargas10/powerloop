@@ -99,6 +99,7 @@ public:
         Registro::abrir (dados.app);
         Registro::escrever (juce::String ("PowerLoop ") + POWERLOOP_VERSAO + " aberto  |  " + juce::SystemStats::getOperatingSystemName());
         dados.copiar (POWERLOOP_VERSAO);
+        engine.aoMudarSincronia = [this] { sendSincronia(); };
         engine.aoRegistrar = [] (const juce::String& texto) { Registro::escrever (texto); };
         engine.start (dados.app, comAparelhos);
 
@@ -154,6 +155,9 @@ private:
         else if (action == "buffer")        engine.chooseBufferSize ((int) value);
         else if (handleGroove (action, value)) {}
         else if (action == "param")         engine.setParam (v["valor"]["id"].toString(), (float) (double) v["valor"]["v"]);
+        else if (action == "sincronia.pedir")    sendSincronia();
+        else if (action == "sincronia.calibrar") { if ((bool) value) engine.calibrar(); else engine.cancelarCalibracao(); sendTransport(); }
+        else if (action == "sincronia.ajuste")   engine.ajustarSincronia (value["qual"].toString() == "microfone", (double) value["ms"]);
         else if (action == "registro")      Registro::escrever ("Tela: " + value.toString().substring (0, 1000));
         else if (action == "pronto")        { sendDevices(); sendStatus(); sendStoredData(); sendLoopList(); sendWindowState(); }
         else if (action == "afinador")      engine.afinador.ligar ((bool) value);
@@ -225,6 +229,7 @@ private:
             else aviso ("loop-nao-salvou");
             sendLoopList();
         }
+        else if (action == "loop.guardar")       { guardarSessao (value); return true; }
         else if (action == "loop.abrir")
         {
             auto res = g.loadProject (loopsFolder().getChildFile (value["nome"].toString()), (int) value["primeiroId"]);
@@ -389,6 +394,20 @@ private:
         browser.emitEventIfBrowserIsVisible ("transporte", engine.groove.describe());
     }
 
+    // A gravação em andamento fica guardada sozinha, como um loop salvo. A da sessão anterior passa para o segundo nome.
+    void guardarSessao (const juce::var& v)
+    {
+        auto& g = engine.groove;
+        const auto pasta = loopsFolder().getChildFile (cleanName (v["nome"].toString())), antes = loopsFolder().getChildFile (cleanName (v["anterior"].toString()));
+        if (pasta == loopsFolder() || g.ocupado() || ! g.hasAudio()) return;
+        if (! sessaoComecou && ! (bool) v["continua"] && pasta.exists() && (! antes.exists() || antes.moveToTrash()))
+            pasta.moveFileTo (antes);
+        sessaoComecou = true;
+        g.comecaGuardar (pasta, v["faixas"], v["extra"]);
+    }
+
+    void sendSincronia() { browser.emitEventIfBrowserIsVisible ("sincronia", engine.descreverSincronia()); }
+
     void sendDevices()
     {
         browser.emitEventIfBrowserIsVisible ("dispositivos", engine.describeDevices());
@@ -420,6 +439,8 @@ private:
         obj->setProperty ("saida", engine.takeOutputPeak());
         browser.emitEventIfBrowserIsVisible ("nivel", juce::var (obj));
         engine.groove.service();
+        engine.cuidar();
+        if (const int g = engine.groove.guardaUmPouco (4.0); g == 1) sendLoopList();
         sendTransport();
 
         if (engine.afinador.ligado.load() && ticks % 2 == 0)
@@ -469,6 +490,7 @@ private:
     juce::WebBrowserComponent browser { makeOptions() };
     AtalhosGlobais globais;   // depois do browser: para antes dele ao fechar
     int ticks = 0;
+    bool sessaoComecou = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };

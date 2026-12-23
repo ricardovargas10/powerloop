@@ -63,7 +63,8 @@ export const T = {
     emUso: "em uso · ", atalho: tecla => `atalho ${tecla}`, semAtalho: "sem atalho"
   },
   loops: {
-    dica: "Salve as faixas do loop para continuar depois. As gravações do loop só são guardadas quando você as salva aqui.", exemplo: "Nome do loop (ex.: Ideia do refrão)", salvar: "Salvar loop atual",
+    sessao: "Última sessão", sessaoAnterior: "Sessão anterior",
+    dica: "Salve as faixas do loop para continuar depois. A gravação em andamento é guardada automaticamente em “Última sessão”; renomeie para mantê-la.", exemplo: "Nome do loop (ex.: Ideia do refrão)", salvar: "Salvar loop atual",
     botaoAbrir: "Abrir", salvarPorCima: "Salvar por cima", dicaPorCima: "Substitui este loop pelas faixas atuais",
     vazio: "Nenhum loop salvo ainda.", pasta: p => "Ficam em " + p, faixas: n => `${n} ${n === 1 ? "faixa gravada" : "faixas gravadas"}`, abertoAgora: " · aberto agora",
     abrir: "As faixas atuais serão fechadas. Deseja abrir este loop?", trocar: nome => `Trocar "${nome}" pelas faixas de agora?`,
@@ -89,7 +90,7 @@ export const T = {
       "Windows Audio (Exclusive Mode)": ["Exclusivo", "Menor latência. Os demais sons do computador ficam indisponíveis nesta saída enquanto o PowerLoop estiver aberto"],
       "ASIO": ["ASIO", "Para interface de áudio ou driver ASIO"]
     },
-    grupoModo: "Modo do áudio", grupoBuffer: "Tamanho do buffer", padrao: "Padrão", menorAtraso: "Menor atraso",
+    grupoSincronia: "Gravação", grupoModo: "Modo do áudio", grupoBuffer: "Tamanho do buffer", padrao: "Padrão", menorAtraso: "Menor atraso",
     amostras: (n, fixo) => n + " amostras" + (fixo ? " · tamanho fixo neste modo" : ""),
     dicaBuffer: "Buffers menores reduzem a latência. Se o som falhar, escolha um tamanho maior.",
     semSom: "Sem som", guitarraDesligada: "Guitarra desligada", plugue: "Plugue a guitarra"
@@ -98,6 +99,12 @@ export const T = {
     titulo: "Afinador", abrir: "Afinar", dica: "Abre o afinador. O som do instrumento fica mudo enquanto ele estiver aberto.", mudo: "O som do instrumento fica mudo enquanto o afinador estiver aberto.",
     tocar: "Toque uma corda", afinado: "Afinado", abaixo: "Abaixo do tom", acima: "Acima do tom",
     cordas: ["Guitarra · afinação padrão: E2 A2 D3 G3 B3 E4", "Baixo · afinação padrão: E1 A1 D2 G2", "Violão (microfone) · afinação padrão: E2 A2 D3 G3 B3 E4"]
+  },
+  sincronia: {
+    titulo: "Sincronia", dica: "Compensa o atraso entre tocar e gravar. Encoste o fone no captador da guitarra ou no microfone e clique em Calibrar.",
+    calibrar: "Calibrar", medindo: "Medindo…", guitarra: "Guitarra e baixo", microfone: "Voz e violão", menos: "Menos 1 ms", mais: "Mais 1 ms", zerar: "Zerar",
+    total: ms => `Atraso total ${ms} ms`, calibrado: " · calibrado", naoCaptado: " · sinal não captado", semAparelho: "Sem microfone", semSinal: "Aumente o volume geral ou aproxime o fone.",
+    opcao: "Calibrar sincronia", subDaOpcao: "Ajusta o tempo das gravações aos seus aparelhos"
   },
   janela: { telaCheia: "Tela cheia", sairDaTelaCheia: "Sair da tela cheia", versao: v => "PowerLoop · versão " + v },
   // avisos do programa, pelo código que ele manda

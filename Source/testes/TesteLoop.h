@@ -305,6 +305,24 @@ struct TesteLoop
                 fecha (u, "SALVAR E ABRIR");
             }
 
+            // guardar a sessão aos poucos: o mesmo resultado de salvar, e para se o loop mudar no meio
+            {
+                TesteLoop u;
+                const auto aos = pasta.getChildFile ("loop-sessao");
+                int passos = 0, r = 0;
+                u.confere ("comecou", t.g->comecaGuardar (aos, fx, {}));
+                while ((r = t.g->guardaUmPouco (0.0)) == 0 && passos < 10000) ++passos;
+                bool iguais = r == 1;
+                for (auto& f : proj.findChildFiles (juce::File::findFiles, false))
+                    if (! f.hasIdenticalContentTo (aos.getChildFile (f.getFileName()))) iguais = false;
+                u.confere ("igual ao loop salvo, em varios passos", iguais && passos > 20, juce::String (passos) + " passos");
+                t.g->comecaGuardar (aos, fx, {}); t.g->guardaUmPouco (0.0); t.g->clearTrack (2);
+                u.confere ("o loop mudou: para e nao estraga o que ja estava guardado", t.g->guardaUmPouco (0.0) == -1 && proj.getChildFile ("faixa-2.wav").hasIdenticalContentTo (aos.getChildFile ("faixa-2.wav")));
+                t.g->undo();
+                u.confere ("sem pasta de sobra", ! pasta.getChildFile ("loop-sessao.guardando").exists());
+                fecha (u, "GUARDAR A SESSAO");
+            }
+
             // salvar por cima com um arquivo da pasta em uso (antivírus, backup, player): o loop antigo não pode se perder
             {
                 TesteLoop u;
@@ -397,6 +415,25 @@ struct TesteLoop
             const float p6 = pulo (41.6, 45.9);
             t.confere ("trecho restaurado sem estalo", p6 < normal * 2 * 1.6f, juce::String (p6 / normal, 2) + "x");
             fecha (t, "EMENDAS");
+        }
+
+        // placa que informa menos atraso do que tem (fone sem fio): sem ajuste, a camada entra atrasada; com ele, no ponto
+        {
+            auto gravar = [] (int ajuste)
+            {
+                TesteLoop t; t.g->addTrack (1); t.g->addTrack (2);
+                t.g->prepare (fs, 600, 120);                             // na verdade são 960 no total, 480 na saída
+                t.g->setLatency (600 + ajuste, 120 + ajuste);
+                t.base (2.0); t.ate (8.0); t.g->pressRec (2);
+                t.notas.push_back ({ 9.5, 1500 }); t.ate (10.0); t.g->pressRec (2); t.ate (16.0);
+                const auto volta = t.ouve (10.5, 16.0, 1500);             // tocada em 9,5: em um loop de 4 s, volta em 13,5
+                return volta.isEmpty() ? 99.0 : volta[0] - 13.5;
+            };
+            TesteLoop t;
+            const double sem = gravar (0), com = gravar (360);
+            t.confere ("sem ajuste: a camada atrasa 7,5 ms", std::abs (sem - 0.0075) < 0.0015, juce::String (sem, 4));
+            t.confere ("com ajuste: no ponto", std::abs (com) < 0.0015, juce::String (com, 4));
+            fecha (t, "SINCRONIA");
         }
 
         // contagem e metrônomo (120 bpm)

@@ -29,6 +29,8 @@
     M.emitir("nivel", { guitarra: 0.1, voz: 0.03, saida: 0 });
   };
 
+  M.sincronia = (mais = {}) => ({ medindo: false, guitarra: { ajuste: 0, total: 20, medido: 0, aparelho: true }, microfone: { ajuste: 12, total: 71, medido: 0, aparelho: true }, ...mais });
+
   function responder() {
     M.emitir("dispositivos", structuredClone(X.dispositivos));
     M.emitir("status", { ...X.status });
@@ -45,6 +47,7 @@
       M.log.push({ acao, valor });
       if (acao === "param") M.param[valor.id] = valor.v; else M.ultimo[acao] = valor;
       if (acao === "pronto") setTimeout(responder, 0);
+      if (acao === "sincronia.pedir") M.emitir("sincronia", M.sincronia());
     },
     addEventListener: (nome, f) => { (ouvintes[nome] = ouvintes[nome] || []).push(f); }
   } };

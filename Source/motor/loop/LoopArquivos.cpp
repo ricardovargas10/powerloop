@@ -41,17 +41,33 @@ struct Groove::Antiga
     }
 };
 
+// Um loop sendo gravado no disco, em pedaços: salvar espera até o fim; a sessão é guardada aos poucos, sem parar a tela.
 // pasta do loop: faixa-N.wav (as camadas somadas) + projeto.json. Todas as faixas têm o tamanho do loop inteiro.
-bool Groove::saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra)
+struct Groove::Gravador
 {
-    const auto tmp = folder.getSiblingFile (folder.getFileName() + ".salvando");
+    juce::File folder, tmp;
+    juce::var root;
+    Laco laco;
+    std::vector<std::pair<juce::File, std::vector<const Audio*>>> arquivos;
+    std::unique_ptr<juce::AudioFormatWriter> writer;
+    juce::AudioBuffer<float> buf { 2, 8192 };
+    size_t qual = 0;
+    int feito = 0;
+
+    ~Gravador() { writer.reset(); if (tmp.exists()) tmp.deleteRecursively(); }
+};
+
+std::shared_ptr<Groove::Gravador> Groove::preparaGravador (const juce::File& folder, const char* sufixo, const juce::var& faixas, const juce::var& extra)
+{
+    auto g = std::make_shared<Gravador>();
+    g->folder = folder;
+    g->laco = laco;
+    const auto tmp = folder.getSiblingFile (folder.getFileName() + sufixo);
     tmp.deleteRecursively();
-    if (! tmp.createDirectory()) return false;
-    const juce::ScopeGuard semSobra { [&tmp] { if (tmp.exists()) tmp.deleteRecursively(); } };
+    if (! tmp.createDirectory()) return nullptr;
+    g->tmp = tmp;
 
     juce::Array<juce::var> list;
-    juce::WavAudioFormat wav;
-
     for (int i = 0; i < faixas.size(); ++i)
     {
         const auto& f = faixas[i];
@@ -68,13 +84,13 @@ bool Groove::saveProject (const juce::File& folder, const juce::var& faixas, con
             if (! cs.empty() && laco.cheio > 0)
             {
                 const auto name = "faixa-" + juce::String (i + 1) + ".wav";
-                if (! writeWav (cs, tmp.getChildFile (name), wav)) return false;
                 o->setProperty ("arquivo", name);
                 o->setProperty ("ini", laco.ini / fs);
                 o->setProperty ("fim", (laco.ini + laco.vao) / fs);
                 bool volta = true;
                 for (auto* c : cs) if (c->janIni != laco.ini || c->janVao != laco.vao) volta = false;
                 o->setProperty ("volta", volta);
+                g->arquivos.push_back ({ tmp.getChildFile (name), std::move (cs) });
             }
         }
         list.add (juce::var (o));
@@ -92,20 +108,102 @@ bool Groove::saveProject (const juce::File& folder, const juce::var& faixas, con
     root->setProperty ("loop", juce::var (lp));
     root->setProperty ("faixas", list);
     root->setProperty ("extra", extra);
-    if (! tmp.getChildFile ("projeto.json").replaceWithText (juce::JSON::toString (juce::var (root))))
+    g->root = juce::var (root);
+    return g;
+}
+
+// grava mais um pedaço (até 8192 amostras de uma faixa); falso se deu erro
+bool Groove::gravaPedaco (Gravador& g)
+{
+    auto& [arquivo, camadas] = g.arquivos[g.qual];
+    if (g.writer == nullptr)
+    {
+        auto stream = std::unique_ptr<juce::OutputStream> (arquivo.createOutputStream());
+        if (stream == nullptr) return false;
+        juce::WavAudioFormat wav;
+        // 32 bits: as camadas somadas podem passar do nível máximo de um arquivo de 24 bits
+        g.writer = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}.withSampleRate (fs).withNumChannels (2).withBitsPerSample (32));
+        if (g.writer == nullptr) return false;
+        g.feito = 0;
+    }
+
+    const int n = juce::jmin (8192, g.laco.cheio - g.feito);
+    g.buf.clear();
+    for (auto* a : camadas)
+        for (int i = 0; i < n; ++i)
+        {
+            g.buf.addSample (0, i, a->l (a->zero + g.feito + i));
+            g.buf.addSample (1, i, a->r (a->zero + g.feito + i));
+        }
+    if (! g.writer->writeFromAudioSampleBuffer (g.buf, 0, n)) return false;
+    g.feito += n;
+    if (g.feito >= g.laco.cheio) { g.writer.reset(); ++g.qual; }
+    return true;
+}
+
+// tudo gravado: a pasta nova entra no lugar da antiga
+bool Groove::fechaGravador (Gravador& g)
+{
+    if (! g.tmp.getChildFile ("projeto.json").replaceWithText (juce::JSON::toString (g.root)))
         return false;
 
     // o loop antigo só é apagado depois que o novo estiver no lugar; se algo falhar, ele volta como estava
-    const auto antigo = folder.getSiblingFile (folder.getFileName() + ".antigo").getNonexistentSibling();
-    const bool tinha = folder.exists();
-    if (tinha && ! folder.moveFileTo (antigo)) return false;
-    if (! tmp.moveFileTo (folder))
+    const auto antigo = g.folder.getSiblingFile (g.folder.getFileName() + ".antigo").getNonexistentSibling();
+    const bool tinha = g.folder.exists();
+    if (tinha && ! g.folder.moveFileTo (antigo)) return false;
+    if (! g.tmp.moveFileTo (g.folder))
     {
-        if (tinha) antigo.moveFileTo (folder);
+        if (tinha) antigo.moveFileTo (g.folder);
         return false;
     }
     if (tinha) antigo.deleteRecursively();
     return true;
+}
+
+bool Groove::saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra)
+{
+    auto g = preparaGravador (folder, ".salvando", faixas, extra);
+    if (g == nullptr) return false;
+    while (g->qual < g->arquivos.size())
+        if (! gravaPedaco (*g)) return false;
+    return fechaGravador (*g);
+}
+
+// ---------- a sessão, guardada aos poucos (thread da tela) ----------
+bool Groove::comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra)
+{
+    guardando = nullptr;
+    if (ocupado() || laco.cheio <= 0) return false;
+    guardando = preparaGravador (folder, ".guardando", faixas, extra);
+    return guardando != nullptr;
+}
+
+// anda por até "ms" milissegundos. 0 = nada a fazer ou ainda gravando, 1 = terminou, −1 = parou (o loop mudou ou deu erro)
+int Groove::guardaUmPouco (double ms)
+{
+    if (guardando == nullptr) return 0;
+    auto& g = *guardando;
+    auto parar = [this] { guardando = nullptr; return -1; };
+
+    // o que está sendo gravado ainda é o que está tocando?
+    if (ocupado() || ! g.laco.igual (laco)) return parar();
+    for (size_t i = g.qual; i < g.arquivos.size(); ++i)
+        for (auto* c : g.arquivos[i].second)
+        {
+            bool tem = false;
+            for (auto& t : tracks) for (auto& x : t->camadas) if (x.get() == c) tem = true;
+            if (! tem) return parar();
+        }
+
+    const double ate = juce::Time::getMillisecondCounterHiRes() + ms;
+    while (g.qual < g.arquivos.size())
+    {
+        if (! gravaPedaco (g)) return parar();
+        if (juce::Time::getMillisecondCounterHiRes() >= ate) return 0;
+    }
+    const bool ok = fechaGravador (g);
+    guardando = nullptr;
+    return ok ? 1 : -1;
 }
 
 // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela (so >= 0: lê o som só dessa faixa)
@@ -312,35 +410,6 @@ int Groove::tamanhoAntigo (const std::vector<Antiga>& vs)
     return maior;
 }
 
-bool Groove::writeWav (const std::vector<const Audio*>& cs, const juce::File& file, juce::WavAudioFormat& wav)
-{
-    auto stream = std::unique_ptr<juce::OutputStream> (file.createOutputStream());
-    if (stream == nullptr) return false;
-
-    // 32 bits: as camadas somadas podem passar do nível máximo de um arquivo de 24 bits
-    auto writer = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}
-                                                   .withSampleRate (fs)
-                                                   .withNumChannels (2)
-                                                   .withBitsPerSample (32));
-    if (writer == nullptr) return false;
-
-    juce::AudioBuffer<float> buf (2, 8192);
-    for (int done = 0; done < laco.cheio; )
-    {
-        const int n = juce::jmin (8192, laco.cheio - done);
-        buf.clear();
-        for (auto* a : cs)
-            for (int i = 0; i < n; ++i)
-            {
-                buf.addSample (0, i, a->l (a->zero + done + i));
-                buf.addSample (1, i, a->r (a->zero + done + i));
-            }
-        if (! writer->writeFromAudioSampleBuffer (buf, 0, n)) return false;
-        done += n;
-    }
-    return true;
-}
-
 std::unique_ptr<Groove::Audio> Groove::readWav (const juce::File& file, juce::AudioFormatManager& fm, int& total)
 {
     std::unique_ptr<juce::AudioFormatReader> reader (fm.createReaderFor (file));
@@ -362,6 +431,9 @@ std::unique_ptr<Groove::Audio> Groove::readWav (const juce::File& file, juce::Au
         in.clear();
         reader->read (&in, 0, n, pos, true, true);
         if (reader->numChannels == 1) in.copyFrom (1, 0, in, 0, 0, n);
+        for (int ch = 0; ch < 2; ++ch)
+            if (! efx::tudoFinito (in.getReadPointer (ch), n))
+                for (int i = 0; i < n; ++i) if (! std::isfinite (in.getSample (ch, i))) in.setSample (ch, i, 0.0f);
 
         if (std::abs (ratio - 1.0) < 1.0e-6)
         {

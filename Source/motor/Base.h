@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <atomic>
 #include <cmath>
 #include <vector>
 
@@ -137,4 +138,42 @@ namespace efx
             return ((a * f - (ww + a)) * f + c) * f + x0;
         }
     };
+
+    // Botões na thread de áudio: o valor desliza até o pedido em cerca de 20 ms, em passos curtos. Assim, girar um
+    // botão (ou trocar de pré-definição) não estala. Com tudo parado, não custa nada e o som não muda.
+    template <int N, int Passo = 64>
+    struct Botoes
+    {
+        static constexpr int bloco = Passo;
+        float agora[N] {}, alvo[N] {}, passo[N] {};
+        int faltam = 0;
+        double tempo = 0.020;
+
+        void jaNoLugar (const std::atomic<float>* p) { for (int i = 0; i < N; ++i) agora[i] = alvo[i] = p[i].load(); faltam = 0; }
+
+        // desliza (i): falso para chaves e opções, que mudam na hora
+        template <class F>
+        void pedir (const std::atomic<float>* p, double fs, F desliza)
+        {
+            const int passos = juce::jmax (1, (int) (tempo * fs / bloco));
+            faltam = 0;
+            for (int i = 0; i < N; ++i)
+            {
+                alvo[i] = p[i].load();
+                if (! desliza (i)) agora[i] = alvo[i];
+                passo[i] = (alvo[i] - agora[i]) / (float) passos;
+                if (passo[i] != 0.0f) faltam = passos;
+            }
+        }
+
+        bool andando() const { return faltam > 0; }
+        void andar() { --faltam; for (int i = 0; i < N; ++i) agora[i] = faltam == 0 ? alvo[i] : agora[i] + passo[i]; }
+    };
+
+    inline bool tudoFinito (const float* x, int n) noexcept
+    {
+        float s = 0;
+        for (int i = 0; i < n; ++i) s += x[i] * 0.0f;       // qualquer valor inválido estraga a soma
+        return s == 0.0f;
+    }
 }

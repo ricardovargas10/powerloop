@@ -6,6 +6,8 @@
 #include "Ponte.h"
 #include "Voz.h"
 #include "Afinador.h"
+#include "Saida.h"
+#include "Calibrador.h"
 
 // Motor de áudio. Fase 1: a guitarra entra, passa direto e sai no fone,
 // com medidor de nível, o atraso real e a escolha de entradas/saídas pela tela.
@@ -18,6 +20,17 @@ public:
 
     void start (const juce::File& settingsFolder, bool abrirAparelhos = true);
     void stop();
+    // chamado ~30x por segundo, na thread da tela: som inválido volta ao normal e a calibração termina
+    void cuidar();
+
+    // ---- sincronia das gravações ----
+    // o atraso informado pela placa, mais o ajuste da pessoa (medido pelo Calibrar ou à mão), por aparelho
+    void calibrar();
+    void cancelarCalibracao()                { calibrador.parar(); medindo = false; }
+    void ajustarSincronia (bool microfone, double ms);
+    juce::var descreverSincronia();
+    std::function<void()> aoMudarSincronia;
+
     void semAparelho (int amostras);   // só nos testes: anda com o motor sem placa de som, com a entrada em silêncio
 
     void setMasterVolume (float zeroToOne)   { master.store (juce::jlimit (0.0f, 1.0f, zeroToOne)); }
@@ -77,6 +90,15 @@ private:
     juce::String ultimoAparelho;
 
     void preparar (double fs, int bloco, int atrasoEntrada, int atrasoSaida);
+    void aplicarSincronia();
+    juce::String chaveDaSincronia (bool microfone);
+
+    Calibrador calibrador;
+    bool medindo = false;
+    int medido[2] { 0, 0 };                                  // da última calibração: 0 nenhuma, 1 mediu, −1 não captou
+    int atrasoTotal = 0, atrasoSaida = 0, atrasoMic = 0;     // o que os aparelhos informam, em amostras
+    double taxa = 48000;
+    int blocoMaximo = 1024;
 
     // aparelhos a mais: o microfone (só entrada) e a saída da chamada (só saída)
     struct MicCallback : juce::AudioIODeviceCallback
@@ -143,6 +165,7 @@ private:
     float micEnv[2] {};
     int instVisto = -1;
     float gain = 0.0f;
+    efx::Limitador limite, limiteChamada;
     float chanEnv[2] {};
     int chosenChannel = 0;
 

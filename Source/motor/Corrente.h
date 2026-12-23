@@ -85,8 +85,8 @@ public:
 
     void setParam (int index, float v)
     {
-        if (index < 0 || index >= numParams) return;
-        p[index].store (v);
+        if (index < 0 || index >= numParams || ! std::isfinite (v)) return;
+        p[index].store (juce::jlimit (0.0f, 240.0f, v));       // botões de 0 a 100; o andamento vai até 240
         ++version;
     }
 
@@ -118,23 +118,58 @@ public:
         fGate.value = p[gateOn] > 0.5f; fDist.value = p[distOn] > 0.5f; fAmp.value = fAmpPre.value = p[ampOn] > 0.5f;
         fBass.value = p[modoBaixo] > 0.5f; fDelay.value = p[delayOn] > 0.5f; fRev.value = p[revOn] > 0.5f;
 
-        seenVersion = -1;
+        seenVersion = version.load();
+        botoes.jaNoLugar (p);
         update();
+        quebrado = false;
         fuzz.limpar(); solo.limpar(); dist.limpar(); sat.limpar(); amp.limpar();
     }
 
     int maxBlockSize() const { return blockSize; }
 
+    // um valor inválido entrou nos filtros e não sai mais sozinho: fica em silêncio até o prepare
+    bool quebrou() const { return quebrado.load(); }
+
     // processa um bloco mono e devolve esquerda/direita
     void process (const float* in, float* outL, float* outR, int n)
     {
-        if (seenVersion != version.load()) update();
+        if (const int v = version.load(); seenVersion != v)
+        {
+            seenVersion = v;
+            botoes.pedir (p, fs, [] (int i) { return ! naHora ((Param) i); });
+            update();
+        }
+        for (int feito = 0; feito < n && ! quebrado; )
+        {
+            int m = n - feito;
+            if (botoes.andando()) { m = juce::jmin (m, botoes.bloco); botoes.andar(); update(); }
+            bloco (in != nullptr ? in + feito : nullptr, outL + feito, outR + feito, m);
+            if (! efx::tudoFinito (outL + feito, m) || ! efx::tudoFinito (outR + feito, m)) quebrado = true;
+            feito += m;
+        }
+        if (quebrado) { juce::FloatVectorOperations::clear (outL, n); juce::FloatVectorOperations::clear (outR, n); }
+    }
 
+private:
+    // chaves e opções mudam na hora (a troca de cada pedal já tem a própria transição); o tempo do delay desliza sozinho
+    static bool naHora (Param i)
+    {
+        switch (i)
+        {
+            case gateOn: case distOn: case delayOn: case revOn: case ampOn: case wahOn: case compOn: case fuzzOn: case soloOn: case satOn: case chorusOn: case ecoOn: case molaOn:
+            case wahModo: case soloModo: case chorusModo: case ecoModo: case ampCanal: case modoBaixo: case bpm: case delayTempo: return true;
+            default: return false;
+        }
+    }
+
+    void bloco (const float* in, float* outL, float* outR, int n)
+    {
         float* x = mono.getWritePointer (0);
 
         for (int i = 0; i < n; ++i)
         {
             float s = in != nullptr ? in[i] : 0.0f;
+            if (! std::isfinite (s)) s = 0.0f;
 
             // noise gate
             const float g = fGate.next (p[gateOn] > 0.5f);
@@ -252,15 +287,13 @@ public:
         }
     }
 
-private:
     // os fades da parte 4x andam a cada 4 amostras
     static float osFade (efx::Fade& f, float& held, int i, bool on) { if ((i & 3) == 0) held = f.next (on); return held; }
 
     // passa os botões para cada pedal quando algum muda
     void update()
     {
-        seenVersion = version.load();
-        auto v = [this] (Param i) { return p[i].load(); };
+        auto v = [this] (Param i) { return botoes.agora[i]; };
         bassMode = v (modoBaixo) > 0.5f;
 
         gate.ajustar (v (gateLimite), v (gateSoltura));
@@ -281,6 +314,8 @@ private:
     std::atomic<float> p[numParams];
     std::atomic<int> version { 0 };
     int seenVersion = -1;
+    efx::Botoes<numParams> botoes;
+    std::atomic<bool> quebrado { false };
 
     double fs = 48000, osFs = 192000;
     int blockSize = 0;

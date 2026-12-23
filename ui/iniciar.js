@@ -2,6 +2,7 @@
 import { telaPrincipal } from "./telas/principal.js";
 import { janelaMenu } from "./componentes/janela-menu.js";
 import { afinador } from "./componentes/afinador.js";
+import { janelaSincronia } from "./componentes/janela-sincronia.js";
 import { aviso } from "./componentes/aviso.js";
 import { mandarTudo } from "./estado/estado.js";
 import { comecar } from "./estado/loop.js";
@@ -10,7 +11,7 @@ import { lerAtalhos, ligarTeclado } from "./estado/atalhos.js";
 import { cmd, ouvir } from "./estado/ponte.js";
 
 comecar();
-document.body.append(telaPrincipal(), afinador().el, janelaMenu().el, aviso().el);
+document.body.append(telaPrincipal(), afinador().el, janelaMenu().el, janelaSincronia().el, aviso().el);
 ligarTeclado();
 
 ouvir("dados", d => { lerAtalhos(d); lerSalvos(d); });

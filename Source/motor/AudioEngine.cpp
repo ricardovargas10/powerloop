@@ -1,21 +1,8 @@
 #include "AudioEngine.h"
+#include "Entradas.h"
 
 namespace
 {
-    // Entrada da placa de som do PC (onde a guitarra é plugada)
-    bool isGuitarInputName (const juce::String& name)
-    {
-        auto n = name.toLowerCase();
-        return n.contains ("realtek") || n.contains ("line in") || n.contains ("high definition");
-    }
-
-    // Microfones (o mic USB e a webcam): nunca viram "guitarra" no automático
-    bool isKnownMic (const juce::String& name)
-    {
-        auto n = name.toLowerCase();
-        return n.contains ("fifine") || n.contains ("emeet") || n.contains ("cam") || n.contains ("usb");
-    }
-
     juce::var toVar (const juce::StringArray& list)
     {
         juce::Array<juce::var> a;
@@ -118,9 +105,7 @@ void AudioEngine::pickSmallBuffer()
 juce::String AudioEngine::findGuitarInput()
 {
     if (auto* type = deviceManager.getCurrentDeviceTypeObject())
-        for (auto& name : type->getDeviceNames (true))
-            if (isGuitarInputName (name) && ! isKnownMic (name))
-                return name;
+        return Entradas::guitarra (type->getDeviceNames (true));
 
     return {};
 }
@@ -128,9 +113,7 @@ juce::String AudioEngine::findGuitarInput()
 juce::String AudioEngine::findVoiceInput()
 {
     if (auto* type = deviceManager.getCurrentDeviceTypeObject())
-        for (auto& name : type->getDeviceNames (true))
-            if (isKnownMic (name) && ! name.containsIgnoreCase ("cam"))
-                return name;
+        return Entradas::voz (type->getDeviceNames (true));
 
     return {};
 }
@@ -273,10 +256,11 @@ void AudioEngine::abrirExtras()
                 {
                     ponteMic.reiniciar (d->getCurrentBufferSizeSamples() + mainBuf, rate);
                     // a voz gravada no loop chega mais tarde que a guitarra: compensa
-                    groove.setMicLatency (d->getInputLatencyInSamples() + ponteMic.atraso() + main->getOutputLatencyInSamples());
+                    atrasoMic = d->getInputLatencyInSamples() + ponteMic.atraso() + main->getOutputLatencyInSamples();
                     d->start (&micCb);
                     micDevice = std::move (d);
                     micAberto = micQuer;
+                    aplicarSincronia();
                 }
             }
     }
@@ -456,20 +440,104 @@ void AudioEngine::semAparelho (int amostras)
     audioDeviceIOCallbackWithContext (nullptr, 0, som.getArrayOfWritePointers(), 2, amostras, {});
 }
 
-void AudioEngine::preparar (double fs, int bloco, int atrasoEntrada, int atrasoSaida)
+void AudioEngine::preparar (double fs, int bloco, int atrasoEntrada, int saida)
 {
     gain = 0.0f;   // entra do silêncio, sem estalo
     chanEnv[0] = chanEnv[1] = 0.0f;
     afinador.preparar (fs);
-    const int maxBlock = juce::jmax (bloco, 1024);
-    chain.prepare (fs, maxBlock);
+    calibrador.preparar (fs);
+    limite.prepare (fs); limiteChamada.prepare (fs);
+    taxa = fs; blocoMaximo = juce::jmax (bloco, 1024);
+    chain.prepare (fs, blocoMaximo);
     voz.prepare (fs, chain.maxBlockSize());
     violao.prepare (fs);
     for (auto* v : { &micRawL, &micRawR, &micMono, &micL, &micR, &callL, &callR })
         v->assign ((size_t) chain.maxBlockSize(), 0.0f);
     micEnv[0] = micEnv[1] = 0.0f;
     instVisto = -1;
-    groove.prepare (fs, atrasoEntrada + atrasoSaida, atrasoSaida);
+    groove.prepare (fs, atrasoEntrada + saida, saida);
+    atrasoTotal = atrasoEntrada + saida; atrasoSaida = saida;
+    aplicarSincronia();
+}
+
+// ---------- cuidados e sincronia (thread da tela) ----------
+void AudioEngine::cuidar()
+{
+    if (chain.quebrou() || voz.quebrou())
+    {
+        const juce::ScopedLock sl (deviceManager.getAudioCallbackLock());
+        registrar (juce::String ("Valor inválido no som, processamento reiniciado: ") + (chain.quebrou() ? "pedais" : "voz"));
+        chain.prepare (taxa, blocoMaximo);
+        voz.prepare (taxa, chain.maxBlockSize());
+    }
+
+    if (medindo && calibrador.terminou())
+    {
+        medindo = false;
+        for (int q = 0; q < 2; ++q)
+        {
+            const int achou = calibrador.resultado ((Calibrador::Entrada) q), informado = q == 0 ? atrasoTotal : atrasoMic;
+            const bool temAparelho = q == 0 || micAberto.isNotEmpty();
+            medido[q] = ! temAparelho ? 0 : achou < 0 ? -1 : 1;
+            if (achou >= 0 && temAparelho) ajustarSincronia (q == 1, (achou - informado) * 1000.0 / taxa);
+        }
+        registrar ("Sincronia medida: guitarra " + juce::String (calibrador.resultado (Calibrador::guitarra)) + ", microfone " + juce::String (calibrador.resultado (Calibrador::microfone)) + " amostras");
+        if (aoMudarSincronia) aoMudarSincronia();
+    }
+}
+
+void AudioEngine::calibrar()
+{
+    groove.stopAll();
+    groove.setDrums (false);
+    medido[0] = medido[1] = 0;
+    medindo = true;
+    calibrador.comecar();
+    if (aoMudarSincronia) aoMudarSincronia();
+}
+
+// cada conjunto de aparelhos tem o seu ajuste: trocar de fone ou de microfone não usa o valor errado
+juce::String AudioEngine::chaveDaSincronia (bool microfone)
+{
+    const auto setup = deviceManager.getAudioDeviceSetup();
+    const auto aparelhos = deviceManager.getCurrentAudioDeviceType() + "|" + setup.outputDeviceName + "|" + (microfone ? micAberto : setup.inputDeviceName);
+    return juce::String (microfone ? "sincroniaMic-" : "sincronia-") + juce::String::toHexString (aparelhos.hashCode64());
+}
+
+void AudioEngine::ajustarSincronia (bool microfone, double ms)
+{
+    if (props == nullptr || ! std::isfinite (ms)) return;
+    props->setValue (chaveDaSincronia (microfone), juce::jlimit (-100.0, 400.0, ms));
+    props->saveIfNeeded();
+    aplicarSincronia();
+    if (aoMudarSincronia) aoMudarSincronia();
+}
+
+void AudioEngine::aplicarSincronia()
+{
+    if (props == nullptr) return;
+    auto amostras = [this] (bool mic) { return (int) std::round (props->getDoubleValue (chaveDaSincronia (mic), 0.0) * 0.001 * taxa); };
+    // o que a placa deixa de informar costuma estar na saída (fone sem fio, por exemplo): o ajuste entra nela
+    const int g = amostras (false);
+    groove.setLatency (atrasoTotal + g, atrasoSaida + g);
+    groove.setMicLatency (atrasoMic + amostras (true));
+}
+
+juce::var AudioEngine::descreverSincronia()
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("medindo", medindo);
+    for (int q = 0; q < 2; ++q)
+    {
+        auto* x = new juce::DynamicObject();
+        const double ajuste = props != nullptr ? props->getDoubleValue (chaveDaSincronia (q == 1), 0.0) : 0.0;
+        x->setProperty ("ajuste", ajuste);
+        x->setProperty ("total", juce::jmax (0.0, (q == 0 ? atrasoTotal : atrasoMic) * 1000.0 / taxa + ajuste));
+        x->setProperty ("medido", medido[q]);
+        x->setProperty ("aparelho", q == 0 || micAberto.isNotEmpty());
+        o->setProperty (q == 0 ? "guitarra" : "microfone", juce::var (x));
+    }
+    return juce::var (o);
 }
 
 void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
@@ -528,6 +596,17 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
         const int n = juce::jmin (numSamples - start, chain.maxBlockSize());
         float* l = outL + start;
         float* r = outR != nullptr ? outR + start : outL + start;
+
+        if (calibrador.medindo())   // só o clique sai; a guitarra e o microfone são gravados para medir o atraso
+        {
+            ponteMic.ler (micRawL.data(), micRawR.data(), n);
+            for (int i = 0; i < n; ++i) micMono[(size_t) i] = (micRawL[(size_t) i] + micRawR[(size_t) i]) * 0.5f;
+            calibrador.processar (in0 != nullptr ? in0 + start : nullptr, in1 != nullptr ? in1 + start : nullptr, micMono.data(), l, r, n, juce::jmax (0.02f, target * 0.8f));
+            if (chamada) { juce::FloatVectorOperations::clear (callL.data(), n); ponteChamada.escrever (callL.data(), callL.data(), n); }
+            start += n;
+            continue;
+        }
+
         chain.process (in != nullptr ? in + start : nullptr, l, r, n);
         if (afinando && inst != 2)   // afinador: lê a guitarra/baixo direto da entrada e deixa o som mudo
         {
@@ -564,13 +643,16 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
         {
             const float ml = micL[(size_t) i], mr = micR[(size_t) i];
             // chamada: tudo, com a voz sempre junto
-            callL[(size_t) i] = std::tanh ((l[i] + ml) * 0.9f);
-            callR[(size_t) i] = std::tanh (((outR != nullptr ? r[i] : l[i]) + mr) * 0.9f);
+            callL[(size_t) i] = (l[i] + ml) * 0.9f;
+            callR[(size_t) i] = ((outR != nullptr ? r[i] : l[i]) + mr) * 0.9f;
+            limiteChamada.process (callL[(size_t) i], callR[(size_t) i]);
             if (fone) { l[i] += ml; if (outR != nullptr) r[i] += mr; }
 
             gain += (target - gain) * 0.002f;
-            l[i] = std::tanh (l[i] * gain);   // limitador suave: protege o ouvido
-            if (outR != nullptr) r[i] = std::tanh (r[i] * gain);
+            float sl = l[i] * gain, sr = outR != nullptr ? r[i] * gain : sl;
+            limite.process (sl, sr);
+            l[i] = sl;
+            if (outR != nullptr) r[i] = sr;
             outPeak = juce::jmax (outPeak, std::abs (l[i]));
         }
 

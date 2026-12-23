@@ -7,6 +7,7 @@
 #include "../Registro.h"
 #include "TesteLoop.h"
 #include "TestePedais.h"
+#include "TesteCorrecoes.h"
 
 // Teste interno (PowerLoop.exe --teste-som <pasta>): grava em WAV o som dos pedais com uma guitarra simulada
 // e escreve as medidas em .txt. Quem compara com a referência é o testes/testar.py.
@@ -254,6 +255,9 @@ inline void rodar (const juce::File& folder)
         txt << " | violao + gravar voz -> atual=" << g->instrumentoAtual() << "\n";
         folder.getChildFile ("12-faixa-voz.txt").replaceWithText (txt);
     }
+
+    // saída, botões, valores inválidos, entrada da guitarra e calibração
+    folder.getChildFile ("21-correcoes.txt").replaceWithText (TesteCorrecoes::rodar());
 
     // o que a pessoa salvou: cópia por versão, arquivo estragado e limite de cópias
     {

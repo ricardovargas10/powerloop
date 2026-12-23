@@ -122,7 +122,7 @@ export function ligarTeclado() {
     // teclas do navegador que atrapalhariam
     if (["F5", "F3", "F7"].includes(e.key) || ((e.ctrlKey || e.metaKey) && ["r", "f", "p", "g", "u"].includes(e.key.toLowerCase()))) e.preventDefault();
     if (janelas.aberta && e.key === "Escape") return fechar();
-    if (janelas.aberta === "menu") return;
+    if (janelas.aberta && janelas.aberta !== "afinador") return;
     if (e.metaKey || e.repeat || ["Control", "Alt", "Shift"].includes(e.key)) return;
     if (e.target.closest && e.target.closest("input, textarea, .dd, .menu-wrap")) return;
     const c = comboDe(e), acao = Object.keys(atalhos.local).find(a => atalhos.local[a] === c);

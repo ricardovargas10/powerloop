@@ -28,6 +28,7 @@ public:
         fs = sampleRate;
         latency = juce::jmax (0, roundTripLatency);
         saidaLat = juce::jlimit (0, latency, outLatency);
+        volBateria = -1.0f;
         drums.prepare (fs);
         fadeIn = juce::jmax (1, (int) (0.003 * fs));
         fadeOut = juce::jmax (1, (int) (0.015 * fs));
@@ -47,6 +48,7 @@ public:
         blocoN = n;
 
         const float dv = drumVolume.load();
+        if (volBateria < 0.0f) volBateria = dv;
         const bool drumsRunning = drumsOn.load (std::memory_order_relaxed);
         const int beatLen = stepStart[4];
 
@@ -147,7 +149,8 @@ public:
                 }
             }
 
-            const float d = drums.renderDrums() * dv + drums.renderClick() * 0.8f;
+            volBateria += (dv - volBateria) * 0.002f;
+            const float d = drums.renderDrums() * volBateria + drums.renderClick() * 0.8f;
             L[i] = liveL + addL + d;
             R[i] = liveR + addR + d;
         }
@@ -214,6 +217,13 @@ public:
     void setCountIn (bool on)             { countIn.store (on); }
     void setMetronomo (bool on)           { metronomo.store (on); }
     void setMicLatency (int samples)      { micLatency = juce::jmax (0, samples); }
+    // vale para as próximas gravações (roundTrip e out como no prepare)
+    void setLatency (int roundTrip, int out)
+    {
+        const juce::SpinLock::ScopedLockType sl (lock);
+        latency = juce::jmax (0, roundTrip);
+        saidaLat = juce::jlimit (0, latency, out);
+    }
     int instrumentoAtual() const          { return instAtual.load (std::memory_order_relaxed); }
 
     // escolha lá de cima: o que você está tocando agora (guitarra, baixo ou violão), gravando ou não
@@ -526,6 +536,8 @@ public:
     // ===== salvar e abrir loops =====
     // pasta do loop: faixa-N.wav (as camadas somadas) + projeto.json. Todas as faixas têm o tamanho do loop inteiro.
     bool saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra);
+    bool comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra);
+    int guardaUmPouco (double ms);
 
     // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela (so >= 0: lê o som só dessa faixa)
     juce::var loadProject (const juce::File& folder, int firstId, int so = -1);
@@ -962,7 +974,11 @@ private:
     static int tamanhoAntigo (const std::vector<Antiga>& vs);
 
     // ---- arquivos ----
-    bool writeWav (const std::vector<const Audio*>& cs, const juce::File& file, juce::WavAudioFormat& wav);
+    struct Gravador;
+    std::shared_ptr<Gravador> preparaGravador (const juce::File& folder, const char* sufixo, const juce::var& faixas, const juce::var& extra);
+    bool gravaPedaco (Gravador&);
+    static bool fechaGravador (Gravador&);
+    std::shared_ptr<Gravador> guardando;
 
     std::unique_ptr<Audio> readWav (const juce::File& file, juce::AudioFormatManager& fm, int& total);
 
@@ -1018,6 +1034,7 @@ private:
 
     double fs = 48000;
     float bpm = 92;
+    float volBateria = -1.0f;                                  // desliza até o volume pedido
     int latency = 0, saidaLat = 0, micLatency = 0, blocoN = 0, fadeIn = 144, fadeOut = 720, cruza = 240;
 
     // o loop (com a trava)

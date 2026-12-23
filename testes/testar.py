@@ -38,12 +38,13 @@ SAIDA = os.path.join(PASTA, "dist", "testes")
 
 # em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric; 480 é a menor janela que o programa deixa fazer
 TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1080, 1920), (1024, 768), (864, 1536), (768, 1366), (640, 900), (480, 800)]
+JANELAS = ("sons", "loops", "gravadas", "atalhos", "afinador", "corte", "sincronia")
 IMAGENS = {
     "tela-principal": (1600, 3560, [("salvos=vazio&cena=cheia", 1600, 3560)]),
     "tela-vertical": (864, 4700, [("salvos=vazio&cena=cheia", 864, 4700)]),
     "tela-estreita": (960, 7600, [("salvos=vazio&cena=cheia", 480, 7600), ("salvos=0.3.1&cena=cheia&abrir=corte", 480, 7600)]),
-    "tela-janelas-vertical": (2592, 2400, [(f"salvos=antigo&cena=cheia&abrir={a}", 864, 1200) for a in ("sons", "loops", "gravadas", "atalhos", "afinador", "corte")]),
-    "tela-janelas": (2880, 2400, [(f"salvos=antigo&cena=cheia&abrir={a}", 1440, 800) for a in ("sons", "loops", "gravadas", "atalhos", "afinador", "corte")]),
+    "tela-janelas-vertical": (3456, 2400, [(f"salvos=antigo&cena=cheia&abrir={a}", 864, 1200) for a in JANELAS]),
+    "tela-janelas": (2880, 3200, [(f"salvos=antigo&cena=cheia&abrir={a}", 1440, 800) for a in JANELAS]),
 }
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
 
@@ -149,10 +150,14 @@ def testar_programa(exe, tmp):
     confere("abre, toca nos botões, salva e abre um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
     confere("aberto de novo, tudo volta como estava", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
     confere("abre os aparelhos de som do computador (com volume zero)", *(lambda f: (not f, "; ".join(f)))(rodar(3)))
+    def faixas(nome):
+        p = os.path.join(pasta, "Loops", nome, "projeto.json")
+        return [f.get("mudo") for f in json.load(open(p, encoding="utf-8"))["faixas"] if f.get("arquivo") and os.path.getsize(os.path.join(pasta, "Loops", nome, f["arquivo"])) > 1000] if os.path.isfile(p) else None
+    confere("sessão guardada sozinha, e a anterior mantida", (faixas("Última sessão"), faixas("Sessão anterior")) == ([True, False], [False, True, False]), f"{faixas('Última sessão')} {faixas('Sessão anterior')}")
     reg = os.path.join(pasta, "registro.txt")
     linhas = open(reg, encoding="utf-8-sig").read().splitlines() if os.path.isfile(reg) else []
     falta = [x for x in (f"PowerLoop {versao()} aberto", "PowerLoop fechado", "Tela: erro de teste (teste.js:7)", "Som ligado: ") if not any(x in y for y in linhas)]
-    outros = [x for x in linhas if not re.search(r"aberto  \||PowerLoop fechado|erro de teste|Som ligado: ", x)]
+    outros = [x for x in linhas if not re.search(r"aberto  \||PowerLoop fechado|erro de teste|Som ligado: |Sincronia medida: ", x)]
     confere("registro de erros: anota abertura, fechamento, som e erros da tela", not falta, "falta: " + "; ".join(falta))
     queda = os.path.join(tmp, "queda")
     subprocess.run(f'"{exe}" --teste-cair "{queda}"', timeout=30)
@@ -177,7 +182,7 @@ def testar_som(exe, tmp):
         return open(p, encoding="utf-8-sig").read().strip().replace("\r\n", "\n") if os.path.isfile(p) else ""
 
     confere("versão do programa", txt("0-versao.txt") == versao(), f"{txt('0-versao.txt') or 'nenhuma'}, no CMakeLists.txt {versao()}")
-    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt"), ("dados salvos e cópias de segurança", "20-dados.txt")):
+    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt"), ("dados salvos e cópias de segurança", "20-dados.txt"), ("saída limpa, botões suaves, proteções e calibração", "21-correcoes.txt")):
         t = txt(arq)
         confere(nome, t.endswith("TUDO CERTO"), "; ".join(re.findall(r"^FALHOU (.*)$", t, re.M)) or "sem resultado")
     confere("atalhos globais do Windows", txt("16-atalhos.txt").endswith("recusadas: nenhuma | disparou: teste"), txt("16-atalhos.txt")[-90:])

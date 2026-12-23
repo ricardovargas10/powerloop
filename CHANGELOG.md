@@ -13,6 +13,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.9] - 2026-12-23
+
+### Novo
+- **Sincronia**: Calibrar mede o atraso real entre a saída e a entrada e corrige a posição das gravações. Ajuste manual em passos de 1 ms, separado para guitarra e microfone. No menu Atraso.
+- **Última sessão**: gravação em andamento guardada automaticamente em Loops salvos, com a sessão anterior preservada.
+- Interfaces de áudio USB reconhecidas como entrada da guitarra no modo Automático.
+
+### Alterado
+- Limitador na saída e na Chamada: som sem alteração abaixo de -1 dB e proteção nos picos. Volumes altos soam um pouco mais fortes.
+- Transição suave em todos os controles de pedais, amplificador, voz e bateria.
+
+### Corrigido
+- Distorção na saída em volumes médios e altos.
+- Estalos ao girar controles ou trocar de pré-definição.
+- Recuperação automática do som em caso de valor inválido no processamento.
+
 ## [0.3.8] - 2026-12-23
 
 ### Novo

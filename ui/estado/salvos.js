@@ -5,7 +5,7 @@
 import { cmd, ouvir } from "./ponte.js";
 import { PARAMETROS, ESTILOS } from "./parametros.js";
 import { ler, mudar, aoMudar } from "./estado.js";
-import { loop, trocarFaixas, primeiroIdLivre } from "./loop.js";
+import { loop, trocarFaixas, primeiroIdLivre, temSom, naLista, naFaixa } from "./loop.js";
 import { avisar, fechar } from "./janelas.js";
 import { sinal } from "./sinal.js";
 import { T } from "../aparencia/textos.js";
@@ -90,10 +90,11 @@ export function excluirSom(i) {
 export const loops = { lista: [], pasta: "", aberto: "" };
 export const nosLoops = sinal();
 export const pedirLoops = () => cmd("loop.lista");
+const faixasParaSalvar = () => loop.faixas.map(f => ({ id: f.id, nome: f.nome, vol: casa(f.vol), mudo: f.mudo }));
 export function salvarLoop(nome, sobrescrever) {
   nome = (nome || "").trim();
   if (!nome) return avisar(T.loop.semNome);
-  cmd("loop.salvar", { nome, faixas: loop.faixas.map(f => ({ id: f.id, nome: f.nome, vol: casa(f.vol), mudo: f.mudo })), extra: { bateria: somDaBateria() }, sobrescrever: !!sobrescrever });
+  cmd("loop.salvar", { nome, faixas: faixasParaSalvar(), extra: { bateria: somDaBateria() }, sobrescrever: !!sobrescrever });
 }
 export const abrirLoop = nome => cmd("loop.abrir", { nome, primeiroId: primeiroIdLivre() });
 export const excluirLoop = nome => cmd("loop.excluir", { nome });
@@ -102,14 +103,39 @@ export function renomearLoop(de, para) {
   if (loops.aberto === de) loops.aberto = para;
 }
 ouvir("loops", d => { loops.lista = (d.lista || []).sort((a, b) => b.data - a.data); loops.pasta = d.pasta || ""; nosLoops.avisa(); });
-ouvir("loopSalvo", d => { loops.aberto = d.nome; nosLoops.avisa("salvo"); avisar(T.loop.salvo(d.nome)); });
+ouvir("loopSalvo", d => { loops.aberto = d.nome; comoEstaSalvo(); nosLoops.avisa("salvo"); avisar(T.loop.salvo(d.nome)); });
 ouvir("loopAberto", d => {
   trocarFaixas(d.faixas || []);
   if (d.extra && d.extra.bateria) aplicar(d.extra.bateria);
   loops.aberto = d.nome;
+  comoEstaSalvo(true);
   fechar();
   avisar(T.loop.aberto(d.nome));
 });
+
+// ---------- a gravação em andamento, guardada sozinha ----------
+// Dois segundos depois da última mudança, sem nada gravando, as faixas vão para o loop "Última sessão". O que já está salvo
+// com nome e não mudou não é guardado de novo.
+const salvo = { pessoa: "", som: new Map() };                // como estava na última vez em que foi salvo ou aberto
+let esperaSessao = null, chegando = new Set();
+const daPessoa = () => JSON.stringify(loop.faixas.map(f => [f.id, f.nome, casa(f.vol), f.mudo, f.inst]));
+const doSom = f => JSON.stringify([f.onda && f.onda.picos ? f.onda.picos.reduce((s, x) => s + x, 0).toFixed(3) : "0.000", f.corte.ini, f.corte.fim, f.corte.aparos]);
+function comoEstaSalvo(abriu) {
+  salvo.pessoa = daPessoa();
+  salvo.som = new Map(loop.faixas.map(f => [f.id, doSom(f)]));
+  chegando = new Set(abriu ? loop.faixas.map(f => f.id) : []);       // a primeira onda de um loop aberto não é uma mudança
+}
+const mudouDesdeSalvo = () => daPessoa() !== salvo.pessoa || loop.faixas.some(f => doSom(f) !== salvo.som.get(f.id));
+function talvezGuardar() {
+  esperaSessao = null;
+  if (loop.faixas.some(f => ["gravando", "aguardando", "contagem"].includes(f.estado))) return agendarSessao();
+  if (!temSom() || !mudouDesdeSalvo()) return;
+  comoEstaSalvo();
+  cmd("loop.guardar", { nome: T.loops.sessao, anterior: T.loops.sessaoAnterior, continua: loops.aberto === T.loops.sessao, faixas: faixasParaSalvar(), extra: { bateria: somDaBateria() } });
+}
+function agendarSessao() { clearTimeout(esperaSessao); esperaSessao = setTimeout(talvezGuardar, 2000); }
+naLista.ouvir(agendarSessao);
+naFaixa.ouvir((f, qual) => { if (qual === "onda" && chegando.delete(f.id)) salvo.som.set(f.id, doSom(f)); agendarSessao(); });
 
 // ---------- o que volta sozinho ao abrir ----------
 // "atual" é o som; "app" são os ajustes que não fazem parte de uma pré-definição
