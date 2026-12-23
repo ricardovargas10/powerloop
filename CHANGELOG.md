@@ -13,11 +13,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
-Versão 0.2.12, em teste.
+## [0.2.12] - 2026-12-23
 
 ### Novo
-- **Perfil para decks de botões**: página do PowerLoop com 13 botões para o Ulanzi D200.
+- **Faixas gravadas**: menu com as faixas de todos os loops salvos. A faixa escolhida entra no loop atual.
 - **Atalhos**: Metrônomo, Guitarra / Baixo e liga/desliga de cada pedal, também em segundo plano.
+
+### Alterado
+- **Aparar** remove o trecho do loop, em todas as faixas, e o restante é emendado. Antes, o trecho ficava em silêncio.
+- Um novo trecho do Aparar surge no ponto clicado ou à direita do último trecho ajustado.
+- Volume inicial das faixas em 50.
+
+### Corrigido
+- O ruído da entrada aparecia na onda como gravação em faixas sem som.
+- Loops salvos com corte podiam estalar no início da volta ao serem reabertos.
 
 ## [0.2.11] - 2026-12-22
 

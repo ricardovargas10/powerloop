@@ -93,6 +93,17 @@ struct TesteLoop
         confere (nome, ok, obs);
     }
 
+    double zeroIni = 0, zeroTotal = 1, zeroFim = 1;       // régua do loop, em segundos da gravação inteira
+
+    // o que a tela recebe de uma faixa
+    juce::var ondas (int id)
+    {
+        g->pedirDetalhe (id, 0, 1);
+        const auto lista = g->takePeaks();
+        for (int i = 0; i < lista.size(); ++i) if ((int) lista[i]["id"] == id) return lista[i];
+        return {};
+    }
+
     double dur() const { return (double) g->describe()["dur"]; }
     double pos() const { return (double) g->describe()["pos"]; }
     juce::String estado (int i) const { return g->describe()["faixas"][i]["estado"].toString(); }
@@ -178,12 +189,76 @@ struct TesteLoop
             t.g->clearTrack (2); t.confere ("Apagar", t.estado (1) == "vazia" && t.estado (0) == "tocando");
             t.g->undo(); t.confere ("Desfazer o Apagar", t.estado (1) == "tocando");
 
-            // aparar: silencia, não encurta
-            juce::Array<juce::var> um { 0.5, 0.75 }, lista; lista.add (juce::var (um));
-            const double totalAntes = t.dur();
-            t.g->setAparos (2, juce::var (lista)); a0 = t.tempo() + 0.05; t.ate (a0 + 4.0);
-            t.confere ("Aparar silencia o trecho e nao muda o tamanho", t.ouve (a0, a0 + 4.0, 1500).isEmpty() && t.dur() == totalAntes && t.ouve (a0, a0 + 4.0, 500).size() == 4);
-            t.g->setAparos (2, juce::var (juce::Array<juce::var>()));
+            // aparar: o trecho sai do loop, em todas as faixas (base em 0, 1, 2, 3 s; faixa 2 em 2,5 s)
+            auto regua = [&t] (std::initializer_list<std::pair<double, double>> s)
+            {
+                juce::Array<juce::var> r;
+                for (auto& x : s) r.add (juce::Array<juce::var> { (t.zeroIni + x.first) / t.zeroTotal, (t.zeroIni + x.second) / t.zeroTotal });
+                return juce::var (r);
+            };
+            { const auto o = t.ondas (1); t.zeroTotal = o["total"]; t.zeroIni = (double) o["ini"] * t.zeroTotal; t.zeroFim = o["fim"]; }
+            const double i01 = t.zeroIni / t.zeroTotal;
+            auto toca = [&t] { t.g->stopAll(); t.ate (t.tempo() + 0.3); t.g->playAll(); return t.tempo() + saida / fs + folga; };
+            t.confere ("Aparar 0,5 s", t.g->setCorte (i01, t.zeroFim, regua ({ { 1.25, 1.75 } })) && std::abs (t.dur() - 3.5) < 0.001, juce::String (t.dur(), 4));
+            z = toca(); t.ate (z + 7.2);
+            t.espera ("o trecho sai e o resto se junta (base)", t.ouve (z - 0.1, z + 6.9, 500), { z, z + 1, z + 1.5, z + 2.5, z + 3.5, z + 4.5, z + 5, z + 6 });
+            t.espera ("a faixa 2 acompanha", t.ouve (z - 0.1, z + 6.9, 1500), { z + 2, z + 5.5 });
+            t.confere ("Automatico mantem o que foi aparado", t.g->autoCorte() && std::abs (t.dur() - 3.5) < 0.001);
+            t.confere ("tela recebe a regiao nas duas faixas", t.ondas (1)["aparos"].size() == 1 && t.ondas (2)["aparos"].size() == 1);
+
+            // gravar por cima do loop aparado, salvar, abrir e restaurar o trecho
+            t.g->pressRec (3); a0 = t.tempo(); t.notas.push_back ({ z + 10.5 + 0.3, 2500 }); t.notas.push_back ({ z + 10.5 + 2.2, 2500 }); t.ate (z + 13.5); t.g->pressRec (3); t.ate (z + 21.0);
+            t.espera ("camada no loop aparado volta no ponto certo", t.ouve (z + 14.0, z + 20.9, 2500), { z + 14.3, z + 16.2, z + 17.8, z + 19.7 });
+            {
+                juce::Array<juce::var> f3;
+                for (int i = 1; i <= 3; ++i) { auto* f = new juce::DynamicObject(); f->setProperty ("id", i); f->setProperty ("nome", "F" + juce::String (i)); f->setProperty ("vol", 80); f->setProperty ("mudo", false); f3.add (juce::var (f)); }
+                const auto pa = pasta.getChildFile ("loop-aparado");
+                t.confere ("salvou aparado", t.g->saveProject (pa, f3, {}));
+                TesteLoop u; u.g->loadProject (pa, 10); const double w = saida / fs + folga;
+                u.confere ("abre com 3,5 s", std::abs (u.dur() - 3.5) < 0.001, juce::String (u.dur(), 4));
+                u.g->playAll(); u.ate (3.6);
+                u.espera ("base", u.ouve (0, 3.4, 500), { w, w + 1, w + 1.5, w + 2.5 });
+                u.espera ("camada", u.ouve (0, 3.4, 2500), { w + 0.3, w + 2.2 });
+                fecha (u, "SALVAR E ABRIR APARADO");
+
+                // menu de faixas gravadas
+                TesteLoop v; for (int i = 1; i <= 3; ++i) v.g->addTrack (i);
+                auto r = v.g->carregaFaixa (2, pa, 0);
+                v.confere ("faixa gravada sem loop: define o tamanho", r["nome"].toString() == "F1" && std::abs (v.dur() - 3.5) < 0.001 && v.estado (1) == "parada", r["nome"].toString() + " " + juce::String (v.dur(), 4));
+                v.g->carregaFaixa (3, pa, 2); v.g->playAll(); v.ate (3.6);
+                v.espera ("as duas juntas, no ponto (base)", v.ouve (0, 3.4, 500), { w, w + 1, w + 1.5, w + 2.5 });
+                v.espera ("as duas juntas, no ponto (camada)", v.ouve (0, 3.4, 2500), { w + 0.3, w + 2.2 });
+                v.confere ("faixa ocupada nao recebe outra", ! v.g->carregaFaixa (3, pa, 1).isObject());
+                v.confere ("gravacao que nao existe", ! v.g->carregaFaixa (1, pa, 7).isObject() && ! v.g->carregaFaixa (1, pasta.getChildFile ("nao-existe"), 0).isObject());
+                v.g->undo(); v.confere ("Desfazer tira a faixa trazida", v.estado (2) == "vazia" && v.estado (1) == "tocando");
+                fecha (v, "FAIXAS GRAVADAS");
+
+                TesteLoop x; for (int i = 1; i <= 2; ++i) x.g->addTrack (i);      // loop de 8 s: a gravação de 3,5 s se repete
+                x.ate (1.2); x.g->pressRec (1); x.notas = { { 2.0, 1500 }, { 9.0, 1500 } }; x.ate (10.0); x.g->pressRec (1);
+                x.confere ("loop de outro tamanho", x.g->carregaFaixa (2, pa, 2).isObject() && std::abs (x.dur() - 8.0) < 0.001, juce::String (x.dur(), 4));
+                x.ate (18.0);
+                x.espera ("repete ate preencher", x.ouve (10.0, 17.95, 2500), { 10.3, 12.2, 13.8, 15.7, 17.3 }, 0.015);
+                x.g->pressRec (1); x.confere ("gravando: nao recebe", ! x.g->carregaFaixa (2, pa, 0).isObject());
+                fecha (x, "FAIXA GRAVADA EM LOOP MAIOR");
+            }
+            t.confere ("Restaurar o trecho", t.g->setCorte (i01, t.zeroFim) && std::abs (t.dur() - 4.0) < 0.001);
+            z = toca(); t.ate (z + 4.2);
+            t.espera ("volta como era (base)", t.ouve (z - 0.1, z + 3.9, 500), { z, z + 1, z + 2, z + 3 });
+            t.espera ("volta como era (camada)", t.ouve (z - 0.1, z + 3.9, 2500), { z + 0.3, z + 2.7 });
+            t.g->setCorte (i01, t.zeroFim, regua ({ { 0.02, 3.98 } }));
+            t.confere ("aparar quase tudo: nao aceita", std::abs (t.dur() - 4.0) < 0.001, juce::String (t.dur(), 4));
+            t.g->clearTrack (3);
+
+            // chiado da entrada: nem grava, nem aparece na onda
+            {
+                juce::Random rnd (7);
+                t.continuo = [&rnd] (double) { return rnd.nextFloat() * 0.0072f - 0.0036f; };
+                t.g->pressRec (4); t.ate (t.tempo() + 2.0);
+                double maior = 0; for (auto& x : *t.ondas (4)["picosRec"].getArray()) maior = juce::jmax (maior, (double) x);
+                t.confere ("so chiado: onda vazia", maior == 0.0, juce::String (maior, 4));
+                t.g->pressRec (4); t.confere ("so chiado: faixa continua vazia", t.estado (3) == "vazia", t.estado (3));
+                t.continuo = nullptr; t.ate (t.tempo() + 0.2);
+            }
 
             // salvar e abrir
             juce::Array<juce::var> fx;
@@ -201,8 +276,8 @@ struct TesteLoop
             }
 
             // cortar: vale para todas
-            const auto ondas = t.g->takePeaks();
-            const double ini = ondas[0]["ini"], fim = ondas[0]["fim"], total = ondas[0]["total"];
+            const auto ondas = t.ondas (1);
+            const double ini = ondas["ini"], fim = ondas["fim"], total = ondas["total"];
             t.confere ("Cortar", t.g->setCorte (ini + 1.0 / total, fim)); t.confere ("loop de 3 s", std::abs (t.dur() - 3.0) < 0.001, juce::String (t.dur(), 4));
             t.g->stopAll(); t.ate (t.tempo() + 0.2); t.g->playAll(); z = t.tempo() + saida / fs + folga; t.ate (t.tempo() + 6.0);
             t.espera ("depois do corte, as duas faixas seguem juntas", t.ouve (z, z + 5.9, 1500), { z + 1.5, z + 4.5 });
@@ -253,6 +328,23 @@ struct TesteLoop
             const float p3 = pulo (20.1, 23.9);
             t.confere ("camadas de 3 voltas sem estalo", p2 < normal * 3 * 1.6f, juce::String (p2 / normal, 2) + "x");
             t.confere ("depois do Desfazer sem estalo", p3 < normal * 2 * 1.6f, juce::String (p3 / normal, 2) + "x");
+
+            // aparado num ponto qualquer da onda, com uma camada antiga e outra gravada depois, e com o trecho de volta
+            const auto o = t.ondas (1); const double tot = o["total"], a = (double) o["ini"] + 0.7013 / tot, b = a + 0.3337 / tot;
+            juce::Array<juce::var> um; um.add (juce::Array<juce::var> { a, b });
+            t.g->setMuted (1, false); t.ate (24.5);
+            t.g->setCorte (o["ini"], o["fim"], juce::var (um)); t.ate (25.0); t.ate (30.0);
+            const float p4 = pulo (25.1, 29.9);
+            t.confere ("loop aparado sem estalo", p4 < normal * 3 * 1.6f, juce::String (p4 / normal, 2) + "x");
+            t.g->setMuted (1, true); t.g->clearTrack (2); t.ate (30.5);
+            const double h = 1.0 / t.dur() * std::round (200 * t.dur());         // cabe certo no loop aparado
+            t.continuo = [h] (double x) { return x < 36.2 ? (float) (0.4 * std::sin (juce::MathConstants<double>::twoPi * h * x) * juce::jlimit (0.0, 1.0, (x - 30.5) * 50)) : 0.0f; };
+            t.g->pressRec (2); t.ate (30.5 + 1.0 + t.dur()); t.g->pressRec (2); t.ate (36.5); t.ate (41.0);
+            const float p5 = pulo (36.6, 40.9);
+            t.confere ("camada gravada no loop aparado sem estalo", p5 < normal * 2 * 1.6f, juce::String (p5 / normal, 2) + "x");
+            t.g->setCorte (o["ini"], o["fim"]); t.ate (41.5); t.ate (46.0);
+            const float p6 = pulo (41.6, 45.9);
+            t.confere ("trecho restaurado sem estalo", p6 < normal * 2 * 1.6f, juce::String (p6 / normal, 2) + "x");
             fecha (t, "EMENDAS");
         }
 

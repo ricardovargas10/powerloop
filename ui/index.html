@@ -139,6 +139,8 @@
   .m-empty { font-size: 13px; color: var(--muted); padding: 18px; text-align: center; border: 1px dashed #2c3037; border-radius: 10px; }
   .m-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #0e0f12; border: 1px solid #23262b; border-radius: 10px; }
   .m-row.on { border-color: #4a3f1a; }
+  .m-list h4 { margin: 12px 0 2px; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+  .m-list h4:first-child { margin-top: 0; }
   .m-row .m-name { flex: 1; min-width: 0; font-family: var(--fb); font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .m-row .m-name small { display: block; font-family: var(--fr); font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 3px; }
   .m-row input { flex: 1; font-family: var(--fb); font-weight: 700; font-size: 14px; color: #fff; background: #08090b; border: 1px solid #f2c14e; border-radius: 6px; padding: 6px 8px; outline: none; }
@@ -513,6 +515,7 @@
       <div class="menu-panel" id="menuPanel" role="menu" hidden>
         <button role="menuitem" data-tab="sons">Pré-definições de som</button>
         <button role="menuitem" data-tab="loops">Loops salvos</button>
+        <button role="menuitem" data-tab="gravadas">Faixas gravadas</button>
         <button role="menuitem" data-tab="atalhos">Atalhos</button>
         <button role="menuitem" id="menuFull"><span id="menuFullTxt">Tela cheia</span> <span class="key" data-atalho="telaCheia">F11</span></button>
         <div class="menu-ver" id="menuVer"></div>
@@ -601,6 +604,7 @@
           <button class="btn" id="btnMetro" title="Clique em cada tempo, no andamento da bateria. Só no fone: não entra na gravação.">Metrônomo</button>
           <button class="btn" id="btnUndo" title="Desfaz a última gravação ou exclusão.">Desfazer <span class="key" data-atalho="desfazer">Z</span></button>
           <button class="btn" id="btnStopAll"><span id="stopAllTxt">Tocar faixas</span> <span class="key" data-atalho="pararTudo">Espaço</span></button>
+          <button class="btn" id="btnGravadas" title="Adicionar uma faixa de um loop salvo.">Faixas gravadas</button>
           <button class="btn" id="btnSaveLoop" title="Salva as faixas para continuar depois.">Salvar loop</button>
         </div>
       </div>
@@ -888,6 +892,7 @@
       <div class="modal-tabs" role="tablist">
         <button role="tab" data-tab="sons">Pré-definições</button>
         <button role="tab" data-tab="loops">Loops salvos</button>
+        <button role="tab" data-tab="gravadas">Faixas gravadas</button>
         <button role="tab" data-tab="atalhos">Atalhos</button>
       </div>
       <button class="modal-close" id="modalClose" aria-label="Fechar">×</button>
@@ -902,6 +907,10 @@
         <p class="modal-hint">Salve as faixas do loop para continuar depois. As gravações do loop só são guardadas quando você as salva aqui. <span id="loopsPath"></span></p>
         <div class="m-list" id="loopList"></div>
         <div class="m-new"><input id="loopName" placeholder="Nome do loop (ex.: Ideia do refrão)" maxlength="60" spellcheck="false"><button class="btn on" id="loopAdd">Salvar loop atual</button></div>
+      </div>
+      <div class="tab-page" data-page="gravadas">
+        <p class="modal-hint">Faixas dos loops salvos, adicionadas na primeira posição vazia. Em um loop de outro tamanho, a faixa se repete até preencher.</p>
+        <div class="m-list" id="gravadasList"></div>
       </div>
       <div class="tab-page" data-page="atalhos">
         <p class="modal-hint">Clique em um atalho e pressione as teclas. Esc cancela, Delete remove.<br>Global: funciona com o PowerLoop em segundo plano e no Stream Deck (ação Atalho). Exige Ctrl ou Alt.</p>
@@ -1286,8 +1295,8 @@
         <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="Início" aria-valuemin="0" aria-valuemax="100"></div>
         <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="Fim" aria-valuemin="0" aria-valuemax="100"></div>
         <div class="w-aparos"></div>
-        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar">−</button><button class="w-btn b-zin" title="Aproximar">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Editar início e fim">✂ Cortar</button><button class="w-btn b-aparar" title="Aparar uma região da faixa">Aparar</button><button class="w-btn b-auto" title="Restaurar o corte automático">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
-      <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 80 : 70 + (n * 7) % 20)}"></div></div>
+        <div class="w-tools"><span class="w-zoom"><button class="w-btn b-zout" title="Afastar">−</button><button class="w-btn b-zin" title="Aproximar">+</button><button class="w-btn b-ztudo" title="Ver a gravação inteira">Tudo</button></span><button class="w-btn b-cut" title="Editar início e fim">✂ Cortar</button><button class="w-btn b-aparar" title="Aparar um trecho do loop, no ponto clicado">Aparar</button><button class="w-btn b-auto" title="Restaurar o corte automático">Automático</button><button class="w-btn b-ok">Pronto</button></div></div>
+      <div class="t-vol"><div class="knob sm" data-label="Vol" data-value="${opts.vol !== undefined ? opts.vol : (JB ? 50 : 70 + (n * 7) % 20)}"></div></div>
       <button class="t-remove" title="Remover faixa" aria-label="Remover faixa">×</button>
       <div class="t-actions">
         <div class="t-btns"><button class="btn b-mute">Mudo</button><button class="btn b-clear" title="Apaga a gravação da faixa. Use Desfazer para recuperar.">Apagar</button></div>
@@ -1302,6 +1311,7 @@
     const setMute = (on, send) => { mute.classList.toggle("on", on); t.classList.toggle("muted", on); if (send) cmd("faixa.mudo", { id, v: on }); };
     mute.addEventListener("click", () => setMute(!mute.classList.contains("on"), true));
     if (opts.mudo) setMute(true, false);
+    t._setMute = setMute;
     t.querySelector(".b-clear").addEventListener("click", () => { lastTouched = id; cmd("faixa.apagar", { id }); });
     const knob = t.querySelector(".knob");
     knob._onValue = v => cmd("faixa.vol", { id, v });
@@ -1344,7 +1354,8 @@
   // leva o marcador (todas as faixas) até o ponto x da onda (0 a 1). Tocando, o som pula para lá; parado, o próximo Tocar começa dali.
   function irPara(t, x, enviar) {
     const v = t._vista;
-    posLoop = t.classList.contains("cortando") ? posTocada(t, v.a + x * (v.b - v.a)) : x;
+    if (t.classList.contains("cortando")) { const g = v.a + x * (v.b - v.a); posLoop = posTocada(t, g); if (enviar) t._alvo = g; }
+    else posLoop = x;
     mostrarMarcador();
     if (enviar) cmd("loop.posicao", posLoop);
   }
@@ -1368,6 +1379,7 @@
     t._vista = { a: 0, b: 1 };
     t._det = null;
     t.querySelector(".b-cut").addEventListener("click", () => {
+      t._alvo = t._ultimoFim = null;
       t.classList.add("cortando"); medirOnda(); vistaInicial(t); mostrarMarcador(); renderOnda(t); pedirDet(t); t.querySelector(".w-ini").focus();
     });
     t.querySelector(".b-ok").addEventListener("click", () => { t.classList.remove("cortando"); medirOnda(); renderOnda(t); });
@@ -1380,8 +1392,7 @@
       const agora = performance.now();
       if (final || agora - ultimoEnvio > 60) {
         ultimoEnvio = agora; const c = t._corte;
-        cmd("loop.corte", { ini: c.ini, fim: c.fim });
-        cmd("faixa.aparar", { id, regioes: c.aparos.map(r => [r.a, r.b]) });
+        cmd("loop.corte", { ini: c.ini, fim: c.fim, aparos: c.aparos.map(r => [r.a, r.b]) });
       }
     };
     const minimo = () => t._corte.total > 0 ? Math.min(1, 0.15 / t._corte.total) : 0.02;
@@ -1396,30 +1407,39 @@
         const antes = i > 0 ? c.aparos[i - 1].b : c.ini, depois = i < c.aparos.length - 1 ? c.aparos[i + 1].a : c.fim;
         if (qual[0] === "a") r.a = Math.max(antes + mt, Math.min(r.b - mt, x));
         else r.b = Math.min(depois - mt, Math.max(r.a + mt, x));
+        t._alvo = null; t._ultimoFim = r.b;
       }
       ajustaAparos(t);
       posCorte(t);
     };
-    // Aparar: nova região no maior espaço livre do que aparece na tela
+    // Aparar: o trecho novo surge no ponto clicado; sem clique, à direita do último trecho ajustado;
+    // sem nenhum dos dois, no maior espaço livre do que aparece na tela
     t.querySelector(".b-aparar").addEventListener("click", () => {
       const c = t._corte, v = t._vista, mt = minAparo(t);
       if (c.aparos.length >= MAX_APAROS) return;
-      const lo = Math.max(v.a, c.ini), hi = Math.min(v.b, c.fim);
-      let melhor = null, x = lo;
+      const hi = Math.min(v.b, c.fim), livres = [];
+      let x = Math.max(v.a, c.ini);
       for (const r of [...c.aparos, { a: hi, b: hi }]) {
-        const a = x, b = Math.min(r.a, hi);
-        if (b - a > (melhor ? melhor.b - melhor.a : 0)) melhor = { a, b };
+        const b = Math.min(r.a, hi);
+        if (b - x >= mt * 4) livres.push({ a: x, b });
         x = Math.max(x, r.b);
       }
-      if (!melhor || melhor.b - melhor.a < mt * 4) { showToast(TXT_CORTE.semEspaco); return; }
-      const meio = (melhor.a + melhor.b) / 2, larg = (melhor.b - melhor.a) * 0.06;
+      if (!livres.length) { showToast(TXT_CORTE.semEspaco); return; }
+      let meio = t._alvo, g = meio != null ? livres.find(l => meio >= l.a && meio <= l.b) : null;
+      if (!g) {
+        g = (t._ultimoFim != null && livres.find(l => l.a >= t._ultimoFim - mt)) || livres.reduce((m, l) => l.b - l.a > m.b - m.a ? l : m);
+        meio = (g.a + g.b) / 2;
+      }
+      const larg = Math.min((g.b - g.a - 2 * mt) / 2, Math.max(mt, Math.min((v.b - v.a) * 0.04, (g.b - g.a) * 0.2)));
+      meio = Math.max(g.a + mt + larg, Math.min(g.b - mt - larg, meio));
+      t._alvo = null; t._ultimoFim = meio + larg;
       c.aparos.push({ a: meio - larg, b: meio + larg });
       c.aparos.sort((p, q) => p.a - q.a);
       ajustaAparos(t); posCorte(t); enviar(true);
       const i = c.aparos.findIndex(r => r.a <= meio && r.b >= meio);
       t.querySelector(`.w-alca[data-q="a${i}"]`)?.focus();
     });
-    const restaurar = i => { t._corte.aparos.splice(i, 1); posCorte(t); enviar(true); };
+    const restaurar = i => { t._corte.aparos.splice(i, 1); t._ultimoFim = null; posCorte(t); enviar(true); };
     t._ligarAlca = h => {
       const qual = h.dataset.q;
       h.addEventListener("pointerdown", e => { e.preventDefault(); h.focus(); h.setPointerCapture(e.pointerId); t._corte.arrastando = qual; });
@@ -1472,7 +1492,7 @@
     t.querySelector(".marca").addEventListener("pointerdown", e => arrastarMarcador(t, e));
   }
   const xNaOnda = (w, e) => { const r = w.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
-  // regiões aparadas (silenciadas): até 8, com no mínimo 20 ms, dentro do corte e sem se sobrepor
+  // trechos aparados (saem do loop, em todas as faixas): até 8, com no mínimo 20 ms, dentro do corte e sem se sobrepor
   const MAX_APAROS = 8;
   const TXT_CORTE = { aparar: "Aparar", restaurar: "Restaurar", semEspaco: "Sem espaço livre nesta área" };
   function minAparo(t) { return t._corte.total > 0 ? 0.02 / t._corte.total : 0.005; }
@@ -1507,8 +1527,13 @@
     setVista(t, c - x * span, c - x * span + span);
   }
   // marcador: ponto da gravação inteira (0 a 1) ↔ ponto do loop (0 a 1)
-  const posTocada = (t, g) => { const c = t._corte; return c.fim > c.ini ? Math.max(0, Math.min(1, (g - c.ini) / (c.fim - c.ini))) : 0; };
-  const posGravacao = (t, pos) => t._corte.ini + pos * (t._corte.fim - t._corte.ini);
+  const aparado = c => c.aparos.reduce((s, r) => s + r.b - r.a, 0), duracao = c => c.fim - c.ini - aparado(c);
+  const posTocada = (t, g) => {
+    const c = t._corte, d = duracao(c);
+    const x = c.aparos.reduce((x, r) => g > r.a ? x - (Math.min(g, r.b) - r.a) : x, g - c.ini);
+    return d > 0 ? Math.max(0, Math.min(1, x / d)) : 0;
+  };
+  const posGravacao = (t, pos) => { const c = t._corte; return c.aparos.reduce((x, r) => x >= r.a ? x + r.b - r.a : x, c.ini + pos * duracao(c)); };
   function vistaInicial(t) {
     const lo = t._corte.ini, hi = t._corte.fim, c = t._corte;
     const m = Math.max((hi - lo) * 0.12, 0.25 / (c.total || 1));
@@ -1543,7 +1568,6 @@
       el.style.left = (x0 * 100) + "%"; el.style.width = (Math.max(0, x1 - x0) * 100) + "%";
     });
     t.querySelector(".b-aparar").disabled = c.aparos.length >= MAX_APAROS;
-    const aparado = c.aparos.reduce((s, r) => s + r.b - r.a, 0);
     [["w-ini", c.ini], ["w-fim", c.fim]].map(([cl, f]) => [t.querySelector("." + cl), f])
       .concat(c.aparos.flatMap((r, i) => [[box.querySelector(`[data-q="a${i}"]`), r.a], [box.querySelector(`[data-q="b${i}"]`), r.b]]))
       .forEach(([h, f]) => {
@@ -1552,7 +1576,7 @@
       h.setAttribute("aria-valuenow", Math.round(f * 100)); h.setAttribute("aria-valuetext", seg(f));
     });
     const info = t.querySelector(".w-info");
-    if (info && c.total) info.textContent = `Início ${seg(c.ini)}  ·  Fim ${seg(c.fim)}` + (aparado > 0 ? `  ·  Aparado ${seg(aparado)}` : "") + `  ·  Duração ${seg(c.fim - c.ini)}`;
+    if (info && c.total) info.textContent = `Início ${seg(c.ini)}  ·  Fim ${seg(c.fim)}` + (c.aparos.length ? `  ·  Aparado ${seg(aparado(c))}` : "") + `  ·  Duração ${seg(duracao(c))}`;
   }
   // onda grande do corte, desenhada no canvas (com régua de tempo)
   function desenharCorte(t) {
@@ -1805,6 +1829,7 @@
 
   document.getElementById("btnUndo").addEventListener("click", () => cmd("loop.desfazer"));
   document.getElementById("btnSaveLoop").addEventListener("click", () => openModal("loops", true));
+  document.getElementById("btnGravadas").addEventListener("click", () => openModal("gravadas"));
 
   function runAction(acao, e) {
     let m;
@@ -1841,6 +1866,7 @@
     modal.querySelectorAll(".tab-page").forEach(pg => pg.hidden = pg.dataset.page !== tab);
     if (tab === "sons") renderPresetList();
     if (tab === "loops") { renderLoopList(); cmd("loop.lista"); }
+    if (tab === "gravadas") { renderGravadas(); cmd("loop.lista"); }
     if (tab === "atalhos") renderKeys();
   }
   modal.querySelectorAll(".modal-tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -2091,6 +2117,31 @@
       box.appendChild(row);
     });
   }
+  // ----- faixas gravadas: uma faixa de um loop salvo, no loop atual -----
+  const TXT_GRAVADAS = {
+    vazio: "Nenhuma faixa gravada nos loops salvos", adicionar: "Adicionar", ocupado: "Indisponível durante a gravação",
+    adicionada: nome => `"${nome}" adicionada`,
+  };
+  function renderGravadas() {
+    const box = document.getElementById("gravadasList"), lista = loops.filter(l => (l.gravadas || []).length);
+    box.innerHTML = lista.length ? "" : `<div class="m-empty">${TXT_GRAVADAS.vazio}</div>`;
+    lista.forEach(l => {
+      box.insertAdjacentHTML("beforeend", `<h4>${esc(l.nome)}</h4>`);
+      l.gravadas.forEach(f => {
+        const row = document.createElement("div"); row.className = "m-row";
+        const info = [INSTRUMENTOS[f.instrumento] || INSTRUMENTOS[0]].concat(l.seg > 0 ? l.seg.toFixed(1).replace(".", ",") + " s" : []).join(" · ");
+        row.innerHTML = `<div class="m-name">${esc(f.nome)}<small>${info}</small></div><button class="btn on">${TXT_GRAVADAS.adicionar}</button>`;
+        row.querySelector("button").addEventListener("click", () => adicionarGravada(l.nome, f.indice));
+        box.appendChild(row);
+      });
+    });
+  }
+  function adicionarGravada(loop, indice) {
+    if (gravandoAlgo) { showToast(TXT_GRAVADAS.ocupado); return; }
+    const t = [...tracksEl.children].find(x => (estados[x.dataset.id] || "vazia") === "vazia") || addTrack(tracksEl.children.length + 1);
+    estados[t.dataset.id] = "parada";   // a próxima vai para outra posição
+    cmd("faixa.gravada", { id: +t.dataset.id, loop, indice });
+  }
   const loopName = document.getElementById("loopName");
   document.getElementById("loopAdd").addEventListener("click", () => saveLoop(loopName.value, false));
   loopName.addEventListener("keydown", e => { if (e.key === "Enter") saveLoop(loopName.value, false); });
@@ -2174,7 +2225,12 @@
       refreshKeyLabels(); renumber(); renderPresetBar();
       setTimeout(() => { lastSaved = JSON.stringify(getState()); restored = true; }, 300);
     });
-    JB.addEventListener("loops", d => { loops = (d.lista || []).sort((a, b) => b.data - a.data); loopsPasta = d.pasta || ""; if (!modal.hidden) renderLoopList(); });
+    JB.addEventListener("loops", d => { loops = (d.lista || []).sort((a, b) => b.data - a.data); loopsPasta = d.pasta || ""; if (!modal.hidden) { renderLoopList(); renderGravadas(); } });
+    JB.addEventListener("faixaGravada", d => {
+      const t = trackById(d.id); if (!t) return;
+      t.querySelector(".t-input").value = d.nome; t.querySelector(".knob")._set(d.vol); t._setMute(!!d.mudo, false);
+      lastTouched = d.id; renumber(); showToast(TXT_GRAVADAS.adicionada(t.querySelector(".t-input").value));
+    });
     JB.addEventListener("loopSalvo", d => { loopAtual = d.nome; loopName.value = ""; showToast(`Loop "${d.nome}" salvo`); });
     JB.addEventListener("loopAberto", d => {
       tracksEl.innerHTML = ""; estados = {}; lastTouched = null;

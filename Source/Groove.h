@@ -92,9 +92,47 @@ public:
     static constexpr int peakBits = 10;                                                          // 1 pico a cada 1024 amostras
     static constexpr int numBins = 140;
     static constexpr int maxCamadas = 40, maxAparos = 8;
-    static constexpr float quieto = 0.004f;                                                      // abaixo disso é só chiado
+    static constexpr float quieto = 0.008f;                                                      // abaixo disso é só chiado: não grava nem aparece na onda
 
     enum Estado { Vazia = 0, Contagem, Gravando, ComSom };
+
+    // trechos aparados (fora do loop), em amostras do loop inteiro, em ordem e sem sobrepor
+    struct Aparos { int n = 0, ini[maxAparos] {}, fim[maxAparos] {}; };
+
+    // O loop é um só para todas as faixas. "cheio" é a primeira gravação inteira.
+    // Toca a janela [ini, ini + vao) sem os trechos aparados: "len" amostras, emendadas.
+    struct Laco
+    {
+        int cheio = 0, ini = 0, vao = 0, len = 0, autoIni = 0, autoLen = 0;
+        Aparos ap;
+
+        void janela (int novoIni, int novoVao, const Aparos& a) noexcept
+        {
+            ini = novoIni; vao = len = novoVao; ap = a;
+            for (int i = 0; i < ap.n; ++i) len -= ap.fim[i] - ap.ini[i];
+        }
+
+        int ponto (int p) const noexcept      // ponto p do que toca -> amostra do loop inteiro
+        {
+            int k = ini + p;
+            for (int i = 0; i < ap.n && k >= ap.ini[i]; ++i) k += ap.fim[i] - ap.ini[i];
+            return k;
+        }
+
+        int toca (int k) const noexcept       // o contrário; dentro de um trecho aparado, vale a emenda
+        {
+            int p = k - ini;
+            for (int i = 0; i < ap.n && k > ap.ini[i]; ++i) p -= std::min (k, ap.fim[i]) - ap.ini[i];
+            return juce::jlimit (0, juce::jmax (0, len - 1), p);
+        }
+
+        bool igual (const Laco& o) const noexcept
+        {
+            if (cheio != o.cheio || ini != o.ini || vao != o.vao || ap.n != o.ap.n) return false;
+            for (int i = 0; i < ap.n; ++i) if (ap.ini[i] != o.ap.ini[i] || ap.fim[i] != o.ap.fim[i]) return false;
+            return true;
+        }
+    };
 
     // Uma camada de som. A primeira gravação cresce em pedaços; as outras já nascem do tamanho do loop.
     struct Audio
@@ -105,7 +143,8 @@ public:
         std::atomic<int> chunks { 0 };
         std::vector<float> peaks;
         int zero = 0;                    // amostra em que o loop inteiro começa (a primeira gravação compensa o atraso aqui)
-        int janIni = 0, janLen = 0;      // corte do loop quando foi gravada: enquanto for o mesmo, a emenda já é contínua
+        int janIni = 0, janVao = -1;     // janela do loop em que a volta (fim -> começo) já é contínua nesta camada
+        bool completa = false;           // tem som de verdade fora da janela (a primeira gravação)
         float pico = 0;
 
         explicit Audio (int amostras = 0)
@@ -143,26 +182,6 @@ public:
         float r (int i) const noexcept { return R[i >> chunkBits][i & chunkMask]; }
     };
 
-    // O loop é um só para todas as faixas. "cheio" é a primeira gravação inteira; [ini, ini + len) é o que toca.
-    struct Laco { int cheio = 0, ini = 0, len = 0, autoIni = 0, autoLen = 0; };
-
-    // regiões silenciadas de uma faixa, em amostras do loop inteiro, em ordem e sem sobrepor
-    struct Aparos
-    {
-        int n = 0, ini[maxAparos] {}, fim[maxAparos] {};
-
-        float abre (int k, int fade) const noexcept
-        {
-            int d = fade;
-            for (int i = 0; i < n; ++i)
-            {
-                if (k >= ini[i] && k < fim[i]) return 0.0f;
-                d = std::min (d, k < ini[i] ? ini[i] - k : k - fim[i] + 1);
-            }
-            return d >= fade ? 1.0f : (float) d / (float) fade;
-        }
-    };
-
     struct Track
     {
         Track() { camadas.reserve ((size_t) maxCamadas + 8); }
@@ -180,7 +199,6 @@ public:
         std::unique_ptr<Audio> grava, reserva;         // a camada em gravação e a próxima, já separada
         Audio* escrevendo = nullptr;
         Audio* anterior = nullptr;                     // camada que fechou agora: termina com um fade enquanto a próxima começa
-        Aparos aparos;
         Laco guardado;                                 // o loop de quando a faixa foi removida (para restaurar)
         bool primeira = false, exata = false;          // primeira gravação (define o loop); exata = começou pela contagem
         int atraso = 0, pos = 0, escritas = 0, desde = 0, cauda = 0, caudaAnterior = 0, contagem = 0, somEm = -1;
@@ -208,6 +226,7 @@ public:
         drums.prepare (fs);
         fadeIn = juce::jmax (1, (int) (0.003 * fs));
         fadeOut = juce::jmax (1, (int) (0.015 * fs));
+        cruza = juce::jmax (1, (int) (0.005 * fs));
         recomputeTiming();
     }
 
@@ -293,7 +312,7 @@ public:
                 if (entrada < fadeIn) gt = (float) entrada++ / (float) fadeIn;
                 if (acao != Nada) gt *= (float) saindo / (float) juce::jmax (1, saidaTotal);
 
-                const int k = laco.ini + loopPos;
+                const Onde o = onde (laco, loopPos);
                 for (auto& tp : tracks)
                 {
                     Track& t = *tp;
@@ -305,11 +324,11 @@ public:
                     float sl = 0, sr = 0;
                     for (auto& c : t.camadas)
                     {
-                        const float g = c->janIni == laco.ini && c->janLen == laco.len ? 1.0f : emenda (loopPos);
-                        sl += c->l (c->zero + k) * g;
-                        sr += c->r (c->zero + k) * g;
+                        float cl, cr;
+                        ler (*c, laco, o, loopPos, cl, cr);
+                        sl += cl; sr += cr;
                     }
-                    const float g = t.ganho * gt * (t.aparos.n > 0 ? t.aparos.abre (k, fadeIn) : 1.0f);
+                    const float g = t.ganho * gt;
                     addL += sl * g;
                     addR += sr * g;
                 }
@@ -471,7 +490,6 @@ public:
             else if (! outras.empty())
             {
                 for (size_t i = 0; i < outras.size(); ++i) std::swap (t->camadas[i], outras[i]);
-                t->aparos = {};
             }
             else if (laco.cheio <= 0 && ! t->camadas.empty()) laco = t->guardado;
             t->hidden = hide;
@@ -593,35 +611,28 @@ public:
     void setMuted (int id, bool m)          { if (auto* t = find (id)) t->muted = m; }
     void setTrackVolume (int id, float v)   { if (auto* t = find (id)) { const float g = v / 80.0f; t->volume = g * g; } }
 
-    // corte do loop inteiro (vale para todas as faixas): ini e fim de 0 a 1 da primeira gravação
-    // (false = há uma gravação em andamento)
-    bool setCorte (double ini, double fim)
+    // Corte do loop inteiro, para todas as faixas: ini e fim de 0 a 1 da primeira gravação, e os trechos aparados
+    // [[a, b], ...] na mesma régua, que saem do loop. (false = há uma gravação em andamento)
+    bool setCorte (double ini, double fim, const juce::var& aparos = {})
     {
         if (laco.cheio <= 0) return true;
         const int ml = juce::jmin (laco.cheio, minLen());
         const int i0 = juce::jlimit (0, laco.cheio - ml, (int) std::round (ini * laco.cheio));
         const int i1 = juce::jlimit (i0 + ml, laco.cheio, (int) std::round (fim * laco.cheio));
-        return mudaJanela (i0, i1 - i0);
-    }
-
-    // volta para o começo e o fim marcados na gravação
-    bool autoCorte()                        { return laco.cheio <= 0 || mudaJanela (laco.autoIni, laco.autoLen); }
-
-    // aparar: silencia regiões [ini, fim] de uma faixa (0 a 1 do loop inteiro). O tamanho do loop não muda.
-    void setAparos (int id, const juce::var& lista)
-    {
-        auto* t = find (id);
-        if (t == nullptr || laco.cheio <= 0) return;
         std::vector<std::pair<int, int>> r;
-        if (auto* arr = lista.getArray())
+        if (auto* arr = aparos.getArray())
             for (auto& x : *arr)
                 if (x.isArray() && x.size() >= 2)
-                    r.push_back ({ juce::jlimit (0, laco.cheio, (int) std::round ((double) x[0] * laco.cheio)),
-                                   juce::jlimit (0, laco.cheio, (int) std::round ((double) x[1] * laco.cheio)) });
-        const auto a = arrumaAparos (std::move (r));
-        const juce::SpinLock::ScopedLockType sl (lock);
-        t->aparos = a;
-        t->dirty = true;
+                    r.push_back ({ (int) std::round ((double) x[0] * laco.cheio), (int) std::round ((double) x[1] * laco.cheio) });
+        return mudaJanela (i0, i1, std::move (r));
+    }
+
+    // volta para o começo e o fim marcados na gravação (os trechos aparados ficam)
+    bool autoCorte()
+    {
+        std::vector<std::pair<int, int>> r;
+        for (int i = 0; i < laco.ap.n; ++i) r.push_back ({ laco.ap.ini[i], laco.ap.fim[i] });
+        return laco.cheio <= 0 || mudaJanela (laco.autoIni, laco.autoIni + laco.autoLen, std::move (r));
     }
 
     // marcador: um só para todas as faixas (0 a 1 do loop). Tocando, todas pulam juntas; parado, o Play sai dali.
@@ -688,7 +699,6 @@ public:
                         if (h.laco.cheio == laco.cheio && u->camadas.empty())
                         {
                             for (auto& c : h.camadas) u->camadas.push_back (std::move (c));
-                            u->aparos = h.aparos;
                             u->estado = ComSom;
                         }
                     }
@@ -771,7 +781,24 @@ public:
                     const int e = juce::jmax (s + 1, (a->zero + start + (int) ((int64_t) span * (b + 1) / nb)) >> peakBits);
                     for (int k = s; k < e && k < (int) a->peaks.size(); ++k) m = juce::jmax (m, a->peaks[(size_t) k]);
                 }
-                pk.add (std::round (juce::jmin (1.0f, m) * 1000.0f) / 1000.0);
+                pk.add (barra (m));
+            }
+            return pk;
+        };
+
+        // o que toca, do começo ao fim do loop (sem os trechos aparados)
+        auto tocado = [] (const std::vector<const Audio*>& cs, const Laco& lc)
+        {
+            juce::Array<juce::var> pk;
+            pk.ensureStorageAllocated (numBins);
+            for (int b = 0; b < numBins; ++b)
+            {
+                const int p0 = (int) ((int64_t) lc.len * b / numBins), p1 = juce::jmax (p0 + 1, (int) ((int64_t) lc.len * (b + 1) / numBins));
+                float m = 0;
+                for (int p = p0; p < p1; p += 1 << peakBits)
+                    for (auto* a : cs)
+                        if (const auto k = (size_t) ((a->zero + lc.ponto (p)) >> peakBits); k < a->peaks.size()) m = juce::jmax (m, a->peaks[k]);
+                pk.add (barra (m));
             }
             return pk;
         };
@@ -783,12 +810,12 @@ public:
             std::vector<const Audio*> cs;
             cs.reserve ((size_t) maxCamadas + 8);
             const Audio* g = nullptr;
-            Laco lc; Aparos ap; bool primeira = false; int escritas = 0, som = -1;
+            Laco lc; bool primeira = false; int escritas = 0, som = -1;
             {
                 const juce::SpinLock::ScopedLockType sl (lock);
                 for (auto& c : t->camadas) cs.push_back (c.get());
                 if (t->estado == Gravando) g = t->grava.get();
-                lc = laco; ap = t->aparos; primeira = t->primeira; escritas = t->escritas; som = t->exata ? 0 : t->somEm;
+                lc = laco; primeira = t->primeira; escritas = t->escritas; som = t->exata ? 0 : t->somEm;
             }
 
             auto* f = new juce::DynamicObject();
@@ -808,22 +835,18 @@ public:
             }
             else if (lc.len > 0)
             {
-                auto pk = bins (cs, lc.ini, lc.len);
-                if (ap.n > 0)
-                    for (int b = 0; b < numBins; ++b)
-                        if (ap.abre (lc.ini + (int) ((int64_t) lc.len * (2 * b + 1) / (2 * numBins)), 1) <= 0.0f) pk.set (b, 0.0);
-                f->setProperty ("picos", pk);
-                if (g != nullptr) f->setProperty ("picosRec", bins ({ g }, lc.ini, lc.len));
+                f->setProperty ("picos", tocado (cs, lc));
+                if (g != nullptr) f->setProperty ("picosRec", tocado ({ g }, lc));
 
                 if (! cs.empty())
                 {
                     f->setProperty ("inteiro", bins (cs, 0, lc.cheio));
                     if (t->detalhe.exchange (false)) f->setProperty ("detalhe", detalheDe (*t, cs, lc.cheio));
                     f->setProperty ("ini", (double) lc.ini / lc.cheio);
-                    f->setProperty ("fim", (double) (lc.ini + lc.len) / lc.cheio);
+                    f->setProperty ("fim", (double) (lc.ini + lc.vao) / lc.cheio);
                     juce::Array<juce::var> regioes;
-                    for (int i = 0; i < ap.n; ++i)
-                        regioes.add (juce::Array<juce::var> { (double) ap.ini[i] / lc.cheio, (double) ap.fim[i] / lc.cheio });
+                    for (int i = 0; i < lc.ap.n; ++i)
+                        regioes.add (juce::Array<juce::var> { (double) lc.ap.ini[i] / lc.cheio, (double) lc.ap.fim[i] / lc.cheio });
                     f->setProperty ("aparos", regioes);
                     f->setProperty ("total", lc.cheio / fs);
                 }
@@ -863,19 +886,21 @@ public:
                     if (! writeWav (cs, tmp.getChildFile (name), wav)) return false;
                     o->setProperty ("arquivo", name);
                     o->setProperty ("ini", laco.ini / fs);
-                    o->setProperty ("fim", (laco.ini + laco.len) / fs);
-                    juce::Array<juce::var> ap;
-                    for (int k = 0; k < t->aparos.n; ++k)
-                        ap.add (juce::Array<juce::var> { t->aparos.ini[k] / fs, t->aparos.fim[k] / fs });
-                    if (! ap.isEmpty()) o->setProperty ("aparos", ap);
+                    o->setProperty ("fim", (laco.ini + laco.vao) / fs);
+                    bool volta = true;
+                    for (auto* c : cs) if (c->janIni != laco.ini || c->janVao != laco.vao) volta = false;
+                    o->setProperty ("volta", volta);
                 }
             }
             list.add (juce::var (o));
         }
 
         auto* lp = new juce::DynamicObject();
-        lp->setProperty ("cheio", laco.cheio);   lp->setProperty ("ini", laco.ini);         lp->setProperty ("len", laco.len);
+        lp->setProperty ("cheio", laco.cheio);   lp->setProperty ("ini", laco.ini);         lp->setProperty ("len", laco.vao);
         lp->setProperty ("autoIni", laco.autoIni); lp->setProperty ("autoLen", laco.autoLen); lp->setProperty ("taxa", fs);
+        juce::Array<juce::var> ap;
+        for (int k = 0; k < laco.ap.n; ++k) ap.add (juce::Array<juce::var> { laco.ap.ini[k], laco.ap.fim[k] });
+        lp->setProperty ("aparos", ap);
 
         auto* root = new juce::DynamicObject();
         root->setProperty ("versao", 3);
@@ -889,8 +914,8 @@ public:
         return tmp.moveFileTo (folder);
     }
 
-    // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela
-    juce::var loadProject (const juce::File& folder, int firstId)
+    // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela (so >= 0: lê o som só dessa faixa)
+    juce::var loadProject (const juce::File& folder, int firstId, int so = -1)
     {
         auto json = juce::JSON::parse (folder.getChildFile ("projeto.json"));
         if (! json.isObject()) return {};
@@ -906,7 +931,7 @@ public:
         Laco lc;
 
         for (int i = 0; i < faixas.size(); ++i)
-            if (faixas[i]["arquivo"].toString().isNotEmpty())
+            if (faixas[i]["arquivo"].toString().isNotEmpty() && (so < 0 || so == i || ! novo))
             {
                 auto& v = antigas[(size_t) i];
                 v.a = readWav (folder.getChildFile (faixas[i]["arquivo"].toString()), fm, v.total);
@@ -919,15 +944,20 @@ public:
             const double k = (double) lp["taxa"] > 0 ? fs / (double) lp["taxa"] : 1.0;
             auto conv = [&lp, k] (const char* n) { return (int) std::round ((double) lp[n] * k); };
             lc.cheio = juce::jlimit (0, (maxChunks - 1) << chunkBits, conv ("cheio"));
-            lc.ini = juce::jlimit (0, juce::jmax (0, lc.cheio - 1), conv ("ini"));
-            lc.len = juce::jlimit (0, lc.cheio - lc.ini, conv ("len"));
+            const int ini = juce::jlimit (0, juce::jmax (0, lc.cheio - 1), conv ("ini"));
+            std::vector<std::pair<int, int>> r;
+            if (auto* ap = lp["aparos"].getArray())
+                for (auto& x : *ap)
+                    if (x.isArray() && x.size() >= 2) r.push_back ({ (int) std::round ((double) x[0] * k), (int) std::round ((double) x[1] * k) });
+            lc = comJanela (lc, ini, ini + juce::jlimit (0, lc.cheio - ini, conv ("len")), std::move (r));
             lc.autoIni = juce::jlimit (0, juce::jmax (0, lc.cheio - 1), conv ("autoIni"));
             lc.autoLen = juce::jlimit (0, lc.cheio - lc.autoIni, conv ("autoLen"));
         }
         else
         {
             lc.cheio = tamanhoAntigo (antigas);
-            lc.len = lc.autoLen = lc.cheio;
+            lc.autoLen = lc.cheio;
+            lc.janela (0, lc.cheio, {});
         }
 
         for (int i = 0; i < faixas.size(); ++i)
@@ -944,23 +974,30 @@ public:
             if (w.a != nullptr && lc.len > 0)
             {
                 auto c = std::make_unique<Audio> (lc.cheio);
-                c->janIni = lc.ini; c->janLen = lc.len;
+                // até a 0.2.11 o arquivo não dizia se a volta era contínua: só é certo que é sem corte
+                if (! novo || (f["volta"].isVoid() ? lc.ini == lc.autoIni && lc.vao == lc.autoLen : (bool) f["volta"])) { c->janIni = lc.ini; c->janVao = lc.vao; }
+                c->completa = true;
+
+                // na 0.2.11, aparar silenciava o trecho só nesta faixa: o loop abre com o mesmo som
+                std::vector<std::pair<int, int>> mudos;
+                if (auto* ap = novo ? f["aparos"].getArray() : nullptr)
+                    for (auto& x : *ap)
+                        if (x.isArray() && x.size() >= 2) mudos.push_back ({ (int) std::round ((double) x[0] * fs), (int) std::round ((double) x[1] * fs) });
+
                 for (int p = 0; p < lc.cheio; ++p)
                 {
                     float l = 0, r = 0;
                     if (novo) { if (p < w.total) { l = w.a->l (p); r = w.a->r (p); } }
                     else w.amostra (p, fadeIn, fadeOut, l, r);
+                    for (auto& [m0, m1] : mudos)
+                    {
+                        const float g = p >= m0 && p < m1 ? 0.0f : juce::jmin (1.0f, (float) (p < m0 ? m0 - p : p - m1 + 1) / (float) fadeIn);
+                        l *= g; r *= g;
+                    }
                     c->escreve (p, l, r);
                 }
                 t->camadas.push_back (std::move (c));
                 t->estado = ComSom;
-
-                std::vector<std::pair<int, int>> regioes;
-                if (auto* ap = novo ? f["aparos"].getArray() : nullptr)
-                    for (auto& x : *ap)
-                        if (x.isArray() && x.size() >= 2)
-                            regioes.push_back ({ juce::jlimit (0, lc.cheio, (int) std::round ((double) x[0] * fs)), juce::jlimit (0, lc.cheio, (int) std::round ((double) x[1] * fs)) });
-                t->aparos = arrumaAparos (std::move (regioes));
             }
 
             auto* o = new juce::DynamicObject();
@@ -991,6 +1028,43 @@ public:
         return juce::var (res);
     }
 
+    // Traz para a faixa vazia a gravação de um loop salvo. Sem loop, ela define o tamanho (com o corte dela);
+    // em um loop de outro tamanho, repete até preencher. Devolve os dados da faixa, ou vazio se não deu.
+    juce::var carregaFaixa (int id, const juce::File& folder, int indice)
+    {
+        auto* t = find (id);
+        if (t == nullptr || t->estado != Vazia || ocupado()) return {};
+
+        auto de = std::make_unique<Groove>();
+        de->prepare (fs, 0, 0);
+        const auto aberto = de->loadProject (folder, 1, indice);
+        if (! aberto.isObject() || ! juce::isPositiveAndBelow (indice, (int) de->tracks.size())) return {};
+        auto& origem = *de->tracks[(size_t) indice];
+        if (origem.camadas.empty()) return {};
+
+        const bool mesmo = laco.cheio <= 0 || laco.cheio == de->laco.cheio;
+        auto c = mesmo ? std::move (origem.camadas[0]) : repetida (*origem.camadas[0], de->laco, laco);
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            paraDeEscrever (*t);
+            if (laco.cheio <= 0) { zeraLaco(); laco = de->laco; }
+            t->instrumento = origem.instrumento.load();
+            t->volume = origem.volume.load();
+            t->muted = origem.muted.load();
+            t->grava = std::move (c);
+            guardaCamada (*t);
+            t->estado = ComSom;
+        }
+        tudoMudou();
+        return aberto["faixas"][indice];
+    }
+
+    bool ocupado() const
+    {
+        for (auto& t : tracks) if (t->estado == Gravando || t->estado == Contagem) return true;
+        return false;
+    }
+
     bool hasAudio() const
     {
         for (auto& t : tracks)
@@ -1008,7 +1082,6 @@ private:
         bool apagou = false;
         int grupo = 0;
         std::vector<std::unique_ptr<Audio>> camadas;
-        Aparos aparos;
         Laco laco;
     };
 
@@ -1022,11 +1095,59 @@ private:
     int minLen() const { return (int) (0.15 * fs); }
 
     // ---- com a trava (thread de áudio ou da tela) ----
-    float emenda (int p) const noexcept   // loop cortado: rampa curta onde o fim encontra o começo
+    float emenda (int p, int len) const noexcept   // loop cortado: rampa curta onde o fim encontra o começo
     {
         if (p < fadeIn) return (float) p / (float) fadeIn;
-        if (laco.len - p <= fadeOut) return (float) (laco.len - p) / (float) fadeOut;
+        if (len - p <= fadeOut) return (float) (len - p) / (float) fadeOut;
         return 1.0f;
+    }
+
+    // Onde o ponto p do loop está na gravação. Logo depois de um trecho aparado, "antes" é a continuação do som de
+    // antes dele: os dois se cruzam em 5 ms e a emenda não estala.
+    struct Onde { int k = 0, antes = -1; float mix = 1.0f; };
+
+    Onde onde (const Laco& lc, int p) const noexcept
+    {
+        Onde o; o.k = lc.ini + p;
+        for (int i = 0; i < lc.ap.n && o.k >= lc.ap.ini[i]; ++i)
+        {
+            o.k += lc.ap.fim[i] - lc.ap.ini[i];
+            const int q = o.k - lc.ap.fim[i];
+            o.antes = q < cruza ? lc.ap.ini[i] + q : -1;
+            o.mix = (float) q / (float) cruza;
+        }
+        return o;
+    }
+
+    void ler (const Audio& c, const Laco& lc, const Onde& o, int p, float& l, float& r) const noexcept
+    {
+        l = c.l (c.zero + o.k);
+        r = c.r (c.zero + o.k);
+        if (o.antes >= 0)
+        {
+            l = l * o.mix + c.l (c.zero + o.antes) * (1.0f - o.mix);
+            r = r * o.mix + c.r (c.zero + o.antes) * (1.0f - o.mix);
+        }
+        if (c.janIni != lc.ini || c.janVao != lc.vao) { const float g = emenda (p, lc.len); l *= g; r *= g; }
+    }
+
+    // Escreve no ponto p do loop. Perto de cada emenda, o som segue um pouco (e começa um pouco antes) na parte que
+    // está fora do loop: assim a camada continua sem estalo se o corte mudar ou o trecho aparado voltar.
+    void escreveNoLoop (Audio& a, const Laco& lc, int p, float l, float r, bool soma) const noexcept
+    {
+        const int k = lc.ponto (p);
+        a.escreve (a.zero + k, l, r, soma);
+
+        auto copia = [&] (int sai, int entra)     // o som sai em "sai" e continua em "entra"
+        {
+            const int d = k - entra, f = sai - k;
+            int alvo = -1; float g = 0;
+            if (d >= 0 && d < 2 * cruza)  { alvo = sai + d;   g = d < cruza ? 1.0f : (float) (2 * cruza - d) / (float) cruza; }
+            else if (f > 0 && f <= cruza) { alvo = entra - f; g = (float) (cruza - f) / (float) cruza; }
+            if (alvo >= 0 && alvo < lc.cheio) a.escreve (a.zero + alvo, l * g, r * g, soma);
+        };
+        for (int i = 0; i < lc.ap.n; ++i) copia (lc.ap.ini[i], lc.ap.fim[i]);
+        if (! a.completa) copia (lc.ini + lc.vao, lc.ini);
     }
 
     void comecaTocar() noexcept
@@ -1045,7 +1166,7 @@ private:
             if (! tocando || acao == Parar) comecaTocar();
             else if (acao == Saltar) { loopPos = saltoPara; acao = Nada; entrada = 0; }
             t.pos = ((loopPos - t.atraso) % laco.len + laco.len) % laco.len;   // o que chega agora foi tocado "atraso" antes
-            t.grava->janIni = laco.ini; t.grava->janLen = laco.len;
+            t.grava->janIni = laco.ini; t.grava->janVao = laco.vao;
             t.querReserva = true;
         }
         t.escrevendo = t.grava.get();
@@ -1081,12 +1202,12 @@ private:
         if (t.anterior != nullptr)
         {
             const float k = (float) t.caudaAnterior / (float) fadeOut;
-            t.anterior->escreve (t.anterior->zero + laco.ini + t.pos, l * g * k, r * g * k, true);
+            escreveNoLoop (*t.anterior, laco, t.pos, l * g * k, r * g * k, true);
             g *= 1.0f - k;
             if (--t.caudaAnterior <= 0) t.anterior = nullptr;
         }
 
-        a.escreve (a.zero + laco.ini + t.pos, l * g, r * g, t.escritas >= laco.len);
+        escreveNoLoop (a, laco, t.pos, l * g, r * g, t.escritas >= laco.len);
         ++t.escritas;
         if (++t.pos >= laco.len) t.pos = 0;
 
@@ -1106,7 +1227,7 @@ private:
         }
         if (t.reserva == nullptr || t.camadas.size() >= t.camadas.capacity() || historico.size() >= historico.capacity())
             return;               // sem memória separada: continua somando na mesma camada
-        t.reserva->janIni = laco.ini; t.reserva->janLen = laco.len;
+        t.reserva->janIni = laco.ini; t.reserva->janVao = laco.vao;
         t.anterior = t.grava.get();
         t.caudaAnterior = fadeOut;
         guardaCamada (t);
@@ -1158,9 +1279,9 @@ private:
 
         zeraLaco();
         laco.cheio = cheio;
-        laco.ini = laco.autoIni = ini;
-        laco.len = laco.autoLen = len;
-        a.janIni = ini; a.janLen = len;
+        laco.autoIni = ini; laco.autoLen = len;
+        laco.janela (ini, len, {});
+        a.janIni = ini; a.janVao = len; a.completa = true;
 
         const int base = a.zero + ini;
         for (int i = 0; i < fadeIn; ++i)
@@ -1212,12 +1333,11 @@ private:
         if (! t.camadas.empty())
         {
             Hist h;
-            h.id = t.id; h.apagou = true; h.grupo = grupo; h.aparos = t.aparos; h.laco = laco;
+            h.id = t.id; h.apagou = true; h.grupo = grupo; h.laco = laco;
             for (auto& c : t.camadas) h.camadas.push_back (std::move (c));
             t.camadas.clear();
             historico.push_back (std::move (h));
         }
-        t.aparos = {};
         t.estado = Vazia;
     }
 
@@ -1254,19 +1374,37 @@ private:
         }
     }
 
-    bool mudaJanela (int ini, int len)
+    // os trechos que cabem na janela [ini, fim); os que encostam nas pontas mudam a própria janela
+    Laco comJanela (Laco lc, int ini, int fim, std::vector<std::pair<int, int>> r) const
     {
-        if (ini == laco.ini && len == laco.len) return true;
+        for (auto& x : r) { x.first = juce::jlimit (ini, fim, x.first); x.second = juce::jlimit (ini, fim, x.second); }
+        r.erase (std::remove_if (r.begin(), r.end(), [this] (auto& x) { return x.second - x.first < 3 * cruza; }), r.end());
+        auto a = arrumaAparos (std::move (r), 3 * cruza);
+        if (a.n > 0 && a.ini[0] - ini < 3 * cruza)
+        {
+            ini = a.fim[0]; --a.n;
+            for (int i = 0; i < a.n; ++i) { a.ini[i] = a.ini[i + 1]; a.fim[i] = a.fim[i + 1]; }
+        }
+        if (a.n > 0 && fim - a.fim[a.n - 1] < 3 * cruza) fim = a.ini[--a.n];
+        lc.janela (ini, juce::jmax (0, fim - ini), a);
+        return lc;
+    }
+
+    bool mudaJanela (int ini, int fim, std::vector<std::pair<int, int>> r)
+    {
+        const Laco novo = comJanela (laco, ini, fim, std::move (r));
+        if (novo.igual (laco)) return true;
         tudoMudou();
+        if (novo.len < juce::jmin (laco.cheio, minLen())) return true;   // curto demais: fica como estava
         {
             const juce::SpinLock::ScopedLockType sl (lock);
             for (auto& t : tracks) if (t->estado == Gravando) return false;
             for (auto& t : tracks) paraDeEscrever (*t);
-            const int k = laco.ini + loopPos;
-            laco.ini = ini; laco.len = len;
-            loopPos = juce::jlimit (0, len - 1, k - ini);
+            const int k = laco.ponto (loopPos);
+            laco = novo;
+            loopPos = laco.toca (k);
             if (acao == Saltar) acao = Nada;
-            entrada = 0;
+            if (laco.ponto (loopPos) != k) entrada = 0;
             posShared = loopPos;
         }
         return true;
@@ -1290,7 +1428,8 @@ private:
             a = t.camadas[0].get(); b = t.camadas[1].get(); lc = laco;
         }
         auto s = std::make_unique<Audio> (lc.cheio);
-        s->janIni = lc.ini; s->janLen = lc.len;
+        if (a->janIni == b->janIni && a->janVao == b->janVao) { s->janIni = a->janIni; s->janVao = a->janVao; }
+        s->completa = a->completa || b->completa;
         for (int p = 0; p < lc.cheio; ++p) s->escreve (p, a->l (a->zero + p) + b->l (b->zero + p), a->r (a->zero + p) + b->r (b->zero + p));
         {
             const juce::SpinLock::ScopedLockType sl (lock);
@@ -1308,25 +1447,26 @@ private:
     std::unique_ptr<Audio> repetida (const Audio& c, const Laco& de, const Laco& para) const
     {
         auto n = std::make_unique<Audio> (para.cheio);
-        n->janIni = para.ini; n->janLen = para.len;
+        if (de.len > 0 && para.len % de.len == 0) { n->janIni = para.ini; n->janVao = para.vao; }
         if (de.len > 0)
             for (int p = 0; p < para.len; ++p)
             {
-                const int k = c.zero + de.ini + p % de.len;
-                n->escreve (para.ini + p, c.l (k), c.r (k));
+                float l, r;
+                ler (c, de, onde (de, p % de.len), p % de.len, l, r);
+                escreveNoLoop (*n, para, p, l, r, false);
             }
         return n;
     }
 
-    // em ordem, juntando as que se encostam
-    static Aparos arrumaAparos (std::vector<std::pair<int, int>> r)
+    // em ordem, juntando as que se encostam (ou que ficam a menos de "cola" amostras)
+    static Aparos arrumaAparos (std::vector<std::pair<int, int>> r, int cola = 0)
     {
         std::sort (r.begin(), r.end());
         Aparos a;
         for (auto [i0, i1] : r)
         {
             if (i1 <= i0) continue;
-            if (a.n > 0 && i0 <= a.fim[a.n - 1]) a.fim[a.n - 1] = juce::jmax (a.fim[a.n - 1], i1);
+            if (a.n > 0 && i0 <= a.fim[a.n - 1] + cola) a.fim[a.n - 1] = juce::jmax (a.fim[a.n - 1], i1);
             else if (a.n < maxAparos) { a.ini[a.n] = i0; a.fim[a.n++] = i1; }
         }
         return a;
@@ -1506,6 +1646,8 @@ private:
         return a;
     }
 
+    static double barra (float pico) { return pico < quieto ? 0.0 : std::round (juce::jmin (1.0f, pico) * 1000.0f) / 1000.0; }
+
     // o trecho pedido pelo zoom em 1200 barras, olhando amostra por amostra quando está bem perto
     juce::var detalheDe (const Track& t, const std::vector<const Audio*>& cs, int cheio) const
     {
@@ -1529,7 +1671,7 @@ private:
                     for (auto* a : cs) { l += a->l (a->zero + k); r += a->r (a->zero + k); }
                     m = juce::jmax (m, std::abs (l), std::abs (r));
                 }
-            det.add (std::round (juce::jmin (1.0f, m) * 1000.0f) / 1000.0);
+            det.add (barra (m));
         }
         auto* d = new juce::DynamicObject();
         d->setProperty ("de", t.detDe);
@@ -1585,7 +1727,7 @@ private:
 
     double fs = 48000;
     float bpm = 92;
-    int latency = 0, saidaLat = 0, micLatency = 0, blocoN = 0, fadeIn = 144, fadeOut = 720;
+    int latency = 0, saidaLat = 0, micLatency = 0, blocoN = 0, fadeIn = 144, fadeOut = 720, cruza = 240;
 
     // o loop (com a trava)
     Laco laco;

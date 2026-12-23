@@ -187,7 +187,7 @@ private:
         else if (action == "faixa.restaurar")   g.hideTrack (id, false);
         else if (action == "faixa.descartar")   g.discardTrack (id);
         else if (action == "loop.posicao")      g.setPosicao ((double) value);
-        else if (action == "loop.corte")        { if (! g.setCorte ((double) value["ini"], (double) value["fim"])) aviso ("Corte indisponível durante a gravação"); }
+        else if (action == "loop.corte")        { if (! g.setCorte ((double) value["ini"], (double) value["fim"], value["aparos"])) aviso ("Corte indisponível durante a gravação"); }
         else if (action == "loop.corteAuto")    { if (! g.autoCorte()) aviso ("Corte indisponível durante a gravação"); }
         else if (action == "faixa.rec")
             // "quando" é a hora em que o botão foi apertado: o fim do loop fica nesse ponto, e não no da chegada do comando
@@ -195,7 +195,6 @@ private:
         else if (action == "faixa.mudo")        g.setMuted (id, (bool) value["v"]);
         else if (action == "faixa.vol")         g.setTrackVolume (id, (float) (double) value["v"]);
         else if (action == "faixa.apagar")      g.clearTrack (id);
-        else if (action == "faixa.aparar")      g.setAparos (id, value["regioes"]);
         else if (action == "faixa.instrumento") g.setInstrument (id, (int) value["v"]);
         else if (action == "faixa.detalhe")     g.pedirDetalhe (id, (double) value["de"], (double) value["ate"]);
         else if (action == "loop.lista")        sendLoopList();
@@ -224,6 +223,17 @@ private:
                 browser.emitEventIfBrowserIsVisible ("loopAberto", res);
             }
             else aviso ("Não foi possível abrir este loop");
+        }
+        else if (action == "faixa.gravada")
+        {
+            // uma faixa de um loop salvo, na faixa vazia indicada pela tela
+            auto res = g.carregaFaixa (id, loopsFolder().getChildFile (value["loop"].toString()), (int) value["indice"]);
+            if (auto* o = res.getDynamicObject())
+            {
+                o->setProperty ("id", id);
+                browser.emitEventIfBrowserIsVisible ("faixaGravada", res);
+            }
+            else aviso (g.ocupado() ? "Indisponível durante a gravação" : "Não foi possível abrir esta faixa");
         }
         else if (action == "loop.renomear")
         {
@@ -331,14 +341,29 @@ private:
             auto json = dir.getChildFile ("projeto.json");
             if (! json.existsAsFile()) continue;
             auto p = juce::JSON::parse (json);
-            int withAudio = 0;
+            const auto& lp = p["loop"];
+            double seg = (double) lp["taxa"] > 0 ? (double) lp["len"] : 0.0;
+            if (auto* ap = lp["aparos"].getArray()) for (auto& x : *ap) seg -= (double) x[1] - (double) x[0];
+            if (seg > 0) seg /= (double) lp["taxa"];
+
+            juce::Array<juce::var> gravadas;
             for (int i = 0; i < p["faixas"].size(); ++i)
-                if (p["faixas"][i]["arquivo"].toString().isNotEmpty()) ++withAudio;
+            {
+                const auto& f = p["faixas"][i];
+                if (f["arquivo"].toString().isEmpty()) continue;
+                auto* g = new juce::DynamicObject();
+                g->setProperty ("indice", i);
+                g->setProperty ("nome", f["nome"]);
+                g->setProperty ("instrumento", (int) f["instrumento"]);
+                gravadas.add (juce::var (g));
+            }
 
             auto* o = new juce::DynamicObject();
             o->setProperty ("nome", dir.getFileName());
             o->setProperty ("data", json.getLastModificationTime().toMilliseconds());
-            o->setProperty ("faixas", withAudio);
+            o->setProperty ("faixas", gravadas.size());
+            o->setProperty ("gravadas", gravadas);
+            o->setProperty ("seg", seg);
             list.add (juce::var (o));
         }
 
