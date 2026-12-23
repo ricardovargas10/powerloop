@@ -13,6 +13,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.3.7] - 2026-12-23
+
+### Novo
+- **Versão vertical**: interface adaptável a telas verticais e a janelas a partir de 480 de largura.
+- Janela reaberta no mesmo tamanho, na mesma posição e na mesma tela em que foi fechada.
+
+### Corrigido
+- Pré-definições em mais de uma linha quando não cabem na barra.
+- Listas abertas sempre dentro da janela.
+
 ## [0.3.6] - 2026-12-23
 
 ### Alterado

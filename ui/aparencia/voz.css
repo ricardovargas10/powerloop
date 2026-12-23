@@ -10,3 +10,9 @@
 .fs.fs-ouvir.ligado i { background: radial-gradient(circle at 38% 32%, var(--certo-brilho), var(--certo) 45%, var(--certo-escuro)); }
 .v-centro { justify-content: center; }
 .v-nota { margin-top: 10px; }
+
+@container lugar (max-width: 480px) {
+  .voice { padding: 18px 16px 20px; }
+  .v-split { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .v-foot { gap: 20px; justify-content: space-around; }
+}

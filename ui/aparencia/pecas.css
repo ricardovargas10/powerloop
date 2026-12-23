@@ -120,3 +120,5 @@
 .p-seg { align-self: flex-start; margin: -4px 0 14px; }
 .p-seg button { font-size: var(--letra-rotulo); padding: 5px 10px; }
 .pedal .p-seg button.on { background: var(--accent); color: var(--sobre-pedal); }
+.toast { max-width: calc(100vw - 24px); }
+@media (max-width: 720px) { .toast { width: max-content; } }

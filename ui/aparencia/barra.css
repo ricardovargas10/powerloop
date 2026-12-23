@@ -47,3 +47,28 @@ button.badge.dd-btn .chev { color: inherit; opacity: .7; }
 [data-e="ddInst"] .dd-panel { width: 190px; }
 .af-abrir { height: 30px; padding: 0 12px; border-radius: var(--canto-interno); background: var(--botao); border: 1px solid var(--botao-borda); color: var(--texto); font-family: var(--letra-forte); font-size: var(--letra-botao); text-transform: uppercase; cursor: pointer; }
 .af-abrir:hover { border-color: var(--botao-borda-ativa); }
+
+.scenes { flex-wrap: wrap; }
+
+/* menos de 1384 px: duas linhas. Em cima, menu, marca, afinador e volume; embaixo, os aparelhos, dividindo a largura */
+@container tela (max-width: 1383px) {
+  .topbar { flex-wrap: wrap; row-gap: 14px; }
+  .topbar .spacer { order: 1; }
+  .topbar .tb-item:has(.af-abrir), .topbar .tb-item:has(.slider) { order: 2; }
+  .topbar::after { content: ""; order: 3; flex-basis: 100%; height: 0; }
+  .topbar .tb-item:has(.dd) { order: 4; flex: 1 1 0; align-self: flex-start; }
+  .topbar .tb-item:has([data-e="ddInst"]), .topbar .tb-item:has([data-e="ddAtraso"]) { flex: 0 0 auto; }
+  .topbar .dd-simples .dd-btn.select { width: 100%; }
+  .topbar [data-e="ddInst"] .dd-btn.select { width: 106px; }
+}
+@container tela (max-width: 720px) {
+  .topbar { padding: 12px 14px; }
+  .topbar .tb-item:has(.dd), .topbar .tb-item:has([data-e="ddInst"]), .topbar .tb-item:has([data-e="ddAtraso"]) { flex: 1 1 calc(50% - 5px); }
+  .topbar .tb-item .dd-btn.select, .topbar [data-e="ddInst"] .dd-btn.select, .topbar .badge.dd-btn { width: 100%; justify-content: space-between; }
+}
+@container tela (max-width: 560px) {
+  .topbar .spacer { display: none; }
+  .topbar .logo { flex: 1; }
+  .topbar .tb-item:has(.af-abrir), .topbar .tb-item:has(.slider) { flex: 1 1 calc(50% - 5px); }
+  .topbar .slider { width: 100%; height: 30px; }
+}

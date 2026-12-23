@@ -111,3 +111,35 @@
 .track.cortando .w-zoom { display: inline-flex; gap: 6px; }
 .w-zoom .w-btn { min-width: 26px; }
 .looper .add-track { margin-top: 12px; }
+
+/* menos de 1240 px: visor ao lado do título e os comandos na linha de baixo */
+@container lugar (max-width: 1240px) {
+  .looper > .p-head { flex-wrap: wrap; align-items: center; gap: 12px; }
+  .looper .lp-master { display: contents; }
+  .looper > .p-head::after { content: ""; order: 1; flex-basis: 100%; height: 0; margin-bottom: -12px; }
+  .looper .lp-master .btn { order: 2; flex: 1 1 0; justify-content: center; white-space: nowrap; }
+}
+/* menos de 1000 px: nome, volume e botões em cima; a onda embaixo, na largura toda */
+@container lugar (max-width: 1000px) {
+  .looper .lp-master .btn { flex-basis: calc(33.3% - 8px); }
+  .track, .track.cortando { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto; row-gap: 10px; padding: 12px 16px; }
+  .track .t-name, .track.cortando .t-name { grid-row: 1; grid-column: 1; }
+  .track .t-vol, .track.cortando .t-vol { grid-row: 1; grid-column: 2; }
+  .track .t-actions, .track.cortando .t-actions { grid-row: 1; grid-column: 3; padding-right: 22px; }
+  .track .wave { grid-row: 2; grid-column: 1 / -1; }
+  .marca, .track:first-child .marca, .track:last-child .marca { top: calc(var(--onda-y) - 5px); bottom: 7px; }
+  .track.cortando .w-info { top: 34px; }
+}
+@container lugar (max-width: 560px) {
+  .looper { padding: 18px 14px 18px; }
+  .looper .lp-master .btn { flex-basis: calc(50% - 6px); }
+  .track, .track.cortando { grid-template-columns: minmax(0, 1fr) auto; padding: 12px; }
+  .track .t-name, .track.cortando .t-name { grid-column: 1 / -1; }
+  .track .wave { grid-row: 2; }
+  .track .t-vol, .track.cortando .t-vol { grid-row: 3; grid-column: 1; justify-self: start; }
+  .track .t-actions, .track.cortando .t-actions { grid-row: 3; grid-column: 2; padding-right: 0; }
+  .marca, .track:first-child .marca, .track:last-child .marca { bottom: auto; height: 72px; }
+  .track.cortando .w-tools { left: 6px; flex-wrap: wrap; }
+  .track.cortando .w-info { top: auto; bottom: 22px; right: 8px; }
+  .track.cortando .wave { height: 210px; }
+}

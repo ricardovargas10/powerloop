@@ -32,6 +32,10 @@ export function lista(base, cfg) {
     abertas.forEach(f => f());
     desenhar(); painel.hidden = false; raiz.classList.add("open"); btn.setAttribute("aria-expanded", "true");
     abertas.add(fechar);
+    // perto da borda, a lista anda para o lado até caber na janela
+    painel.style.marginLeft = painel.style.marginRight = "";
+    const r = painel.getBoundingClientRect(), passa = r.right - (window.innerWidth - 8);
+    if (passa > 0) painel.style.marginLeft = -Math.min(passa, r.left - 8) + "px"; else if (r.left < 8) painel.style.marginRight = r.left - 8 + "px";
     ativar(Math.max(0, itens.findIndex(x => x.o.escolhida)));
   }
   function fechar(focar) {

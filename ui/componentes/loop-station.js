@@ -49,7 +49,7 @@ export function loopStation() {
   function medir() {
     const w = caixa.querySelector(".track:not(.cortando) .wave");
     if (!w) return;
-    caixa.style.setProperty("--onda-x", w.offsetLeft + w.clientLeft + "px"); caixa.style.setProperty("--onda-l", w.clientWidth + "px");
+    caixa.style.setProperty("--onda-x", w.offsetLeft + w.clientLeft + "px"); caixa.style.setProperty("--onda-l", w.clientWidth + "px"); caixa.style.setProperty("--onda-y", w.offsetTop + "px");
   }
   const tamanho = new ResizeObserver(medir);
   tamanho.observe(caixa);

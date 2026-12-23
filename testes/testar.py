@@ -4,14 +4,14 @@ Uso (na pasta do PowerLoop):
     python testes/testar.py                       testa o programa compilado em build
     python testes/testar.py --zip dist/X.zip      testa o programa que está no pacote (é o que o publicar.py faz)
     python testes/testar.py --so tela             só uma parte: som, tela ou imagem (pode juntar: --so som,tela)
-    python testes/testar.py --aceitar som         o resultado de agora vira a referência (som, tela, imagem ou tudo).
+    python testes/testar.py --aceitar som         o resultado de agora vira a referência (som, imagem ou tudo).
                                                   Usar só quando a mudança foi feita de propósito.
 
 O que confere:
     pacote   a versão do programa é a do CMakeLists.txt e a tela embutida é a da pasta ui
     som      pedais, voz, afinador, bateria, loop e atalhos do Windows; os sons precisam sair idênticos aos da referência
     salvos   loops e sons guardados por versões anteriores abrem igual
-    tela     cliques, teclas e comandos; encaixe em 6 tamanhos de janela
+    tela     cliques, teclas e comandos; encaixe em 12 tamanhos de janela, em pé e deitada
     imagem   a tela principal e as janelas, comparadas com a referência
 
 Usa o Edge sem janela e o Pillow (pip install pillow). Nada do que está salvo no PC é lido ou alterado.
@@ -36,10 +36,13 @@ UI = os.path.join(PASTA, "ui")
 REF = os.path.join(AQUI, "referencia")
 SAIDA = os.path.join(PASTA, "dist", "testes")
 
-# (largura, altura, cabe?)  As que ainda não cabem não podem piorar; a versão vertical (0.3.7) passa todas para True.
-TAMANHOS = [(1920, 1080, True), (1600, 960, True), (1366, 768, False), (1280, 720, False), (1080, 1920, False), (864, 1536, False)]
+# em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric; 480 é a menor janela que o programa deixa fazer
+TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1080, 1920), (1024, 768), (864, 1536), (768, 1366), (640, 900), (480, 800)]
 IMAGENS = {
     "tela-principal": (1600, 3560, [("salvos=vazio&cena=cheia", 1600, 3560)]),
+    "tela-vertical": (864, 4700, [("salvos=vazio&cena=cheia", 864, 4700)]),
+    "tela-estreita": (960, 7600, [("salvos=vazio&cena=cheia", 480, 7600), ("salvos=0.3.1&cena=cheia&abrir=corte", 480, 7600)]),
+    "tela-janelas-vertical": (2592, 2400, [(f"salvos=antigo&cena=cheia&abrir={a}", 864, 1200) for a in ("sons", "loops", "gravadas", "atalhos", "afinador", "corte")]),
     "tela-janelas": (2880, 2400, [(f"salvos=antigo&cena=cheia&abrir={a}", 1440, 800) for a in ("sons", "loops", "gravadas", "atalhos", "afinador", "corte")]),
 }
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
@@ -242,18 +245,19 @@ class Pedido(http.server.BaseHTTPRequestHandler):
 
 def pagina_dos_testes():
     return """<!DOCTYPE html><meta charset="utf-8"><style>iframe{border:0;display:block}</style><script src="/teste/casos.js"></script><body><script>
-const TAM = %s, casos = CASOS.map(() => null), medidas = {}; let faltam = CASOS.length + TAM.length;
+const TAM = %s, casos = {}, medidas = {}; let faltam = CASOS.length * 2 + TAM.length;
 // 4 páginas por vez, sem animação: leve o bastante para rodar com o computador ocupado
-const fila = [...CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, 1600, 960]), ...TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&cena=cheia", w, h])];
+// cada caso roda deitado e em pé
+const fila = [...CASOS.flatMap((c, i) => [[1600, 960], [864, 1536]].map(([w, h]) => [`/index.html?parado=1&caso=${i}&${c[1]}`, w, h])), ...TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&cena=cheia", w, h])];
 const proximo = () => { const q = fila.shift(); if (!q) return; const f = document.createElement("iframe"); [f.src, f.width, f.height] = q; document.body.appendChild(f); };
 addEventListener("message", e => {
   const d = e.data; if (d === "pronta") return;
-  if (d.caso !== undefined) casos[d.caso] = { nome: CASOS[d.caso][0], ...d }; else medidas[d.largura + "x" + d.altura] = d.problemas;
+  if (d.caso !== undefined) casos[d.caso * 2 + (d.em_pe ? 1 : 0)] = { nome: CASOS[d.caso][0], ...d }; else medidas[d.largura + "x" + d.altura] = d.problemas;
   [...document.querySelectorAll("iframe")].find(f => f.contentWindow === e.source).remove(); proximo();
   if (--faltam === 0) fetch("/resultado", { method: "POST", body: JSON.stringify({ nome: "tela", dado: { casos, medidas } }) });
 });
 for (let i = 0; i < 4; i++) proximo();
-</script></body>""" % json.dumps([t[:2] for t in TAMANHOS])
+</script></body>""" % json.dumps(TAMANHOS)
 
 
 def pagina_da_imagem(nome):
@@ -289,20 +293,13 @@ def testar_tela(srv, p):
     print("\nTela")
     if not confere("os testes da tela terminaram", bool(r), f"passou de {ESPERA} s"):
         return
-    for c in r["casos"]:
-        confere(c["nome"], not c["falhas"] and c["feitos"] > 0, "; ".join(c["falhas"]))
-    ref = ler_json("encaixe.json", {})
-    if aceitar & {"tela", "tudo"}:
-        ref = {f"{w}x{h}": len(r["medidas"][f"{w}x{h}"]) for w, h, cabe in TAMANHOS if not cabe}
-        gravar_json("encaixe.json", ref)
-    for w, h, cabe in TAMANHOS:
-        k = f"{w}x{h}"
-        prob = r["medidas"].get(k, ["não mediu"])
-        if cabe:
-            confere(f"encaixe em {w} × {h}", not prob, f"{len(prob)}: " + "; ".join(prob[:6]))
-        else:
-            limite = ref.get(k, 0)
-            confere(f"encaixe em {w} × {h}: {len(prob)} itens não cabem (até a versão vertical, no máximo {limite})", len(prob) <= limite, "; ".join(prob[:6]))
+    casos = [c for _, c in sorted(r["casos"].items(), key=lambda x: int(x[0]))]
+    for deitado, em_pe in zip(casos[::2], casos[1::2]):
+        f = deitado["falhas"] + ["em pé: " + x for x in em_pe["falhas"]]
+        confere(deitado["nome"], not f and deitado["feitos"] > 0 and em_pe["feitos"] > 0, "; ".join(f))
+    for w, h in TAMANHOS:
+        prob = r["medidas"].get(f"{w}x{h}", ["não mediu"])
+        confere(f"encaixe em {w} × {h}", not prob, f"{len(prob)}: " + "; ".join(prob[:14]))
 
 
 def testar_imagem(srv, ps):
@@ -339,7 +336,7 @@ def opcao(nome):
 def main():
     aceitar.update(x for x in opcao("--aceitar").split(",") if x)
     so = set(x for x in opcao("--so").split(",") if x) or {"som", "tela", "imagem"}
-    if (aceitar - {"som", "tela", "imagem", "tudo"}) or (so - {"som", "tela", "imagem"}):
+    if (aceitar - {"som", "imagem", "tudo"}) or (so - {"som", "tela", "imagem"}):
         sys.exit("opção desconhecida: use som, tela, imagem ou tudo")
     t0, tmp, srv = time.time(), tempfile.mkdtemp(prefix="powerloop-testes-"), None
     try:

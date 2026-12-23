@@ -245,6 +245,6 @@
     };
     try { while (!MOTOR.pronto) await espera(10); await espera(60); await CASOS[n][2](t); } catch (e) { falhas.push("parou: " + e.message); }
     MOTOR.erros.forEach(e => falhas.push("erro na página: " + e));
-    parent.postMessage({ caso: +n, feitos, falhas }, "*");
+    parent.postMessage({ caso: +n, em_pe: innerHeight > innerWidth, feitos, falhas }, "*");
   });
 })();

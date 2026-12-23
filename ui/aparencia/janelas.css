@@ -61,3 +61,17 @@
 .af-estado.certo { color: var(--certo); }
 .af-info { text-align: center; font-size: var(--letra-botao); color: var(--texto-fraco); margin-top: 6px; }
 .af-aviso { font-size: var(--letra-botao); color: var(--texto-fraco); margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--borda); text-align: center; }
+
+@media (max-width: 720px) {
+  .modal-head { flex-wrap: wrap; row-gap: 12px; }
+  .modal-head .p-title { flex: 1; }
+  .modal-tabs { order: 1; flex: 1 1 100%; flex-wrap: wrap; }
+  .modal-tabs button { flex: 1 1 40%; }
+  .m-row { flex-wrap: wrap; }
+  .m-row .m-name { flex: 1 1 100%; }
+  .m-row .btn { flex: 1 1 40%; justify-content: center; }
+  .m-keys { grid-template-columns: minmax(0, 1fr) 96px 128px; gap: 2px 8px; }
+  .m-new { flex-wrap: wrap; }
+  .m-new input { flex: 1 1 100%; }
+  .m-new .btn { flex: 1 1 auto; justify-content: center; }
+}

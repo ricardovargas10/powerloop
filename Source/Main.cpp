@@ -540,20 +540,39 @@ public:
     {
     public:
         MainWindow (const juce::String& name, Dados dados, const juce::String& roteiro)
-            : DocumentWindow (name, juce::Colour (0xff0d0e10), DocumentWindow::allButtons, false), teste (roteiro.isNotEmpty())
+            : DocumentWindow (name, juce::Colour (0xff0d0e10), DocumentWindow::allButtons, false),
+              teste (roteiro.isNotEmpty()), foraDaTela (teste && ! roteiro.startsWith ("// na tela")), lugar (dados.app.getChildFile ("janela.txt"))
         {
             addToDesktop (getDesktopWindowStyleFlags());
             setUsingNativeTitleBar (true);
             auto* content = new MainComponent (std::move (dados), roteiro);
             setContentOwned (content, true);
             setResizable (true, true);
-            if (teste) setTopLeftPosition (-8000, -8000);      // fora da tela, para não aparecer
-            else       centreWithSize (getWidth(), getHeight());
+            setResizeLimits (500, 520, 32768, 32768);
+            const auto salvo = lugar.loadFileAsString().trim();
+            const bool maximizada = salvo.startsWith ("fs ");
+            if (foraDaTela) setTopLeftPosition (-8000, -8000);
+            else abrirOndeFechou (maximizada ? salvo.substring (3) : salvo);
             setVisible (true);
+            if (maximizada) setFullScreen (true);               // depois de aparecer: assim maximiza na tela em que estava
             barraEscura (getWindowHandle());
 
             if (content->telaCheiaSalva())
                 juce::Desktop::getInstance().setKioskModeComponent (this, false);
+        }
+
+        ~MainWindow() override
+        {
+            if (! foraDaTela) lugar.replaceWithText (getWindowStateAsString());
+        }
+
+        // mesmo tamanho, posição e tela da última vez; na primeira, no centro da tela principal
+        void abrirOndeFechou (const juce::String& salvo)
+        {
+            if (restoreWindowStateFromString (salvo)) return;
+            const auto* tela = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+            const auto area = tela != nullptr ? tela->userBounds.getSmallestIntegerContainer() : juce::Rectangle<int> (1600, 960);
+            centreWithSize (juce::jmin (getWidth(), area.getWidth() - 40), juce::jmin (getHeight(), area.getHeight() - 60));
         }
 
         // no teste, a janela não pega o teclado de quem está usando o computador
@@ -568,7 +587,8 @@ public:
         }
 
     private:
-        const bool teste;
+        const bool teste, foraDaTela;
+        const juce::File lugar;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainWindow)
     };
