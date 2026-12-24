@@ -5,3 +5,4 @@ testes/**  text eol=lf
 *.webp     binary
 *.zip      binary
 assets/geist-licenca.txt -text
+assets/licencas.json     text eol=lf
