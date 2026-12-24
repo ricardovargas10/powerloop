@@ -9,6 +9,7 @@ const TRACOS = {
   biblioteca: "M5 4v16M9 4v16M13 5l5 15",
   estudio: "M3 6h9M7 12h12M5 18h8",
   ajustes: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+  ajuda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01",
   mais: "M5 12h.01M12 12h.01M19 12h.01",
   anterior: "M14 6l-6 6 6 6", proximo: "M10 6l6 6-6 6", subir: "M6 15l6-6 6 6", descer: "M6 9l6 6 6-6",
   tocar: "M8 5l11 7-11 7z", parar: "M7 7h10v10H7z", desfazer: "M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3",

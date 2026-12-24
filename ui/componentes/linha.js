@@ -11,9 +11,10 @@ const G = T.geral;
 export function noLugar(el) {
   const conteudo = [...el.childNodes], voltar = () => el.replaceChildren(...conteudo), q = a => el.querySelector(`[data-a="${a}"]`);
   return {
-    confirmar(texto, acao, sim) {
+    voltar,
+    confirmar(texto, acao, sim, nao = voltar) {
       el.innerHTML = `<span class="m-name ask">${esc(texto)}</span><div class="m-acoes"><button class="bt ${acao === G.excluir ? "perigo" : "forte"}" data-a="sim">${acao}</button><button class="bt" data-a="nao">${G.cancelar}</button></div>`;
-      q("sim").addEventListener("click", sim); q("nao").addEventListener("click", voltar);
+      q("sim").addEventListener("click", sim); q("nao").addEventListener("click", nao);
       q("nao").focus();
     },
     renomear(atual, salvar) {
@@ -51,7 +52,8 @@ export function ligarCampo(c, nome, botao, salvar) {
 }
 
 // ---------- filtros e busca ----------
-export const filtros = (abas, busca, rotulo) => `<div class="filtros"><div class="abas" role="tablist">${Object.entries(abas).map(([id, nome]) => `<button role="tab" data-aba="${id}">${nome}</button>`).join("")}</div><label class="busca" data-e="${busca}">${icone("buscar")}<input type="search" placeholder="${T.geral.buscar}" aria-label="${rotulo}" spellcheck="false"></label></div>`;
+export const campoDeBusca = (e, rotulo) => `<label class="busca" data-e="${e}">${icone("buscar")}<input type="search" placeholder="${T.geral.buscar}" aria-label="${rotulo}" spellcheck="false"></label>`;
+export const filtros = (abas, busca, rotulo) => `<div class="filtros"><div class="abas" role="tablist">${Object.entries(abas).map(([id, nome]) => `<button role="tab" data-aba="${id}">${nome}</button>`).join("")}</div>${campoDeBusca(busca, rotulo)}</div>`;
 const semAcento = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function ligarBusca(c, busca, mostrar) {
   const lugar = c.$(busca), campo = lugar.querySelector("input");

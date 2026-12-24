@@ -27,6 +27,7 @@ Correção sobe o último número (0.1.1), coisa nova sobe o do meio (0.2.0) e a
 - **Presets e Biblioteca**: sons, loops e gravações salvos, com busca, favoritos e presets em arquivo. O som atual é restaurado ao abrir o programa.
 - **Transmissão**: saída dedicada para Discord, OBS e videochamadas, com seleção de conteúdo e nível de envio.
 - **Afinador** com indicação da corda mais próxima.
+- **Ajuda**, configuração inicial em 3 etapas, backup e diagnóstico.
 - **Atalhos** no app e globais, editáveis nos Ajustes, e tela cheia (F11).
 
 ## Para quem for mexer no código

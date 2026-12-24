@@ -5,14 +5,14 @@ import { nav, naNavegacao, ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
 const P = T.paginas;
-export const EM_MAIS = ["voz", "presets", "biblioteca", "estudio", "ajustes"];
+export const EM_MAIS = ["voz", "presets", "biblioteca", "estudio", "ajustes", "ajuda"];
 export const nota = id => id === "estudio" ? `<small>${T.breve.selo}</small>` : "";
 const item = (id, classe = "", ao_lado = "") => `<button class="${classe}" data-ir="${id}">${icone(id)}<span>${P[id]}</span>${ao_lado}</button>`;
 const html = () => `
 <nav class="nav" aria-label="${P.nome}">
   <div class="logo">${marca}<span>PowerLoop</span></div>
   ${["palco", "timbre", "loops", "ritmo"].map(id => item(id)).join("")}
-  ${item("voz", "extra")}${item("presets", "extra")}${item("biblioteca", "extra")}${item("estudio", "extra", nota("estudio"))}${item("ajustes", "extra fim")}
+  ${item("voz", "extra")}${item("presets", "extra")}${item("biblioteca", "extra")}${item("estudio", "extra", nota("estudio"))}${item("ajustes", "extra fim")}${item("ajuda", "extra")}
   ${item("mais", "so-telefone")}
 </nav>`;
 

@@ -22,7 +22,8 @@ window.EXEMPLOS = {
 
   // o que fica em %APPDATA%\PowerLoop\dados (cada valor é o texto do arquivo)
   salvos: {
-    vazio: {},
+    novo: {},                                            // a primeira vez no computador: nenhum arquivo
+    vazio: { app: JSON.stringify({ versao: 1 }) },       // já usou o programa, com tudo de fábrica
     // som guardado pela 0.3.1, com todos os valores diferentes dos de fábrica
     "0.3.1": {
       atual: JSON.stringify({

@@ -5,7 +5,7 @@ import { loop, armada, trocarFaixas, primeiroIdLivre, temSom, naLista, naFaixa }
 import { som, somDaBateria, aplicar } from "./som.js";
 import { VERSAO, guardar, abrirTexto, casa } from "./guardar.js";
 import { lerPresets, nasPredefinicoes } from "./predefinicoes.js";
-import { avisar } from "./janelas.js";
+import { avisar, abrir } from "./janelas.js";
 import { ir, nav } from "./navegacao.js";
 import { PARAMETROS } from "./parametros.js";
 import { sinal } from "./sinal.js";
@@ -80,15 +80,21 @@ const AJUSTES = Object.values(PARAMETROS).filter(p => p.ajuste);
 const ajustes = () => ({ versao: VERSAO, ...Object.fromEntries(AJUSTES.map(({ id, ajuste }) => [ajuste, typeof ler(id) === "number" ? casa(ler(id)) : ler(id)])) });
 aoMudar.ouvir(() => {
   if (!lido || relogio) return;
-  relogio = setTimeout(() => { relogio = null; guardarSeMudou("atual", som()); guardarSeMudou("app", ajustes()); }, 1000);
+  relogio = setTimeout(guardarAgora, 1000);
 });
+export function guardarAgora() {
+  clearTimeout(relogio); relogio = null;
+  guardarSeMudou("atual", som()); guardarSeMudou("app", ajustes());
+}
 
 export function lerSalvos(d) {
-  const app = abrirTexto(d.app) || {};
+  const app = abrirTexto(d.app) || {}, novo = !Object.keys(d).length;       // novo: a primeira vez neste computador
   lerPresets(d.predefinicoes);
   aplicar(abrirTexto(d.atual));
   AJUSTES.forEach(({ id, ajuste }) => { if (app[ajuste] !== undefined && !(ajuste === "volume" && app.volumeAoIniciar === 0)) mudar(id, app[ajuste]); });
+  if (!novo && app.configurado === undefined) mudar("geral.configurado", 1);      // quem já usava uma versão anterior
   if (!lido && ler("interface.inicio") !== nav.pagina) ir(ler("interface.inicio"));
+  if (!lido && !ler("geral.configurado")) abrir("inicio");
   guardado.atual = JSON.stringify(som());
   guardado.app = JSON.stringify(ajustes());
   lido = true;

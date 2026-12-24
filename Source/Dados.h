@@ -23,6 +23,18 @@ struct Dados
     juce::File pasta() const { return app.getChildFile ("dados"); }
     juce::File copias() const { return pasta().getChildFile ("copias"); }
 
+    // as pastas dos loops salvos, sem as sobras de uma gravação interrompida
+    juce::Array<juce::File> loopsSalvos() const
+    {
+        auto r = loops.findChildFiles (juce::File::findDirectories, false);
+        r.removeIf ([] (const juce::File& p)
+        {
+            const auto n = p.getFileName();
+            return ! p.getChildFile ("projeto.json").existsAsFile() || n.endsWith (".guardando") || n.endsWith (".salvando") || n.contains (".antigo");
+        });
+        return r;
+    }
+
     void salvar (const juce::String& chave, const juce::String& texto) const
     {
         pasta().createDirectory();
@@ -55,13 +67,13 @@ struct Dados
         for (int i = 5; i < todas.size(); ++i) todas[i].deleteRecursively();
     }
 
-private:
     static bool valido (const juce::String& texto)
     {
         juce::var v;
         return juce::JSON::parse (texto, v).wasOk() && (v.isObject() || v.isArray());
     }
 
+private:
     juce::Array<juce::File> copiasDaMaisNova() const
     {
         auto r = copias().findChildFiles (juce::File::findDirectories, false);

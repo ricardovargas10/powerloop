@@ -17,6 +17,22 @@
 .af-cordas span { flex: 0 1 48px; padding: 10px 0; border-radius: var(--canto-botao); background: var(--painel-2); font-weight: 500; text-align: center; }
 .af-cordas span.on { background: var(--texto); color: var(--sobre-claro); }
 .af-pe { margin-top: 20px; font-size: var(--letra-botao); color: var(--texto-2); }
+/* configuração inicial */
+.in-box .t1 { margin: 4px 0 6px; }
+.in-box .bt.liso { padding: 0; }
+.in-corpo { margin: 22px 0; min-height: 214px; }
+.in-corpo > div, .in-corpo [data-entrada] { display: flex; flex-direction: column; gap: 14px; }
+.in-corpo .seg { align-self: flex-start; }
+.in-corpo .ajuste { border: 0; padding: 0; min-height: 0; }
+.sinal-entrada { background: var(--painel-2); border-radius: var(--canto-painel); padding: 16px 20px 20px; }
+.sinal-entrada .linha { min-height: 24px; margin-bottom: 10px; }
+.sinal-entrada .xs { margin-top: 10px; }
+.sinal-entrada .xs:empty { display: none; }
+.sinal-entrada .nivel { display: block; width: 100%; height: 12px; border-radius: 6px; }
+.sinal-entrada.tem .t3 { color: var(--certo); }
+/* licenças */
+.li-box { width: 720px; }
+.li-box pre { font: 400 var(--letra-dica)/1.5 var(--letra); color: var(--texto-2); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 /* compensação de gravação */
 .sc-dica { margin: 4px 0 18px; }
 .sc-calibrar { width: 100%; margin-bottom: 14px; }
@@ -24,5 +40,5 @@
 .sc-box .m-row .bt { background: var(--linha); }
 .sc-valor { white-space: nowrap; width: 72px; flex: none; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sc-box .m-new { margin: 14px 0 0; }
-@container app (max-width: 480px) { .modal-box { padding: 18px; } .sc-box .m-row { gap: 8px; padding: 12px; } .sc-valor { width: 64px; } }
+@container app (max-width: 480px) { .modal-box { padding: 18px; } .in-box .regua { grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; } .in-box .regua input { grid-column: 1 / -1; grid-row: 2; } .sc-box .m-row { gap: 8px; padding: 12px; } .sc-valor { width: 64px; } }
 @container app (max-height: 520px) { .af-nota { font-size: 72px; } .af-escala { height: 40px; margin-top: 12px; } .af-pe { margin-top: 10px; } }

@@ -1,38 +1,36 @@
-// Ajustes: áudio, transmissão, desempenho, atalhos, interface e a versão do programa.
+// Ajustes: áudio, transmissão, desempenho, atalhos, interface e sobre.
 import { componente, tecla } from "./componente.js";
-import { lista, campoLista } from "./lista.js";
+import { lista } from "./lista.js";
+import { ajuste, campo } from "./ajuste.js";
+import { linhaDoAparelho, ligarLinhaDoAparelho, linhaDoTeste, ligarTeste, nomes } from "./aparelho.js";
+import { sobre } from "./sobre.js";
 import { marcarAbas } from "./linha.js";
 import { medidor } from "./medidor.js";
 import { listaDeInstrumentos } from "./barra.js";
 import { ligarMaster } from "./transporte.js";
 import { mapaDeAtalhos } from "./mapa-de-atalhos.js";
-import { aparelhos as ap, nosAparelhos, naSituacao, situacao, latencia, nomeCurto, partesDoNome, escolherGuitarra, escolherMicrofone, escolherSaida, escolherTransmissao, ligarTransmissao, caboVirtual, escolherModo, escolherBuffer } from "../estado/aparelhos.js";
+import { aparelhos as ap, nosAparelhos, naSituacao, situacao, latencia, nomeCurto, escolherTransmissao, ligarTransmissao, caboVirtual, escolherModo, escolherBuffer } from "../estado/aparelhos.js";
 import { nav, naNavegacao, ir } from "../estado/navegacao.js";
 import { abrir } from "../estado/janelas.js";
 import { chave, ligarChaves, ligarReguas } from "./controles.js";
 import { ler, mudar, observar } from "../estado/estado.js";
 import { PAGINAS_INICIAIS, TAMANHOS_DA_INTERFACE } from "../estado/parametros.js";
 import { sincronia, naSincronia, pedirSincronia } from "../estado/sincronia.js";
-import { cmd, ouvir } from "../estado/ponte.js";
-import { sinal } from "../estado/sinal.js";
+import { programa, noPrograma, trocarTelaCheia } from "../estado/programa.js";
 import { T } from "../aparencia/textos.js";
 
-const A = T.ajustes, naJanela = sinal(), programa = { cheia: false, versao: "" };
-ouvir("janela", d => { programa.cheia = d.telaCheia; programa.versao = d.versao; naJanela.avisa(); });
-
-const ajuste = (nome, controle, { detalhe = "", e = "", curto } = {}) => `<div class="ajuste${curto ? " curto" : ""}"><div><p class="t3">${nome}</p><p class="xs"${e ? ` data-e="${e}"` : ""}>${detalhe}</p></div>${controle}</div>`;
-const campo = (e, rotulo) => campoLista({ e, rotulo, classes: "dd-campo", botao: "campo" });
+const A = T.ajustes;
 const html = () => `
 <div class="secoes">
   <div class="lado" role="tablist" aria-label="${A.titulo}">${Object.entries(A.secoes).map(([id, nome]) => `<button role="tab" data-aba="${id}">${nome}</button>`).join("")}</div>
   <div class="secao-aberta">
     <section class="caixa" data-secao="audio">
       ${ajuste(A.instrumento, campo("ddInstrumento", A.instrumento))}
-      ${ajuste(A.entrada, campo("ddGuitarra", A.entrada), { e: "subGuitarra" })}
-      ${ajuste(A.microfone, campo("ddVoz", A.microfone), { e: "subVoz" })}
-      ${ajuste(A.saida, campo("ddSaida", A.saida), { e: "subSaida" })}
+      ${linhaDoAparelho("guitarra")}
+      ${linhaDoAparelho("voz")}
+      ${linhaDoAparelho("saida")}
       ${ajuste(A.master, `<input type="range" data-e="masterAjuste" min="0" max="100" aria-label="${A.master}">`)}
-      ${ajuste(A.testar, `<button class="bt" data-e="testarSaida">${A.reproduzirTeste}</button>`, { detalhe: A.subTestar, curto: true })}
+      ${linhaDoTeste}
       ${ajuste(A.volumeAoIniciar, chave("geral.volumeAoIniciar", A.volumeAoIniciar), { curto: true })}
     </section>
     <section class="caixa" data-secao="transmissao">
@@ -54,7 +52,7 @@ const html = () => `
       ${ajuste(A.tamanho, campo("ddTamanho", A.tamanho))}
       ${ajuste(A.semAnimacao, chave("interface.semAnimacao", A.semAnimacao), { curto: true })}
       ${ajuste(`${A.telaCheia} ${tecla("telaCheia")}`, `<button class="chave" role="switch" data-e="telaCheia" aria-label="${A.telaCheia}"></button>`, { curto: true })}</section>
-    <section class="caixa" data-secao="sobre">${ajuste(`<span data-e="versao"></span>`, "", { curto: true })}</section>
+    <section class="caixa" data-secao="sobre"></section>
   </div>
 </div>`;
 
@@ -62,37 +60,21 @@ export function ajustes() {
   const c = componente(html()), por = (e, cfg) => c.aoRemover(lista(c.$(e), cfg).remover), sub = (e, texto) => { c.$(e).textContent = texto; };
   const secoes = [...c.el.querySelectorAll("[data-secao]")], abas = [...c.el.querySelectorAll("[data-aba]")];
   c.el.querySelector('[data-secao="atalhos"]').append(c.usar(mapaDeAtalhos()));
+  c.el.querySelector('[data-secao="sobre"]').append(c.usar(sobre()));
 
   // ---------- áudio e transmissão ----------
-  const nomes = (l, escolhido) => l.map(n => ({ valor: n, titulo: nomeCurto(n), escolhida: n === escolhido })), ms = n => (n / ap.taxa * 1000).toFixed(1).replace(".", ",") + " ms";
-  const entrada = (escolha, automatica, nenhuma, escolher) => ({
-    rotulo: () => ap[escolha] === "" ? nenhuma : ap[escolha] === "auto" ? automatica : nomeCurto(ap[escolha]),
-    opcoes: () => [{ valor: "auto", titulo: automatica, escolhida: ap[escolha] === "auto" }, ...nomes(ap.entradas, ap[escolha]), { valor: "", titulo: nenhuma, escolhida: ap[escolha] === "" }],
-    escolher: o => escolher(o.valor), sinais: [nosAparelhos]
-  });
-  const windows = () => (ap.saidaEscolha || "windows") === "windows";
+  const ms = n => (n / ap.taxa * 1000).toFixed(1).replace(".", ",") + " ms";
   c.aoRemover(listaDeInstrumentos(c.$("ddInstrumento")).remover);
-  por("ddGuitarra", entrada("guitarraEscolha", A.automatica, A.nenhuma, escolherGuitarra));
-  por("ddVoz", entrada("vozEscolha", A.automatico, A.nenhum, escolherMicrofone));
-  por("ddSaida", { sinais: [nosAparelhos], escolher: o => escolherSaida(o.valor), rotulo: () => windows() ? A.padraoDoSistema : nomeCurto(ap.saidaEscolha),
-    opcoes: () => [{ valor: "windows", titulo: A.padraoDoSistema, escolhida: windows() }, ...nomes(ap.saidas, ap.saidaEscolha)] });
+  ["guitarra", "voz", "saida"].forEach(qual => ligarLinhaDoAparelho(c, qual)); ligarTeste(c);
   const transmite = () => ap.chamadaEscolha || ler("transmissao.aparelho"), ligada = c.$("transmissaoLigada");
   por("ddChamada", { sinais: [nosAparelhos], escolher: o => escolherTransmissao(o.valor), rotulo: () => transmite() ? nomeCurto(transmite()) : A.selecionar, opcoes: () => nomes(ap.saidas, transmite()) });
   c.ouvir(ligada, "click", () => ligarTransmissao(!ap.chamadaEscolha));
   ligarChaves(c); ligarReguas(c);
-  const testar = c.$("testarSaida");
-  c.ouvir(testar, "click", () => {
-    cmd("saida.teste"); testar.disabled = true; testar.textContent = A.reproduzindo;
-    setTimeout(() => { testar.disabled = false; testar.textContent = A.reproduzirTeste; }, 1500);
-  });
   ligarMaster(c, c.$("masterAjuste"));
-  const niveis = { subGuitarra: medidor("guitarra"), subVoz: medidor("voz"), subSaida: medidor("saida"), subEnvio: medidor("transmissao") };
-  Object.entries(niveis).forEach(([e, m]) => c.$(e).after(c.usar(m)));
-  const detectado = (escolha, qual, nada) => ap[escolha] !== "auto" ? "" : ap[qual] ? nomeCurto(ap[qual]) : nada;
+  c.$("subEnvio").after(c.usar(medidor("transmissao")));
   function aparelhosMudaram() {
-    sub("subGuitarra", detectado("guitarraEscolha", "guitarraDetectada", A.semInstrumento)); sub("subVoz", detectado("vozEscolha", "vozDetectada", A.semMicrofone));
     ligada.classList.toggle("on", !!ap.chamadaEscolha); ligada.setAttribute("aria-checked", String(!!ap.chamadaEscolha)); sub("subChamada", caboVirtual() ? A.notaTransmissao : A.semCabo);
-    sub("subSaida", windows() ? partesDoNome(ap.saidaWindows || ap.saida || "")[0] : ""); sub("subDriver", (A.drivers[ap.tipo] || ["", ""])[1]);
+    sub("subDriver", (A.drivers[ap.tipo] || ["", ""])[1]);
   }
   c.quando(nosAparelhos, aparelhosMudaram);
 
@@ -114,14 +96,14 @@ export function ajustes() {
   c.quando(naSituacao, mostrarLatencia); c.quando(nosAparelhos, mostrarLatencia); c.quando(naSituacao, mostrarUso); c.quando(naSincronia, mostrarSincronia);
   c.ouvir(c.$("abrirSincronia"), "click", () => abrir("sincronia"));
 
-  // ---------- interface e versão ----------
+  // ---------- interface ----------
   const doValor = (e, id, valores, titulo) => por(e, { sinais: [{ ouvir: f => observar(id, f) }], rotulo: () => titulo(ler(id)), escolher: o => mudar(id, o.valor), opcoes: () => valores.map(v => ({ valor: v, titulo: titulo(v), escolhida: v === ler(id) })) });
   doValor("ddInicio", "interface.inicio", PAGINAS_INICIAIS, id => T.paginas[id]);
   doValor("ddTamanho", "interface.tamanho", TAMANHOS_DA_INTERFACE, n => n + "%");
   const cheia = c.$("telaCheia");
-  c.ouvir(cheia, "click", () => cmd("telaCheia"));
-  const janelaMudou = () => { cheia.classList.toggle("on", programa.cheia); cheia.setAttribute("aria-checked", String(programa.cheia)); c.$("versao").textContent = A.versao(programa.versao); };
-  c.quando(naJanela, janelaMudou);
+  c.ouvir(cheia, "click", trocarTelaCheia);
+  const janelaMudou = () => { cheia.classList.toggle("on", programa.cheia); cheia.setAttribute("aria-checked", String(programa.cheia)); };
+  c.quando(noPrograma, janelaMudou);
 
   function mostrar() {
     const aba = nav.secoes.ajustes;

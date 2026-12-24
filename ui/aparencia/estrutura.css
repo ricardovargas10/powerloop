@@ -93,3 +93,4 @@ body { container: app / size; }
   .grava { width: 44px; height: 44px; }
 }
 @container app (max-height: 520px) and (min-width: 641px) and (max-width: 1007px) { .nav button { font-size: 0; gap: 0; } }
+@container app (max-height: 420px) and (min-width: 641px) { .nav button { min-height: 36px; } }      /* celular deitado: o menu inteiro à vista */

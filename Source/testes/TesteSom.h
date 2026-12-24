@@ -7,6 +7,7 @@
 #include "../Registro.h"
 #include "TesteLoop.h"
 #include "TestePedais.h"
+#include "TesteBackup.h"
 #include "TesteCorrecoes.h"
 
 // Teste interno (PowerLoop.exe --teste-som <pasta>): grava em WAV o som dos pedais com uma guitarra simulada
@@ -295,6 +296,9 @@ inline void rodar (const juce::File& folder)
         txt << (falhas == 0 ? "TUDO CERTO" : "FALHAS") << "\n";
         folder.getChildFile ("20-dados.txt").replaceWithText (txt);
     }
+
+    // backup e diagnóstico (0.4.6)
+    folder.getChildFile ("22-backup.txt").replaceWithText (TesteBackup::rodar (folder.getChildFile ("backup-teste")));
 
     // atalhos globais (0.2.9): conversão das teclas e um atalho de verdade disparado pelo Windows
 #if JUCE_WINDOWS

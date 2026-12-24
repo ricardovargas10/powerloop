@@ -13,6 +13,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.6] - 2026-12-24
+
+### Novo
+- **Configuração inicial** em 3 etapas: instrumento, saída e microfone, com indicação de sinal. Abre na primeira execução e pela Ajuda.
+- Página **Ajuda**, com guia, solução de problemas e busca.
+- **Backup** em Ajustes, Sobre: exportação e restauração de presets, loops, atalhos e ajustes.
+- **Diagnóstico** em arquivo de texto, para o suporte.
+- **Licenças** dos componentes de terceiros.
+
 ## [0.4.5] - 2026-12-24
 
 ### Novo

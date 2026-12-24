@@ -11,6 +11,7 @@ import { presets } from "../componentes/presets.js";
 import { biblioteca } from "../componentes/biblioteca.js";
 import { estudio } from "../componentes/em-breve.js";
 import { ajustes } from "../componentes/ajustes.js";
+import { ajuda } from "../componentes/ajuda.js";
 import { ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
@@ -34,5 +35,6 @@ export const PAGINAS = {
   biblioteca: () => [biblioteca()],
   estudio: () => [estudio()],
   ajustes: () => [titulo(P.ajustes), ajustes()],
+  ajuda: () => [titulo(P.ajuda), ajuda()],
   mais: () => [titulo(P.mais), mais()]
 };

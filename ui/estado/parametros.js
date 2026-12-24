@@ -113,6 +113,7 @@ numero("transmissao.nivel", 80, { ajuste: "transmissao.nivel", comando: enviar("
 escolha("transmissao.aparelho", "", v => typeof v === "string", { ajuste: "transmissao.aparelho" });      // o último usado, para religar
 escolha("interface.inicio", "palco", v => PAGINAS_INICIAIS.includes(v), { ajuste: "inicio" });
 escolha("interface.tamanho", 100, v => TAMANHOS_DA_INTERFACE.includes(v), { ajuste: "tamanho" });
+liga("geral.configurado", 0, { ajuste: "configurado", comando: null });      // a configuração inicial já foi concluída ou dispensada
 liga("interface.semAnimacao", 0, { ajuste: "semAnimacao", comando: null });
 liga("loop.contagem", 0, { comando: v => ["loop.contagem", !!v] });
 liga("loop.metronomo", 0, { comando: v => ["loop.metronomo", !!v] });

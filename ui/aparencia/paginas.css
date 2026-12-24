@@ -89,6 +89,22 @@
 .fader { position: relative; width: 8px; height: 96px; border-radius: 4px; background: var(--trilho-fenda); }
 .fader i { position: absolute; left: -12px; width: 32px; height: 16px; border-radius: 4px; background: linear-gradient(var(--pisar-1), var(--pisar-2) 48%, var(--pisar-porca) 50% 54%, var(--pisar-2) 56%); }
 
+/* Ajuda e licenças */
+.pilha > .busca { flex: none; }
+.ajuda { align-items: start; }
+.ajuda .caixa { padding: 16px 20px 6px; }
+.ajuda .t2 { margin-bottom: 6px; }
+.topico { border-top: 1px solid var(--linha); }
+.topico-nome { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; }
+.topico-nome .t3 { flex: 1; }
+.topico-nome .xs { flex: none; max-width: 55%; text-align: right; }
+.topico-nome .ic { width: 18px; height: 18px; color: var(--texto-3); }
+.topico.on .topico-nome .ic { transform: rotate(180deg); }
+.topico-corpo { padding: 0 0 18px; }
+.passos { padding-left: 20px; color: var(--texto-2); }
+.passos li { padding: 3px 0 3px 4px; }
+.passos + .bt { margin-top: 14px; }
+
 /* Ajustes */
 .secoes { display: grid; grid-template-columns: 200px minmax(0,1fr); gap: 24px; align-items: start; }
 .lado { display: flex; flex-direction: column; gap: 4px; }
@@ -98,6 +114,7 @@
 .ajuste.curto { grid-template-columns: minmax(0,1fr) auto; }
 .ajuste .xs:empty { display: none; }
 .ajuste .nivel { display: block; width: 160px; margin-top: 8px; }
+.ajuste.perguntando { grid-template-columns: minmax(0,1fr) auto; }
 .ajuste .linha input { flex: 1; }
 .ajuste .linha .num { width: 32px; text-align: right; }
 .medidas { gap: 32px; }
@@ -122,7 +139,7 @@
 }
 @container corpo (max-width: 620px) {
   .caixa { padding: 2px 16px; }
-  .ajuste { grid-template-columns: minmax(0,1fr); }
+  .ajuste, .ajuste.perguntando { grid-template-columns: minmax(0,1fr); }
   .m-lado { display: none; }
   .m-row .ask, .m-row .escreve { flex: 1 1 100%; }
   .m-row:has(> .ask), .m-row:has(> .escreve), .m-row[data-linha] { flex-wrap: wrap; }
@@ -137,3 +154,4 @@
   .m-keys .m-col { display: none; }
   .m-key > span { grid-column: 1 / -1; margin-top: 6px; }
 }
+@container corpo (max-width: 340px) { .ajuste.curto:has(> .linha) { grid-template-columns: minmax(0,1fr); } }

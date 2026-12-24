@@ -40,16 +40,16 @@ SAIDA = os.path.join(PASTA, "dist", "testes")
 
 # em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric
 TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (390, 844), (360, 640)]
-PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre")
-JANELAS = ("afinador", "sincronia", "corte", "instrumento")
+PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre", "ajuda")
+JANELAS = ("afinador", "sincronia", "corte", "instrumento", "inicio:1", "licencas")
 quadros = lambda quais, w, h: [(f"salvos=presets&cena=cheia&abrir={a}", w, h) for a in quais]
 IMAGENS = {
     "pedais": (4320, 3600, [("salvos=0.3.1&cena=cheia&abrir=timbre:" + p, 1440, 900) for p in ("gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "rev", "amp")]),
-    "computador": (5760, 3600, quadros(PAGINAS, 1440, 900)),
-    "janelas": (2880, 1800, quadros(JANELAS, 1440, 900)),
+    "computador": (5760, 4500, quadros(PAGINAS, 1440, 900)),
+    "janelas": (2880, 2700, quadros(JANELAS, 1440, 900)),
     "vertical": (3456, 1536, quadros(PAGINAS[:3] + ("ritmo",), 864, 1536)),
     "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
-    "celular": (3120, 1688, quadros((*PAGINAS[:6], "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio"), 390, 844)),
+    "celular": (3120, 1688, quadros((*PAGINAS[:6], "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio", "ajuda", "inicio:1"), 390, 844)),
 }
 ESCALAS = [(1920, 1080, 150), (1440, 900, 125), (1366, 768, 150), (1280, 720, 80), (864, 1536, 125), (390, 844, 90), (760, 900, 150), (500, 520, 150), (390, 844, 125)]      # com o tamanho da interface, em %
 GRUPOS = ("deitado", "em-pe", "tamanhos")      # um navegador para cada, ao mesmo tempo
@@ -115,6 +115,7 @@ def testar_organizacao():
     confere("toda cor e medida usada existe", not usadas - criadas, ", ".join(sorted(usadas - criadas)))
     textos = open(os.path.join(UI, "aparencia", "textos.js"), encoding="utf-8").read()
     codigos = set(re.findall(r'aviso \((?:[^;"]*\? )?"([^"]+)"', open(os.path.join(PASTA, "Source", "Main.cpp"), encoding="utf-8").read())) | set(re.findall(r'aviso \([^;]*: "([^"]+)"\)', open(os.path.join(PASTA, "Source", "Main.cpp"), encoding="utf-8").read()))
+    codigos |= set(re.findall(r'"(backup-[a-z-]+[a-z])"', open(os.path.join(PASTA, "Source", "Backup.h"), encoding="utf-8").read()))
     confere("todo aviso do programa tem texto", len(codigos) > 5 and all(f'"{c}":' in textos for c in codigos), ", ".join(c for c in codigos if f'"{c}":' not in textos))
 
 
@@ -126,7 +127,7 @@ def testar_pacote(exe):
         for a in arqs:
             p = os.path.join(raiz, a)
             confere(f"tela embutida igual à da pasta: {os.path.relpath(p, UI)}", open(p, "rb").read() in dados, "compilar de novo")
-    for a in ("geist.woff2", "geist-licenca.txt"):
+    for a in ("geist.woff2", "geist-licenca.txt", "licencas.json"):
         confere(f"{a} dentro do programa", open(os.path.join(PASTA, "assets", a), "rb").read() in dados)
     confere("sem caminhos de teste no programa", b"scratchpad" not in dados)
 
@@ -183,6 +184,10 @@ def testar_programa(exe, tmp):
     threading.Thread(target=confirmar_janelas, args=({"Exportar preset": None, "Importar presets": os.path.join(pasta, "Do teste.powerpreset"), "Exportar loop": None, "Pasta de destino": None}, vistas, fim), daemon=True).start()
     confere("abre, toca nos botões, exporta e importa um preset, salva, abre e exporta um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
     fim.set()
+    hoje = time.strftime("%Y-%m-%d")
+    copia = os.path.join(pasta, f"PowerLoop {hoje}.powerbackup")
+    vistas2, fim = [], threading.Event()
+    threading.Thread(target=confirmar_janelas, args=({"Salvar diagnóstico": None, "Exportar backup": None, "Restaurar backup": copia}, vistas2, fim), daemon=True).start()
 
     def wav(*nome):
         p = os.path.join(pasta, *nome)
@@ -195,7 +200,13 @@ def testar_programa(exe, tmp):
     separados = sorted(os.listdir(os.path.join(pasta, "0.2.12 aparado"))) if os.path.isdir(os.path.join(pasta, "0.2.12 aparado")) else []
     tem = [wav("0.2.12 aparado.wav")] + [wav("0.2.12 aparado", a) for a in separados]
     confere("exportação em WAV de 24 bits, com o tamanho do loop", vistas == ["Exportar preset", "Importar presets", "Exportar loop", "Pasta de destino"] and len(separados) == 3 and all(x == quer for x in tem), f"janelas {vistas}, arquivos {separados}, {tem}, esperado {quer}")
-    confere("aberto de novo, tudo volta como estava", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
+    confere("aberto de novo, tudo volta como estava; exporta e restaura um backup", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
+    fim.set()
+    dentro = sorted(zipfile.ZipFile(copia).namelist()) if os.path.isfile(copia) else []
+    confere("backup com os dados e os loops, sem sobras na pasta", {"powerloop.json", "dados/predefinicoes.json", "dados/atual.json", "loops/Última sessão/projeto.json", "loops/Última sessão/faixa-1.wav"} <= set(dentro) and zipfile.ZipFile(copia).testzip() is None and not os.path.exists(os.path.join(pasta, "restaurando")), str(dentro)[:300])
+    diag = os.path.join(pasta, f"PowerLoop diagnóstico {hoje}.txt")
+    diag = open(diag, encoding="utf-8-sig").read() if os.path.isfile(diag) else ""
+    confere("diagnóstico com versão, som e registro, sem a pasta da pessoa", diag.startswith(f"PowerLoop {versao()}") and "Áudio" in diag and "registro.txt" in diag and "PowerLoop fechado" in diag and os.path.expanduser("~").lower() not in diag.lower(), diag[:200])
     confere("abre os aparelhos de som do computador (com volume zero)", *(lambda f: (not f, "; ".join(f)))(rodar(3)))
     def faixas(nome):
         p = os.path.join(pasta, "Loops", nome, "projeto.json")
@@ -231,7 +242,7 @@ def testar_som(exe, tmp):
         return open(p, encoding="utf-8-sig").read().strip().replace("\r\n", "\n") if os.path.isfile(p) else ""
 
     confere("versão do programa", txt("0-versao.txt") == versao(), f"{txt('0-versao.txt') or 'nenhuma'}, no CMakeLists.txt {versao()}")
-    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt"), ("dados salvos e cópias de segurança", "20-dados.txt"), ("saída limpa, botões suaves, proteções e calibração", "21-correcoes.txt")):
+    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt"), ("dados salvos e cópias de segurança", "20-dados.txt"), ("saída limpa, botões suaves, proteções e calibração", "21-correcoes.txt"), ("backup, restauração e diagnóstico", "22-backup.txt")):
         t = txt(arq)
         confere(nome, t.endswith("TUDO CERTO"), "; ".join(re.findall(r"^FALHOU (.*)$", t, re.M)) or "sem resultado")
     confere("atalhos globais do Windows", txt("16-atalhos.txt").endswith("recusadas: nenhuma | disparou: teste"), txt("16-atalhos.txt")[-90:])

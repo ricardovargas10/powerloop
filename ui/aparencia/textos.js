@@ -1,7 +1,7 @@
 // Os textos do app. Mudar uma frase é mudar aqui.
 // Os nomes dos pedais, dos controles e dos modos ficam na lista de parâmetros (estado/parametros.js).
 export const T = {
-  paginas: { nome: "Principal", palco: "Palco", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", estudio: "Estúdio", ajustes: "Ajustes", mais: "Mais" },
+  paginas: { nome: "Principal", palco: "Palco", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", estudio: "Estúdio", ajustes: "Ajustes", ajuda: "Ajuda", mais: "Mais" },
   topo: { anterior: "Preset anterior", proximo: "Próximo preset", escolher: "Escolher preset", nenhum: "Selecionar preset", salvar: "Salvar", dicaSalvar: "Salvar o som atual como preset", entrada: "Entrada", afinador: "Afinador" },
   transporte: {
     nome: "Transporte", gravar: "Gravar", encerrar: "Encerrar gravação", reproduzir: "Reproduzir", parar: "Parar", desfazer: "Desfazer", posicao: "Posição",
@@ -97,6 +97,46 @@ export const T = {
     situacao: { semSaida: "Saída indisponível", semEntrada: "Entrada desativada", semInstrumento: "Sem instrumento" },
     telaCheia: "Tela cheia", versao: v => "PowerLoop " + v
   },
+  inicio: {
+    titulo: "Configuração inicial", etapa: (n, total) => `Etapa ${n} de ${total}`, depois: "Configurar depois", voltar: "Voltar", continuar: "Continuar", concluir: "Concluir", concluida: "Configuração concluída",
+    etapas: {
+      instrumento: ["Conecte o instrumento", "Selecione a entrada e toque algumas notas."],
+      saida: ["Selecione a saída", "Reproduza o teste e ajuste o Master."],
+      microfone: ["Conecte o microfone", "Opcional. Usado para voz e violão."]
+    },
+    sinal: { aguardando: "Aguardando sinal", detectado: "Sinal detectado", alto: "Sinal alto", db: n => (n < 0 ? "−" : "") + Math.abs(n) + " dB" }
+  },
+  backup: {
+    nome: "Backup", detalhe: "Presets, loops, atalhos e ajustes", exportar: "Exportar backup", restaurar: "Restaurar backup", botaoRestaurar: "Restaurar",
+    exportando: p => `Exportando, ${p}%`, restaurando: p => `Restaurando, ${p}%`, exportado: nome => "Exportado: " + nome, restaurado: "Backup restaurado",
+    confirmar: d => `Restaurar o backup de ${new Date(d.criado).toLocaleDateString("pt-BR")}, com ${d.presets} ${d.presets === 1 ? "preset" : "presets"} e ${d.loops} ${d.loops === 1 ? "loop" : "loops"}? Presets, atalhos e ajustes atuais serão substituídos. Loops atuais serão mantidos.`
+  },
+  diagnostico: { nome: "Diagnóstico", detalhe: "Registro técnico para o suporte", salvar: "Salvar arquivo", titulo: "Salvar diagnóstico" },
+  licencas: { nome: "Licenças", detalhe: "Componentes de terceiros", ver: "Ver licenças" },
+  // vai: a página e a seção que o botão abre; abre: a janela
+  ajuda: {
+    buscar: "Buscar na ajuda", nada: "Nenhum resultado", limpar: "Limpar busca", configuracao: "Configuração inicial", subConfiguracao: "Instrumento, saída e microfone", iniciar: "Iniciar", subAtalhos: "Teclas do programa e globais",
+    grupos: { guia: "Guia", problemas: "Solução de problemas" },
+    assuntos: {
+      guia: [
+        { titulo: "Gravar um loop", vai: "loops", botao: "Abrir Loops", passos: ["Em Loops, selecione Gravar na faixa 1 e toque.", "Selecione Gravar novamente para encerrar. Esse ponto define a duração do loop.", "Grave as demais faixas. Todas têm a mesma duração e são reproduzidas juntas.", "Em uma faixa gravada, Gravar adiciona uma camada. Desfazer remove a última."] },
+        { titulo: "Montar a pedaleira", vai: "timbre", botao: "Abrir Timbre", passos: ["Em Timbre, selecione Adicionar pedal e escolha o efeito.", "Selecione o pedal na cadeia para ajustar os controles.", "O pisante liga e desliga o efeito."] },
+        { titulo: "Salvar e carregar presets", vai: "presets", botao: "Abrir Presets", passos: ["Selecione Salvar, na barra superior, e informe o nome.", "Para carregar, selecione Carregar no cartão do preset.", "Os quatro primeiros presets têm atalho, de F1 a F4 no mapa padrão."] },
+        { titulo: "Transmitir para Discord e OBS", vai: "ajustes:transmissao", botao: "Abrir Transmissão", passos: ["Em Ajustes, Transmissão, selecione o dispositivo de um cabo virtual e ligue a chave.", "Selecione o conteúdo: instrumento, voz, loops e bateria.", "No outro programa, selecione o mesmo dispositivo como microfone.", "O metrônomo e a contagem são reproduzidos somente no monitor."] },
+        { titulo: "Afinar o instrumento", abre: "afinador", botao: "Abrir Afinador", passos: ["Abra o Afinador e toque uma corda por vez.", "Aperte ou solte a corda até a indicação Afinado.", "A saída permanece em mudo enquanto o Afinador está aberto."] },
+        { titulo: "Migrar para outro computador", vai: "ajustes:sobre", botao: "Abrir Backup", passos: ["Em Ajustes, Sobre, exporte o backup.", "No outro computador, selecione Restaurar e abra o arquivo.", "Entradas, saídas e latência são configuradas em cada computador."] }
+      ],
+      problemas: [
+        { titulo: "Sem som", vai: "ajustes:audio", botao: "Abrir Áudio", passos: ["Confira o nível do Master.", "Em Ajustes, Áudio, selecione a saída e reproduza o teste.", "Feche o Afinador: ele mantém a saída em mudo."] },
+        { titulo: "Instrumento sem sinal", vai: "ajustes:audio", botao: "Abrir Áudio", passos: ["Confira o cabo e o volume do instrumento.", "Em Ajustes, Áudio, selecione a entrada e observe o medidor.", "Violão e voz usam o microfone.", "No Noise Gate, reduza o Limite: valores altos cortam notas fracas."] },
+        { titulo: "Latência alta", vai: "ajustes:desempenho", botao: "Abrir Desempenho", passos: ["Em Ajustes, Desempenho, selecione o driver Baixa latência ou Exclusivo.", "Selecione um buffer menor.", "Use fone com fio. Conexões Bluetooth adicionam latência."] },
+        { titulo: "Estalos ou falhas no áudio", vai: "ajustes:desempenho", botao: "Abrir Desempenho", passos: ["Em Ajustes, Desempenho, observe Uso da CPU e Falhas de áudio.", "Selecione um buffer maior.", "Feche programas com alto uso da CPU."] },
+        { titulo: "Gravação fora do tempo", abre: "sincronia", botao: "Abrir Compensação", passos: ["Aproxime o fone do captador ou do microfone e selecione Calibrar.", "Se necessário, ajuste o valor em passos de 1 ms."] },
+        { titulo: "Microfonia na voz", vai: "voz", botao: "Abrir Voz", passos: ["Use fone de ouvido com a Monitoração ligada.", "Com caixas de som, desligue a Monitoração."] },
+        { titulo: "Atalho global sem resposta", vai: "ajustes:atalhos", botao: "Abrir Atalhos", passos: ["Em Ajustes, Atalhos, os atalhos em vermelho estão em uso por outro programa.", "Selecione o atalho e pressione outra combinação com Ctrl ou Alt."] }
+      ]
+    }
+  },
   atalhos: {
     dica: "Atalhos globais funcionam com o PowerLoop em segundo plano.", dicaTecla: "Pressione a tecla. Esc cancela, Delete remove.", restaurar: "Restaurar padrão",
     grupos: { loop: "Loops", bateria: "Ritmo", pedais: "Pedais", predefinicoes: "Presets", voz: "Voz", geral: "Geral" },
@@ -127,6 +167,13 @@ export const T = {
     "faixa-gravando": "Indisponível durante a gravação",
     "faixa-nao-abriu": "Não foi possível abrir a gravação",
     "arquivo-nao-salvou": "Não foi possível salvar o arquivo",
+    "backup-em-andamento": "Backup em andamento",
+    "backup-nao-exportou": "Não foi possível exportar o backup",
+    "backup-muito-grande": "Os loops ultrapassam 4 GB, o limite do backup",
+    "backup-invalido": "Arquivo de backup inválido",
+    "backup-versao-nova": "Backup de uma versão mais recente do PowerLoop",
+    "backup-sem-espaco": "Espaço insuficiente em disco",
+    "backup-nao-restaurou": "Não foi possível restaurar o backup",
     "loop-nao-renomeou": "Não foi possível renomear o loop",
     "loop-nao-excluiu": "Não foi possível excluir o loop"
   },

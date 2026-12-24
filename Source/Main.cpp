@@ -3,6 +3,8 @@
 #include "motor/AudioEngine.h"
 #include "Dados.h"
 #include "Registro.h"
+#include "Backup.h"
+#include "Diagnostico.h"
 #include "AtalhosGlobais.h"
 #include "testes/TesteSom.h"
 
@@ -20,6 +22,7 @@ namespace
         if (path.endsWith (".png"))  return "image/png";
         if (path.endsWith (".svg"))  return "image/svg+xml";
         if (path.endsWith (".woff2")) return "font/woff2";
+        if (path.endsWith (".json")) return "application/json";
         return "application/octet-stream";
     }
 
@@ -102,6 +105,7 @@ public:
     {
         stopTimer();
         engine.stop();
+        fila.removeAllJobs (false, -1);          // um backup em andamento termina antes: o arquivo não fica pela metade
         Registro::escrever ("PowerLoop fechado");
     }
 
@@ -148,6 +152,8 @@ private:
         else if (action == "sincronia.pedir")    sendSincronia();
         else if (action == "sincronia.calibrar") { if ((bool) value) engine.calibrar(); else engine.cancelarCalibracao(); sendTransport(); }
         else if (action == "sincronia.ajuste")   engine.ajustarSincronia (value["qual"].toString() == "microfone", (double) value["ms"]);
+        else if (action.startsWith ("backup.")) cuidarDoBackup (action, value);
+        else if (action == "diagnostico.salvar") salvarDiagnostico (value);
         else if (action == "registro")      Registro::escrever ("Tela: " + value.toString().substring (0, 1000));
         else if (action == "pronto")        { sendDevices(); sendStatus(); sendStoredData(); sendLoopList(); sendWindowState(); }
         else if (action == "afinador")      engine.afinador.ligar ((bool) value);
@@ -170,6 +176,7 @@ private:
     {
         auto& g = engine.groove;
         const int id = (int) value["id"];
+        if (fazendo.isNotEmpty() && (action == "loop.salvar" || action == "loop.renomear" || action == "loop.excluir")) { aviso ("backup-em-andamento"); return true; }
 
         if (action == "bateria.bpm")            { g.setBpm ((float) (double) value); engine.setParam ("bpm", g.getBpm()); }
         else if (action == "bateria.modo")      g.setMode ((int) value);
@@ -275,10 +282,10 @@ private:
     }
 
     // o programa manda só o código; o texto fica em ui/aparencia/textos.js
-    void aviso (const char* codigo)
+    void aviso (const juce::String& codigo)
     {
-        if (juce::String (codigo).contains ("-nao-")) Registro::escrever (juce::String ("Aviso: ") + codigo);
-        browser.emitEventIfBrowserIsVisible ("aviso", juce::String (codigo));
+        if (codigo.contains ("-nao-")) Registro::escrever ("Aviso: " + codigo);
+        browser.emitEventIfBrowserIsVisible ("aviso", codigo);
     }
 
     static juce::String cleanName (const juce::String& s)
@@ -341,10 +348,9 @@ private:
     void sendLoopList()
     {
         juce::Array<juce::var> list;
-        for (auto& dir : loopsFolder().findChildFiles (juce::File::findDirectories, false))
+        for (auto& dir : dados.loopsSalvos())
         {
             auto json = dir.getChildFile ("projeto.json");
-            if (! json.existsAsFile()) continue;
             auto p = juce::JSON::parse (json);
             const auto& lp = p["loop"];
             double seg = (double) lp["taxa"] > 0 ? (double) lp["len"] : 0.0;
@@ -391,6 +397,7 @@ private:
     // A gravação em andamento fica guardada sozinha, como um loop salvo. A da sessão anterior passa para o segundo nome.
     void guardarSessao (const juce::var& v)
     {
+        if (fazendo.isNotEmpty()) { sessaoDepois = v; return; }              // os loops estão sendo lidos: fica para quando o backup terminar
         auto& g = engine.groove;
         const auto pasta = loopsFolder().getChildFile (cleanName (v["nome"].toString())), antes = loopsFolder().getChildFile (cleanName (v["anterior"].toString()));
         if (pasta == loopsFolder() || g.ocupado() || ! g.hasAudio()) return;
@@ -438,7 +445,76 @@ private:
     juce::File pastaInicial() const { return pastaEscolhida == juce::File() ? loopsFolder().getParentDirectory() : pastaEscolhida; }
     static juce::File comExtensao (const juce::File& f, const juce::String& ext) { return f.hasFileExtension (ext) ? f : f.getSiblingFile (f.getFileName() + "." + ext); }
 
-    // um texto da tela em um arquivo: { titulo, nome, extensao, texto }
+    // ----- backup: a leitura e a gravação ficam em outra thread, sem parar o som nem a tela -----
+    void cuidarDoBackup (const juce::String& acao, const juce::var& v)
+    {
+        if (fazendo.isNotEmpty()) return aviso ("backup-em-andamento");
+        const juce::String tipo ("*.powerbackup");
+
+        if (acao == "backup.exportar")
+            escolher (v["titulo"], pastaInicial().getChildFile (cleanName (v["nome"].toString()) + ".powerbackup"), tipo, salvarUm, [this] (const juce::Array<juce::File>& r)
+            {
+                const auto destino = comExtensao (r[0], "powerbackup");
+                emSegundoPlano ("exportar", [this, destino] { return Backup::exportar (dados, destino, POWERLOOP_VERSAO, &andou); },
+                                [this, destino] { browser.emitEventIfBrowserIsVisible ("backupExportado", destino.getFileName()); });
+            });
+        else if (acao == "backup.abrir")
+            escolher (v["titulo"], pastaInicial(), tipo, B::openMode | B::canSelectFiles, [this] (const juce::Array<juce::File>& r)
+            {
+                const auto f = Backup::conferir (r[0]);
+                if (f.erro.isNotEmpty()) return aviso (f.erro);
+                backupAberto = r[0];
+                auto* o = new juce::DynamicObject();
+                o->setProperty ("nome", r[0].getFileName()); o->setProperty ("criado", f.criado); o->setProperty ("presets", f.presets); o->setProperty ("loops", f.loops);
+                browser.emitEventIfBrowserIsVisible ("backupAberto", juce::var (o));
+            });
+        else if (acao == "backup.restaurar" && backupAberto != juce::File())
+        {
+            const auto solto = loopsFolder().getSiblingFile ("restaurando");
+            emSegundoPlano ("restaurar", [this, solto] { return Backup::extrair (backupAberto, solto, &andou); }, [this, solto]
+            {
+                if (const auto erro = Backup::aplicar (dados, solto); erro.isNotEmpty()) aviso (erro);
+                else browser.emitEventIfBrowserIsVisible ("dadosRestaurados", dados.ler());
+                sendLoopList();
+            });
+        }
+    }
+
+    // trabalho devolve "" ou o código do aviso; feito roda na thread da tela, se deu certo
+    void emSegundoPlano (const juce::String& qual, std::function<juce::String()> trabalho, std::function<void()> feito)
+    {
+        andou = 0; fazendo = qual;
+        sendAndamento();
+        fila.addJob ([eu = juce::Component::SafePointer<MainComponent> (this), trabalho = std::move (trabalho), feito = std::move (feito)]
+        {
+            const auto erro = trabalho();
+            juce::MessageManager::callAsync ([eu, feito, erro]
+            {
+                if (eu == nullptr) return;
+                eu->fazendo.clear();
+                eu->sendAndamento();
+                if (erro.isEmpty()) feito(); else eu->aviso (erro);
+                if (! eu->sessaoDepois.isVoid()) eu->guardarSessao (std::exchange (eu->sessaoDepois, juce::var()));
+            });
+        });
+    }
+    void sendAndamento()
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("fazendo", fazendo); o->setProperty ("andou", andou);
+        browser.emitEventIfBrowserIsVisible ("backupAndamento", juce::var (o));
+    }
+
+    void salvarDiagnostico (const juce::var& v)
+    {
+        auto comTexto = std::make_unique<juce::DynamicObject>();
+        for (auto& p : v.getDynamicObject()->getProperties()) comTexto->setProperty (p.name, p.value);
+        comTexto->setProperty ("extensao", "txt");
+        comTexto->setProperty ("texto", Diagnostico::texto (dados, POWERLOOP_VERSAO, engine.describeDevices(), situacao()));
+        salvarArquivo (juce::var (comTexto.release()));
+    }
+
+    // um texto em um arquivo: { titulo, nome, extensao, texto }
     void salvarArquivo (const juce::var& v)
     {
         const auto ext = cleanName (v["extensao"].toString());
@@ -487,7 +563,9 @@ private:
         browser.emitEventIfBrowserIsVisible ("dispositivos", engine.describeDevices());
     }
 
-    void sendStatus()
+    void sendStatus() { browser.emitEventIfBrowserIsVisible ("status", situacao()); }
+
+    juce::var situacao()
     {
         auto s = engine.getStatus();
 
@@ -502,8 +580,7 @@ private:
         obj->setProperty ("placa", s.guitarDetected);
         obj->setProperty ("cpu", s.cpu);
         obj->setProperty ("falhas", s.falhas);
-
-        browser.emitEventIfBrowserIsVisible ("status", juce::var (obj));
+        return juce::var (obj);
     }
 
     void timerCallback() override
@@ -517,7 +594,8 @@ private:
         browser.emitEventIfBrowserIsVisible ("nivel", juce::var (obj));
         engine.groove.service();
         engine.cuidar();
-        if (const int g = engine.groove.guardaUmPouco (4.0); g == 1) sendLoopList();
+        if (fazendo.isNotEmpty()) { if (ticks % 4 == 0) sendAndamento(); }
+        else if (const int g = engine.groove.guardaUmPouco (4.0); g == 1) sendLoopList();
         sendTransport();
 
         if (engine.afinador.ligado.load() && ticks % 2 == 0)
@@ -570,6 +648,12 @@ private:
     bool sessaoComecou = false;
     juce::File pastaEscolhida;                         // a última, nas janelas de abrir e salvar, enquanto o programa está aberto
     std::unique_ptr<juce::FileChooser> seletor;
+
+    juce::String fazendo;                              // "exportar" ou "restaurar", enquanto o backup anda
+    double andou = 0;                                  // de 0 a 1. Escrito pela outra thread e só mostrado aqui
+    juce::File backupAberto;
+    juce::var sessaoDepois;
+    juce::ThreadPool fila { juce::ThreadPoolOptions{}.withNumberOfThreads (1) };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };

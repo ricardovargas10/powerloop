@@ -49,6 +49,13 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
         await new Promise(r => setTimeout(r, 2600)); E("btnSaveLoop").click();
         ok("loop novo mantém a última sessão", await ate(() => $$('[data-e="loopList"] .m-row').some(l => l.textContent.includes("Última sessão") && l.textContent.includes("2 faixas"))), $$('[data-e="loopList"] .m-row').map(l => l.textContent.trim().slice(0, 40)).join(" | "));
       }
+      const diz = texto => ate(() => texto.test(E("toast").textContent)), nomes = () => $$('[data-e="presetList"] .cartao').map(e => e.getAttribute("aria-label")).join("|"), eram = nomes(), quantos = $$('[data-e="loopList"] .m-row').length, naAba = s => $('[data-secao="sobre"] ' + s);
+      E("salvarDiagnostico").click(); ok("salva o diagnóstico, na janela do Windows", await diz(/Exportado: PowerLoop diagnóstico .*\.txt/), E("toast").textContent);
+      E("exportarBackup").click(); ok("exporta o backup, na janela do Windows", await diz(/Exportado: PowerLoop \d{4}-\d\d-\d\d\.powerbackup/), E("toast").textContent);
+      E("presetSalvar").click(); E("presetName").value = "Depois do backup"; E("presetAdd").click(); ok("mudou", nomes() !== eram); await new Promise(r => setTimeout(r, 1200));
+      E("restaurarBackup").click(); ok("mostra o que o arquivo tem", await ate(() => /Restaurar o backup de .*com 2 presets e \d+ loops/.test($('[data-secao="sobre"]').textContent)), $('[data-secao="sobre"]').textContent); naAba('[data-a="sim"]').click();
+      ok("restaura", await diz(/Backup restaurado/), E("toast").textContent); ok("presets do backup", nomes() === eram, nomes()); ok("os loops não se repetem", $$('[data-e="loopList"] .m-row').length === quantos, $$('[data-e="loopList"] .m-row').length + " de " + quantos);
+      ok("a configuração inicial não abre", E("inicio").hidden); E("verLicencas").click(); ok("licenças dentro do programa", await ate(() => $$('[data-e="licencasLista"] .topico').length > 15), $$('[data-e="licencasLista"] .topico').length);
     }
   } catch (e) { falhas.push("parou: " + e.message); }
   window.RESULTADO = JSON.stringify(falhas);
