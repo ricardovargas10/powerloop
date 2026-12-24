@@ -14,6 +14,7 @@
 .nav button.on { background: var(--painel-2); color: var(--texto); }
 .nav button.on .ic { color: var(--destaque); }
 .nav .fim { margin-top: auto; }
+.nav small { margin-left: auto; font-size: var(--letra-tecla); color: var(--texto-3); font-weight: 400; }
 .nav .so-telefone { display: none; }
 
 /* barra superior: as listas dela abrem por cima da página */
@@ -59,7 +60,7 @@
 @container app (max-width: 1007px) {
   .casca { grid-template-columns: 84px minmax(0,1fr); }
   .logo { justify-content: center; padding: 2px 0 12px; }
-  .logo span { display: none; }
+  .logo span, .nav small { display: none; }
   .nav { padding: 14px 8px; }
   .nav button { flex-direction: column; gap: 4px; justify-content: center; min-height: 56px; padding: 6px 2px; font-size: var(--letra-tecla); }
   .topo, .trans { padding: 0 16px; }
@@ -87,7 +88,7 @@
   .casca { grid-template-rows: 52px minmax(0,1fr) 60px; }
   .nav { padding: 6px 8px; gap: 0; }
   .logo { display: none; }
-  .nav button { min-height: 44px; }
+  .nav button { min-height: 40px; }
   .grava { width: 44px; height: 44px; }
 }
 @container app (max-height: 520px) and (min-width: 641px) and (max-width: 1007px) { .nav button { font-size: 0; gap: 0; } }

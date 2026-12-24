@@ -16,6 +16,8 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       ok("som de fábrica", valor("gate.limite") === "-44 dB", valor("gate.limite"));
       $(".tablado .p-fuzz .pisa").click(); $('[data-pedal="comp"]').click(); E("pedalTirar").click(); E("bpmUp").click(); E("volGeral").value = 35; E("volGeral").dispatchEvent(new Event("input"));
       E("presetSalvar").click(); ok("página de Presets", !$('[data-pagina="presets"]').hidden); E("presetName").value = "Do teste"; E("presetAdd").click();
+      const avisou = texto => ate(() => texto.test(E("toast").textContent)), menu = $('[data-e="presetList"] .mais-acoes'); menu.querySelector(".dd-btn").click(); [...menu.querySelectorAll(".dd-opt")].find(o => o.textContent === "Exportar").click();
+      ok("exporta um preset, na janela do Windows", await avisou(/Exportado: Do teste\.powerpreset/), E("toast").textContent); E("presetImportar").click(); ok("importa o mesmo arquivo", await avisou(/"Do teste 2" importado/) && $$('[data-e="presetList"] .cartao').length === 2, E("toast").textContent);
       E("btnSaveLoop").click();
       ok("lista de loops", await ate(() => $$('[data-e="loopList"] .m-row').length === 5), $$('[data-e="loopList"] .m-row').length);
       $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("0.2.12 aparado")).querySelector('[data-a="abrir"]').click();

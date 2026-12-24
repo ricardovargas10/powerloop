@@ -57,7 +57,7 @@
       const { ir } = await import("/estado/navegacao.js");
       await document.fonts.ready; await espera(100);
       anota("estrutura", [".nav", ".topo", ".trans"].flatMap(s => confere(document.querySelector(s)))); r.push(...confereListas(document.querySelector(".topo"), "barra"));
-      const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets", "biblioteca:loops", "biblioteca:gravadas", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "mais"];
+      const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets:todos", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "mais"];
       for (const p of PAGINAS) {
         ir(...p.split(":")); await espera(15);
         const pagina = document.querySelector(`.pagina:not([hidden])`);
@@ -69,7 +69,9 @@
       E("btnNovo").click(); anota("loop novo", confere(document.querySelector(".cabeca"))); E("novoNao").click();
       ir("timbre"); for (const b of $$("[data-pedal]")) { b.click(); await espera(5); anota("pedal " + b.dataset.pedal, confere(E("destaque"))); } anota("todos os pedais", confere(E("cadeia").parentElement)); document.querySelector(".elo-amp").click(); await espera(5); anota("amplificador", confere(E("destaque")));
       ir("palco"); await espera(15); anota("palco com todos os pedais", confere(document.querySelector(".palco")));
-      const pr = document.querySelector("#presetList, [data-e=presetList]"); ir("presets"); pr.querySelector('[data-a="excluir"]').click(); anota("confirmando", confere(pr)); pr.querySelector('[data-a="nao"]').click(); pr.querySelector('[data-a="renomear"]').click(); anota("renomeando", confere(pr)); pr.querySelector('[data-a="nao"]').click();
+      const pr = document.querySelector("#presetList, [data-e=presetList]"); const acao = (lugar, titulo) => { lugar.querySelector(".mais-acoes .dd-btn").click(); [...lugar.querySelectorAll(".dd-opt")].find(o => o.textContent.startsWith(titulo)).click(); };
+      for (const [pagina, qual] of [["presets:todos", () => pr.children[6]], ["biblioteca:loops", () => E("loopList").firstElementChild]]) { ir(...pagina.split(":")); await espera(10); const l = qual(); for (const x of ["Excluir", "Renomear", "Substituir"]) { acao(l, x); anota(`${pagina}, ${x}`, confere(l)); l.querySelector('[data-a="nao"]').click(); } }
+      ir("presets", "todos", true); await espera(20); anota("salvando um preset", confere(document.querySelector(".pagina:not([hidden])"))); ir("biblioteca", "loops", true); await espera(20); anota("salvando um loop", confere(document.querySelector(".pagina:not([hidden])")));
       E("btnAfinador").click(); await espera(20); r.push(...confereJanela("afinador")); E("afinador").querySelector('[data-e="fechar"]').click();
       E("abrirSincronia").click(); await espera(20); r.push(...confereJanela("sincronia")); E("sincronia").querySelector('[data-e="fechar"]').click();
       MOTOR.emitir("aviso", "loop-ja-existe"); const av = caixa(E("toast")); if (av.left < 0 || av.right > innerWidth || av.bottom > caixa(document.querySelector(".trans")).top + 1) r.push("aviso por cima do transporte ou fora da janela");

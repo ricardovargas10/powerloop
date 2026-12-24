@@ -57,7 +57,7 @@ struct Groove::Gravador
     ~Gravador() { writer.reset(); if (tmp.exists()) tmp.deleteRecursively(); }
 };
 
-std::shared_ptr<Groove::Gravador> Groove::preparaGravador (const juce::File& folder, const char* sufixo, const juce::var& faixas, const juce::var& extra)
+std::shared_ptr<Groove::Gravador> Groove::preparaGravador (const juce::File& folder, const char* sufixo, const juce::var& faixas, const juce::var& extra, const juce::var& ficha)
 {
     auto g = std::make_shared<Gravador>();
     g->folder = folder;
@@ -105,6 +105,7 @@ std::shared_ptr<Groove::Gravador> Groove::preparaGravador (const juce::File& fol
 
     auto* root = new juce::DynamicObject();
     root->setProperty ("versao", 3);
+    if (auto* f = ficha.getDynamicObject()) for (auto& p : f->getProperties()) root->setProperty (p.name, p.value);      // id e hora: ver fichaDoLoop
     root->setProperty ("loop", juce::var (lp));
     root->setProperty ("faixas", list);
     root->setProperty ("extra", extra);
@@ -160,9 +161,9 @@ bool Groove::fechaGravador (Gravador& g)
     return true;
 }
 
-bool Groove::saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra)
+bool Groove::saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra, const juce::var& ficha)
 {
-    auto g = preparaGravador (folder, ".salvando", faixas, extra);
+    auto g = preparaGravador (folder, ".salvando", faixas, extra, ficha);
     if (g == nullptr) return false;
     while (g->qual < g->arquivos.size())
         if (! gravaPedaco (*g)) return false;
@@ -170,11 +171,11 @@ bool Groove::saveProject (const juce::File& folder, const juce::var& faixas, con
 }
 
 // ---------- a sessão, guardada aos poucos (thread da tela) ----------
-bool Groove::comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra)
+bool Groove::comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra, const juce::var& ficha)
 {
     guardando = nullptr;
     if (ocupado() || laco.cheio <= 0) return false;
-    guardando = preparaGravador (folder, ".guardando", faixas, extra);
+    guardando = preparaGravador (folder, ".guardando", faixas, extra, ficha);
     return guardando != nullptr;
 }
 

@@ -6,7 +6,7 @@ import { icone } from "./icones.js";
 import { ler, mudar, observar } from "../estado/estado.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
 import { naSituacao, nosAparelhos, latencia } from "../estado/aparelhos.js";
-import { predefinicoes, nasPredefinicoes, usarVizinho } from "../estado/salvos.js";
+import { predefinicoes, nasPredefinicoes, usarVizinho } from "../estado/predefinicoes.js";
 import { abrir } from "../estado/janelas.js";
 import { ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";

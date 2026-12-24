@@ -1,7 +1,7 @@
-// Qual página está na tela e, na Biblioteca e nos Ajustes, qual seção. digitar: a página abre com o campo do nome pronto.
+// Qual página está na tela e, nos Presets, na Biblioteca e nos Ajustes, qual seção. digitar: a página abre com o campo do nome pronto.
 import { sinal } from "./sinal.js";
 
-export const nav = { pagina: "palco", secoes: { biblioteca: "loops", ajustes: "audio" }, digitar: false };
+export const nav = { pagina: "palco", secoes: { presets: "todos", biblioteca: "loops", ajustes: "audio" }, digitar: false };
 export const naNavegacao = sinal();
 
 export function ir(pagina, secao, digitar) {

@@ -542,8 +542,8 @@ public:
     int exportaFaixas (const juce::File& pasta, const juce::var& faixas) const;
 
     // pasta do loop: faixa-N.wav (as camadas somadas) + projeto.json. Todas as faixas têm o tamanho do loop inteiro.
-    bool saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra);
-    bool comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra);
+    bool saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra, const juce::var& ficha = {});
+    bool comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra, const juce::var& ficha = {});
     int guardaUmPouco (double ms);
 
     // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela (so >= 0: lê o som só dessa faixa)
@@ -982,7 +982,7 @@ private:
 
     // ---- arquivos ----
     struct Gravador;
-    std::shared_ptr<Gravador> preparaGravador (const juce::File& folder, const char* sufixo, const juce::var& faixas, const juce::var& extra);
+    std::shared_ptr<Gravador> preparaGravador (const juce::File& folder, const char* sufixo, const juce::var& faixas, const juce::var& extra, const juce::var& ficha);
     bool gravaPedaco (Gravador&);
     static bool fechaGravador (Gravador&);
     std::shared_ptr<Gravador> guardando;

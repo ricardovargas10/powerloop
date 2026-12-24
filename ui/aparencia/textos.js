@@ -1,7 +1,7 @@
 // Os textos do app. Mudar uma frase é mudar aqui.
 // Os nomes dos pedais, dos controles e dos modos ficam na lista de parâmetros (estado/parametros.js).
 export const T = {
-  paginas: { nome: "Principal", palco: "Palco", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", ajustes: "Ajustes", mais: "Mais" },
+  paginas: { nome: "Principal", palco: "Palco", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", estudio: "Estúdio", ajustes: "Ajustes", mais: "Mais" },
   topo: { anterior: "Preset anterior", proximo: "Próximo preset", escolher: "Escolher preset", nenhum: "Selecionar preset", salvar: "Salvar", dicaSalvar: "Salvar o som atual como preset", entrada: "Entrada", afinador: "Afinador" },
   transporte: {
     nome: "Transporte", gravar: "Gravar", encerrar: "Encerrar gravação", reproduzir: "Reproduzir", parar: "Parar", desfazer: "Desfazer", posicao: "Posição",
@@ -26,7 +26,7 @@ export const T = {
     faixaAdicionada: nome => `"${nome}" adicionada ao loop`, ocupado: "Indisponível durante a gravação"
   },
   faixa: {
-    nome: "Nome da faixa", instrumento: "Instrumento", volume: "Volume", camada: "Gravar camada", mudo: "Mudo", mais: "Mais ações", apagar: "Apagar gravação", remover: "Remover faixa"
+    nome: "Nome da faixa", instrumento: "Instrumento", volume: "Volume", camada: "Gravar camada", mudo: "Mudo", apagar: "Apagar gravação", remover: "Remover faixa"
   },
   corte: {
     inicio: "Início", fim: "Fim", afastar: "Reduzir zoom", aproximar: "Aumentar zoom", tudo: "Ajustar", dicaTudo: "Exibir a gravação inteira", cortar: "Editar", dicaCortar: "Início, fim e trechos", aparar: "Aparar",
@@ -50,16 +50,26 @@ export const T = {
     efeitos: "Efeitos", mudo: "Mudo", dicaMudo: "Silenciar o microfone", ouvir: "Monitoração", dicaOuvir: "Retorno da voz. Use com fone de ouvido."
   },
   presets: {
-    titulo: "Presets", salvar: "Salvar preset", exemplo: "Nome do preset",
-    usar: "Carregar", atualizar: "Substituir", dicaAtualizar: "Substituir pelo som atual", subir: "Mover para cima", descer: "Mover para baixo",
-    listaVazia: "Nenhum preset salvo", semNome: n => "Preset " + n,
-    salva: nome => `"${nome}" salvo`, atualizada: nome => `"${nome}" atualizado`, excluida: nome => `"${nome}" excluído`,
-    trocar: nome => `Substituir "${nome}"?`, excluir: nome => `Excluir "${nome}"?`, emUso: "Em uso", semAtalho: "Sem atalho"
+    salvar: "Salvar preset", exemplo: "Nome do preset", importar: "Importar presets", exportar: "Exportar preset", buscar: "Buscar presets",
+    abas: { todos: "Todos", favoritos: "Favoritos", guitarra: "Guitarra", baixo: "Baixo", violao: "Violão", setups: "Setups, em breve" },
+    usar: "Carregar", emUso: "Em uso", semAtalho: "Sem atalho", semPedais: "Sem pedais", pedais: n => n === 0 ? "sem pedais" : n === 1 ? "1 pedal" : `${n} pedais`,
+    favoritar: "Adicionar aos favoritos", desfavoritar: "Remover dos favoritos", atualizar: "Substituir", dicaAtualizar: "Pelo som atual", antes: "Mover antes", depois: "Mover depois",
+    listaVazia: "Nenhum preset salvo", nada: "Nenhum preset encontrado", limpar: "Limpar filtros", semNome: n => "Preset " + n,
+    salva: nome => `"${nome}" salvo`, atualizada: nome => `"${nome}" atualizado`, excluida: nome => `"${nome}" excluído`, exportada: arquivo => "Exportado: " + arquivo,
+    importados: nomes => nomes.length === 1 ? `"${nomes[0]}" importado` : `${nomes.length} presets importados`,
+    invalido: arquivo => `Arquivo de preset inválido: ${arquivo}`, versaoNova: arquivo => `Arquivo de uma versão mais recente do PowerLoop: ${arquivo}`,
+    trocar: nome => `Substituir "${nome}"?`, excluir: nome => `Excluir "${nome}"?`
   },
-  biblioteca: { titulo: "Biblioteca", abas: { loops: "Loops", gravadas: "Gravações" } },
+  biblioteca: { abas: { loops: "Loops", gravadas: "Gravações", musicas: "Músicas, em breve" }, buscar: "Buscar na biblioteca", nada: "Nenhum resultado", limpar: "Limpar busca", hoje: "Hoje", ontem: "Ontem",
+    musicas: "Músicas", textoMusicas: "Projetos do Estúdio, com faixas, versões e exportação." },
+  breve: {
+    selo: "Em breve", setups: "Setups", textoSetups: "Telas personalizadas com os pedais, o ritmo e os loops de cada música.",
+    textoEstudio: "Gravação multipista, mixagem e exportação de músicas completas.",
+    previa: { faixas: "Faixas", bateria: "Bateria", baixo: "Baixo", base: "Guitarra base", solo: "Solo", voz: "Voz", verso: "Verso", refrao: "Refrão", linha: "Linha de baixo" }
+  },
   loops: {
     sessao: "Última sessão", sessaoAnterior: "Sessão anterior",                      // também é o nome da pasta de cada uma: não mudar
-    exemplo: "Nome do loop", salvar: "Salvar loop", botaoAbrir: "Abrir", salvarPorCima: "Substituir", dicaPorCima: "Substituir pelas faixas atuais",
+    exemplo: "Nome do loop", salvar: "Salvar loop", botaoAbrir: "Abrir", dicaPorCima: "Pelas faixas atuais",
     vazio: "Nenhum loop salvo", pasta: "Pasta", faixas: n => `${n} ${n === 1 ? "faixa" : "faixas"}`, abertoAgora: "Aberto agora",
     abrir: nome => `Fechar as faixas atuais e abrir "${nome}"?`, trocar: nome => `Substituir "${nome}"?`, excluir: nome => `Excluir "${nome}"?`
   },
@@ -113,8 +123,9 @@ export const T = {
     "loop-nao-exportou": "Não foi possível exportar o loop",
     "faixa-gravando": "Indisponível durante a gravação",
     "faixa-nao-abriu": "Não foi possível abrir a gravação",
+    "arquivo-nao-salvou": "Não foi possível salvar o arquivo",
     "loop-nao-renomeou": "Não foi possível renomear o loop",
     "loop-nao-excluiu": "Não foi possível excluir o loop"
   },
-  geral: { salvar: "Salvar", cancelar: "Cancelar", fechar: "Fechar", desfazer: "Desfazer", renomear: "Renomear", excluir: "Excluir", substituir: "Substituir", abrir: "Abrir" }
+  geral: { salvar: "Salvar", cancelar: "Cancelar", fechar: "Fechar", desfazer: "Desfazer", renomear: "Renomear", excluir: "Excluir", substituir: "Substituir", abrir: "Abrir", exportar: "Exportar", buscar: "Buscar", maisAcoes: "Mais ações" }
 };

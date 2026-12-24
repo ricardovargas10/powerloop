@@ -40,16 +40,16 @@ SAIDA = os.path.join(PASTA, "dist", "testes")
 
 # em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric
 TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (390, 844), (360, 640)]
-PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "biblioteca:loops", "biblioteca:gravadas", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre")
+PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre")
 JANELAS = ("afinador", "sincronia", "corte", "instrumento")
-quadros = lambda quais, w, h: [(f"salvos=antigo&cena=cheia&abrir={a}", w, h) for a in quais]
+quadros = lambda quais, w, h: [(f"salvos=presets&cena=cheia&abrir={a}", w, h) for a in quais]
 IMAGENS = {
     "pedais": (4320, 3600, [("salvos=0.3.1&cena=cheia&abrir=timbre:" + p, 1440, 900) for p in ("gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "rev", "amp")]),
-    "computador": (4320, 3600, quadros(PAGINAS, 1440, 900)),
+    "computador": (5760, 3600, quadros(PAGINAS, 1440, 900)),
     "janelas": (2880, 1800, quadros(JANELAS, 1440, 900)),
     "vertical": (3456, 1536, quadros(PAGINAS[:3] + ("ritmo",), 864, 1536)),
     "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
-    "celular": (3120, 1688, quadros((*PAGINAS[:6], "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio"), 390, 844)),
+    "celular": (3120, 1688, quadros((*PAGINAS[:6], "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio"), 390, 844)),
 }
 GRUPOS = ("deitado", "em-pe", "tamanhos")      # um navegador para cada, ao mesmo tempo
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
@@ -130,18 +130,22 @@ def testar_pacote(exe):
     confere("sem caminhos de teste no programa", b"scratchpad" not in dados)
 
 
-# ---------- as janelas de "Salvar como" do Windows, confirmadas pelo teste ----------
-def confirmar_janelas(titulos, vistas, fim):
+# ---------- as janelas de abrir e salvar do Windows, confirmadas pelo teste. janelas: { título: arquivo a digitar, ou None } ----------
+def confirmar_janelas(janelas, vistas, fim):
     u = ctypes.windll.user32
+    u.GetDlgItem.restype = ctypes.c_void_p
     tipo = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
 
     def olha(janela, _):
         classe, titulo = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(200)
         u.GetClassNameW(ctypes.c_void_p(janela), classe, 64)
         u.GetWindowTextW(ctypes.c_void_p(janela), titulo, 200)
-        if classe.value == "#32770" and titulo.value in titulos and u.IsWindowVisible(ctypes.c_void_p(janela)):
+        if classe.value == "#32770" and titulo.value in janelas and u.IsWindowVisible(ctypes.c_void_p(janela)):
             if titulo.value not in vistas:
                 vistas.append(titulo.value)
+                if janelas[titulo.value]:
+                    u.SendMessageW(ctypes.c_void_p(u.GetDlgItem(ctypes.c_void_p(janela), 1148)), 0x000C, None, ctypes.c_wchar_p(janelas[titulo.value]))      # WM_SETTEXT, nome do arquivo
+                    return True
             u.PostMessageW(ctypes.c_void_p(janela), 0x0111, ctypes.c_void_p(1), None)      # WM_COMMAND, botão padrão (Salvar)
         return True
 
@@ -175,8 +179,8 @@ def testar_programa(exe, tmp):
         return json.loads(open(r, encoding="utf-8-sig").read()) if os.path.isfile(r) and open(r, encoding="utf-8-sig").read(1) == "[" else ["sem resultado"]
 
     vistas, fim = [], threading.Event()
-    threading.Thread(target=confirmar_janelas, args=(("Exportar loop", "Pasta de destino"), vistas, fim), daemon=True).start()
-    confere("abre, toca nos botões, salva, abre e exporta um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
+    threading.Thread(target=confirmar_janelas, args=({"Exportar preset": None, "Importar presets": os.path.join(pasta, "Do teste.powerpreset"), "Exportar loop": None, "Pasta de destino": None}, vistas, fim), daemon=True).start()
+    confere("abre, toca nos botões, exporta e importa um preset, salva, abre e exporta um loop", *(lambda f: (not f, "; ".join(f)))(rodar(1)))
     fim.set()
 
     def wav(*nome):
@@ -189,13 +193,15 @@ def testar_programa(exe, tmp):
     quer = (2, 24, round((lp["len"] - sum(b - a for a, b in lp["aparos"])) / lp["taxa"], 2))
     separados = sorted(os.listdir(os.path.join(pasta, "0.2.12 aparado"))) if os.path.isdir(os.path.join(pasta, "0.2.12 aparado")) else []
     tem = [wav("0.2.12 aparado.wav")] + [wav("0.2.12 aparado", a) for a in separados]
-    confere("exportação em WAV de 24 bits, com o tamanho do loop", vistas == ["Exportar loop", "Pasta de destino"] and len(separados) == 3 and all(x == quer for x in tem), f"janelas {vistas}, arquivos {separados}, {tem}, esperado {quer}")
+    confere("exportação em WAV de 24 bits, com o tamanho do loop", vistas == ["Exportar preset", "Importar presets", "Exportar loop", "Pasta de destino"] and len(separados) == 3 and all(x == quer for x in tem), f"janelas {vistas}, arquivos {separados}, {tem}, esperado {quer}")
     confere("aberto de novo, tudo volta como estava", *(lambda f: (not f, "; ".join(f)))(rodar(2)))
     confere("abre os aparelhos de som do computador (com volume zero)", *(lambda f: (not f, "; ".join(f)))(rodar(3)))
     def faixas(nome):
         p = os.path.join(pasta, "Loops", nome, "projeto.json")
         return [f.get("mudo") for f in json.load(open(p, encoding="utf-8"))["faixas"] if f.get("arquivo") and os.path.getsize(os.path.join(pasta, "Loops", nome, f["arquivo"])) > 1000] if os.path.isfile(p) else None
     confere("sessão guardada sozinha, e a anterior mantida", (faixas("Última sessão"), faixas("Sessão anterior")) == ([True, False], [False, True, False]), f"{faixas('Última sessão')} {faixas('Sessão anterior')}")
+    fichas = [json.load(open(os.path.join(pasta, "Loops", n, "projeto.json"), encoding="utf-8")) for n in ("Última sessão", "Sessão anterior")]
+    confere("loops salvos com identificação e hora", len({f.get("id") for f in fichas}) == 2 and all(re.fullmatch(r"[0-9a-f-]{36}", f.get("id") or "") and abs(f.get("salvo", 0) / 1000 - time.time()) < 600 for f in fichas), str([(f.get("id"), f.get("salvo")) for f in fichas]))
     reg = os.path.join(pasta, "registro.txt")
     linhas = open(reg, encoding="utf-8-sig").read().splitlines() if os.path.isfile(reg) else []
     falta = [x for x in (f"PowerLoop {versao()} aberto", "PowerLoop fechado", "Tela: erro de teste (teste.js:7)", "Som ligado: ") if not any(x in y for y in linhas)]
@@ -301,7 +307,7 @@ def pagina_dos_testes(qual):
     return """<!DOCTYPE html><meta charset="utf-8"><style>iframe{border:0;display:block}</style><script src="/teste/casos.js"></script><body><script>
 const QUAL = "%s", TAM = %s, r = {};
 // 4 páginas por vez, sem animação: leve o bastante para rodar com o computador ocupado. Cada caso roda deitado e em pé
-const fila = QUAL !== "tamanhos" ? CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, ...(QUAL === "deitado" ? [1600, 960] : [864, 1536])]) : TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&salvos=antigo&cena=cheia", w, h]);
+const fila = QUAL !== "tamanhos" ? CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, ...(QUAL === "deitado" ? [1600, 960] : [864, 1536])]) : TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&salvos=presets&cena=cheia", w, h]);
 let faltam = fila.length;
 const proximo = () => { const q = fila.shift(); if (!q) return; const f = document.createElement("iframe"); [f.src, f.width, f.height] = q; document.body.appendChild(f); };
 addEventListener("message", e => {

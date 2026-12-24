@@ -13,6 +13,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.4] - 2026-12-23
+
+### Novo
+- **Presets** em cartões, com os pedais de cada um, favoritos, filtros por instrumento e busca.
+- **Importar e exportar presets**, em arquivos `.powerpreset`.
+- **Biblioteca** com busca em loops e gravações.
+- **Setups**, **Estúdio** e **Músicas**: prévia das próximas versões, com a indicação "Em breve".
+
+### Alterado
+- Ações de presets e loops reunidas em um menu: Substituir, Renomear, Mover, Exportar e Excluir.
+- Presets e loops recebem identificação e data, em preparação para a sincronização entre computadores.
+
 ## [0.4.3] - 2026-12-23
 
 ### Novo

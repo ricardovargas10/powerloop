@@ -1,99 +1,14 @@
-// O que fica guardado: som atual, pré-definições, loops e ajustes do app.
-// Formato do som (o mesmo desde a 0.1, para qualquer versão abrir o que outra salvou):
-//   cadeia: os pedais da pedaleira (desde a 0.4.2; sem ela, ficam os ligados)
-//   { versao, knobs: { "gate.limite": 45, … }, grupos: { "wah.modo": 0, bateriaModo, bateriaEstilo, instrumento, … }, padrao: [3 linhas], bpm, pedais: { "gate.on": true, … } }
-// Um campo novo entra sem mudar os que existem. Se um dia o sentido de um campo mudar, sobe a VERSAO e converte em atualizar().
+// O que fica guardado: loops, a sessão em andamento e o que volta sozinho ao abrir (som atual, presets e ajustes).
 import { cmd, ouvir } from "./ponte.js";
-import { PARAMETROS, ESTILOS, PEDAIS } from "./parametros.js";
 import { ler, mudar, aoMudar } from "./estado.js";
 import { loop, armada, trocarFaixas, primeiroIdLivre, temSom, naLista, naFaixa } from "./loop.js";
+import { som, somDaBateria, aplicar } from "./som.js";
+import { VERSAO, guardar, abrirTexto, casa } from "./guardar.js";
+import { lerPresets, nasPredefinicoes } from "./predefinicoes.js";
 import { avisar } from "./janelas.js";
 import { ir } from "./navegacao.js";
 import { sinal } from "./sinal.js";
 import { T } from "../aparencia/textos.js";
-
-const VERSAO = 1;
-const guardar = (chave, dado) => cmd("dados.salvar", { chave, valor: JSON.stringify(dado) });
-const abrirTexto = t => { try { return t ? JSON.parse(t) : undefined; } catch (e) { return undefined; } };
-const casa = v => Math.round(v * 10) / 10;
-
-// ---------- som ----------
-export const somDaBateria = () => ({
-  knobs: { "bateria.volume": casa(ler("bateria.volume")) }, grupos: { bateriaModo: ler("bateria.modo"), bateriaEstilo: ler("bateria.estilo") },
-  padrao: [...ler("bateria.padrao")], bpm: ler("bateria.bpm")
-});
-export function som() {
-  const st = { versao: VERSAO, ...somDaBateria(), pedais: {} };
-  for (const { id, salvo } of Object.values(PARAMETROS)) if (salvo) st[salvo][id] = salvo === "knobs" ? casa(ler(id)) : salvo === "pedais" ? !!ler(id) : ler(id);
-  st.grupos.instrumento = ler("instrumento");
-  st.cadeia = [...ler("cadeia")];
-  return st;
-}
-const atualizar = st => st;      // só existe a versão 1 (e a de antes, sem número, que é igual)
-
-export function aplicar(guardado) {
-  if (!guardado || typeof guardado !== "object") return;
-  const st = atualizar(guardado), g = st.grupos || {};
-  if (st.pedais) mudar("cadeia", PEDAIS.map(p => p.id).filter(id => (Array.isArray(st.cadeia) && st.cadeia.includes(id)) || st.pedais[id + ".on"]));      // os ligados estão sempre na cadeia
-  for (const { id, salvo, pedal } of Object.values(PARAMETROS)) {
-    const v = salvo && st[salvo] ? st[salvo][id] : undefined;
-    if (v !== undefined) mudar(id, v);
-    else if (pedal && st.pedais) mudar(id, 0);               // salvo antes de o pedal existir: ele fica desligado
-  }
-  if (g.bateriaModo !== undefined) mudar("bateria.modo", g.bateriaModo);
-  if (g.bateriaEstilo !== undefined) escolherEstilo(g.bateriaEstilo);
-  if (g.instrumento >= 0 && g.instrumento <= 2) mudar("instrumento", g.instrumento);
-  if (st.padrao) mudar("bateria.padrao", st.padrao);
-  if (st.bpm) mudar("bateria.bpm", st.bpm);
-}
-export function escolherEstilo(i) {
-  mudar("bateria.estilo", i);
-  mudar("bateria.padrao", ESTILOS[ler("bateria.estilo")].padrao);
-}
-
-// ---------- pré-definições ----------
-export const predefinicoes = { lista: [], emUso: -1 };
-export const nasPredefinicoes = sinal();
-function mudou() { guardar("predefinicoes", predefinicoes.lista); nasPredefinicoes.avisa(); }
-
-export function usar(i) {
-  if (!predefinicoes.lista[i]) return;
-  aplicar(predefinicoes.lista[i].estado);
-  predefinicoes.emUso = i;
-  nasPredefinicoes.avisa();
-}
-export function salvarSom(nome) {
-  const p = predefinicoes;
-  nome = (nome || "").trim() || T.presets.semNome(p.lista.length + 1);
-  p.lista.push({ nome, estado: som() });
-  p.emUso = p.lista.length - 1;
-  mudou();
-  avisar(T.presets.salva(nome));
-}
-export function atualizarSom(i) {
-  predefinicoes.lista[i].estado = som();
-  predefinicoes.emUso = i;
-  mudou();
-  avisar(T.presets.atualizada(predefinicoes.lista[i].nome));
-}
-// o preset vizinho na lista, dando a volta; sem nenhum em uso, começa por uma das pontas
-export function usarVizinho(passo) {
-  const { lista, emUso } = predefinicoes, n = lista.length;
-  if (n) usar(emUso < 0 ? (passo > 0 ? 0 : n - 1) : (emUso + passo + n) % n);
-}
-export function moverSom(i, d) {
-  const p = predefinicoes, [x] = p.lista.splice(i, 1);
-  p.lista.splice(i + d, 0, x);
-  if (p.emUso === i) p.emUso = i + d; else if (p.emUso === i + d) p.emUso = i;
-  mudou();
-}
-export const renomearSom = (i, nome) => { predefinicoes.lista[i].nome = nome; mudou(); };
-export function excluirSom(i) {
-  const p = predefinicoes, [x] = p.lista.splice(i, 1);
-  if (p.emUso === i) p.emUso = -1; else if (p.emUso > i) p.emUso--;
-  mudou();
-  avisar(T.presets.excluida(x.nome));
-}
 
 // ---------- loops ----------
 export const loops = { lista: [], pasta: "", aberto: "" };
@@ -167,8 +82,8 @@ aoMudar.ouvir(() => {
 });
 
 export function lerSalvos(d) {
-  const lista = abrirTexto(d.predefinicoes), app = abrirTexto(d.app);
-  if (Array.isArray(lista)) predefinicoes.lista = lista.filter(p => p && p.nome !== undefined);
+  const app = abrirTexto(d.app);
+  lerPresets(d.predefinicoes);
   aplicar(abrirTexto(d.atual));
   if (app && app.volume !== undefined) mudar("geral.volume", app.volume);
   if (app && app.metronomo !== undefined) mudar("metronomo.volume", app.metronomo);
@@ -177,4 +92,3 @@ export function lerSalvos(d) {
   lido = true;
   nasPredefinicoes.avisa();
 }
-export { abrirTexto, guardar };

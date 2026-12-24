@@ -30,10 +30,6 @@
 .t-vol { display: flex; align-items: center; gap: 10px; }
 .t-vol .s { flex: none; }
 .t-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-.t-menu .dd-panel { width: 200px; }
-.t-menu .dd-value { display: none; }
-.t-menu .dd-btn .ic { width: 22px; height: 22px; }
-.t-menu.open .dd-btn .ic { transform: none; }
 
 /* editor de corte: a onda ocupa a largura toda e fica mais alta */
 .w-tools, .w-info, .w-cv, .w-fora, .w-alca, .w-aparo { display: none; }

@@ -209,7 +209,7 @@ private:
             auto folder = loopsFolder().getChildFile (name);
             if (folder.exists() && ! (bool) value["sobrescrever"]) { aviso ("loop-ja-existe"); return true; }
 
-            if (g.saveProject (folder, value["faixas"], value["extra"]))
+            if (g.saveProject (folder, value["faixas"], value["extra"], fichaDoLoop (folder)))
             {
                 auto* o = new juce::DynamicObject();
                 o->setProperty ("nome", name);
@@ -258,6 +258,8 @@ private:
                 if (! folder.moveToTrash()) aviso ("loop-nao-excluiu");
             sendLoopList();
         }
+        else if (action == "arquivo.salvar")     { salvarArquivo (value); return true; }
+        else if (action == "arquivo.abrir")      { abrirArquivos (value); return true; }
         else if (action == "dados.salvar")
         {
             if (const auto chave = cleanName (value["chave"].toString()); chave.isNotEmpty())
@@ -361,7 +363,7 @@ private:
 
             auto* o = new juce::DynamicObject();
             o->setProperty ("nome", dir.getFileName());
-            o->setProperty ("data", json.getLastModificationTime().toMilliseconds());
+            o->setProperty ("data", (double) p["salvo"] > 0 ? p["salvo"] : juce::var (json.getLastModificationTime().toMilliseconds()));
             o->setProperty ("faixas", gravadas.size());
             o->setProperty ("gravadas", gravadas);
             o->setProperty ("seg", seg);
@@ -393,7 +395,7 @@ private:
         if (! sessaoComecou && ! (bool) v["continua"] && pasta.exists() && (! antes.exists() || antes.moveToTrash()))
             pasta.moveFileTo (antes);
         sessaoComecou = true;
-        g.comecaGuardar (pasta, v["faixas"], v["extra"]);
+        g.comecaGuardar (pasta, v["faixas"], v["extra"], fichaDoLoop (pasta));
     }
 
     // Exportar em WAV: o loop em um arquivo ou uma pasta com um arquivo por faixa. A pessoa escolhe o lugar na janela do Windows.
@@ -408,19 +410,72 @@ private:
             auto& g = engine.groove;
             if (g.ocupado()) return aviso ("exportar-gravando");       // começou a gravar com a janela aberta
             const auto destino = separadas ? escolhido.getChildFile (nome).getNonexistentSibling()
-                               : escolhido.hasFileExtension ("wav") ? escolhido : escolhido.getSiblingFile (escolhido.getFileName() + ".wav");
+                                           : comExtensao (escolhido, "wav");
             if (! (separadas ? g.exportaFaixas (destino, v["faixas"]) > 0 : g.exporta (destino))) return aviso ("loop-nao-exportou");
-            pastaExportar = destino.getParentDirectory();
             browser.emitEventIfBrowserIsVisible ("loopExportado", destino.getFileName());
         };
 
-        if (pastaExportar == juce::File()) pastaExportar = loopsFolder().getParentDirectory();
-        const auto sugestao = separadas ? pastaExportar : pastaExportar.getChildFile (nome + ".wav");
+        escolher (v["titulo"], separadas ? pastaInicial() : pastaInicial().getChildFile (nome + ".wav"), "*.wav", separadas ? B::openMode | B::canSelectDirectories : salvarUm,
+                  [gravar] (const juce::Array<juce::File>& r) { gravar (r[0]); });
+    }
 
-        using B = juce::FileBrowserComponent;
-        seletor = std::make_unique<juce::FileChooser> (v["titulo"].toString(), sugestao, "*.wav", true, false, this);
-        seletor->launchAsync (separadas ? B::openMode | B::canSelectDirectories : B::saveMode | B::canSelectFiles | B::warnAboutOverwriting,
-                              [gravar] (const juce::FileChooser& f) { if (f.getResult() != juce::File()) gravar (f.getResult()); });
+    // ----- arquivos que a pessoa escolhe, nas janelas de abrir e salvar do Windows -----
+    using B = juce::FileBrowserComponent;
+    static constexpr int salvarUm = B::saveMode | B::canSelectFiles | B::warnAboutOverwriting;
+
+    void escolher (const juce::var& titulo, const juce::File& sugestao, const juce::String& tipos, int modo, std::function<void (const juce::Array<juce::File>&)> feito)
+    {
+        seletor = std::make_unique<juce::FileChooser> (titulo.toString(), sugestao, tipos, true, false, this);
+        seletor->launchAsync (modo, [this, feito] (const juce::FileChooser& f)
+        {
+            if (f.getResult() == juce::File()) return;
+            pastaEscolhida = f.getResult().isDirectory() ? f.getResult() : f.getResult().getParentDirectory();
+            feito (f.getResults());
+        });
+    }
+    juce::File pastaInicial() const { return pastaEscolhida == juce::File() ? loopsFolder().getParentDirectory() : pastaEscolhida; }
+    static juce::File comExtensao (const juce::File& f, const juce::String& ext) { return f.hasFileExtension (ext) ? f : f.getSiblingFile (f.getFileName() + "." + ext); }
+
+    // um texto da tela em um arquivo: { titulo, nome, extensao, texto }
+    void salvarArquivo (const juce::var& v)
+    {
+        const auto ext = cleanName (v["extensao"].toString());
+        escolher (v["titulo"], pastaInicial().getChildFile (cleanName (v["nome"].toString()) + "." + ext), "*." + ext, salvarUm, [this, v, ext] (const juce::Array<juce::File>& r)
+        {
+            const auto destino = comExtensao (r[0], ext);
+            if (destino.replaceWithText (v["texto"].toString())) browser.emitEventIfBrowserIsVisible ("arquivoSalvo", destino.getFileName());
+            else aviso ("arquivo-nao-salvou");
+        });
+    }
+
+    // o texto dos arquivos escolhidos vai para a tela, que confere o conteúdo: { titulo, extensao, para }
+    void abrirArquivos (const juce::var& v)
+    {
+        escolher (v["titulo"], pastaInicial(), "*." + cleanName (v["extensao"].toString()), B::openMode | B::canSelectFiles | B::canSelectMultipleItems, [this, v] (const juce::Array<juce::File>& r)
+        {
+            juce::Array<juce::var> lista;
+            for (auto& f : r)
+            {
+                auto* a = new juce::DynamicObject();
+                a->setProperty ("nome", f.getFileName());
+                a->setProperty ("texto", f.getSize() < 4 * 1024 * 1024 ? f.loadFileAsString() : juce::String());
+                lista.add (juce::var (a));
+            }
+            auto* o = new juce::DynamicObject();
+            o->setProperty ("para", v["para"]);
+            o->setProperty ("arquivos", lista);
+            browser.emitEventIfBrowserIsVisible ("arquivosAbertos", juce::var (o));
+        });
+    }
+
+    // a ficha do loop: o número, que é o mesmo ao salvar por cima e ao renomear, e a hora em que foi salvo
+    static juce::var fichaDoLoop (const juce::File& pasta)
+    {
+        const auto id = juce::JSON::parse (pasta.getChildFile ("projeto.json"))["id"].toString();
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("id", id.isNotEmpty() ? id : juce::Uuid().toDashedString());
+        o->setProperty ("salvo", juce::Time::currentTimeMillis());
+        return juce::var (o);
     }
 
     void sendSincronia() { browser.emitEventIfBrowserIsVisible ("sincronia", engine.descreverSincronia()); }
@@ -508,7 +563,7 @@ private:
     AtalhosGlobais globais;   // depois do browser: para antes dele ao fechar
     int ticks = 0;
     bool sessaoComecou = false;
-    juce::File pastaExportar;                          // a última escolhida, enquanto o programa está aberto
+    juce::File pastaEscolhida;                         // a última, nas janelas de abrir e salvar, enquanto o programa está aberto
     std::unique_ptr<juce::FileChooser> seletor;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)

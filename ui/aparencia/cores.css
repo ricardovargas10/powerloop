@@ -64,6 +64,15 @@
   --amp-luz: #f2c14e;
   --amp-baixo: #17306a;
   --amp-baixo-luz: #7fb2ff;
+  /* Capas da Biblioteca e blocos da prévia do Estúdio */
+  --capa-loop: #3d1f6b;
+  --capa-violao: #5c4e3e;
+  --capa-voz: #6a1458;
+  --bloco-1: #7a5c0c;
+  --bloco-2: #1f4a9c;
+  --bloco-3: #8a2336;
+  --bloco-4: #4a3cb0;
+  --bloco-5: #8a1f73;
   /* Afinador */
   --afinador-risco: #5a5a54;
 }

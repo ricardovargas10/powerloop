@@ -1,5 +1,5 @@
 /* Pedais: a única peça com aparência de equipamento. Pintura com grão, tampa em relevo, parafusos, jaques e pisante cromado */
-.pedal, .mini { background: radial-gradient(130% 55% at 28% 0, rgba(255,255,255,.28), transparent 62%), url("textura.svg"), linear-gradient(100deg, rgba(255,255,255,.1), transparent 18% 82%, rgba(0,0,0,.28)), linear-gradient(172deg, var(--c1), var(--c2)); background-blend-mode: normal, overlay, normal, normal; color: var(--branco); text-align: center; }
+.pedal, .mini, .peca { background: radial-gradient(130% 55% at 28% 0, rgba(255,255,255,.28), transparent 62%), url("textura.svg"), linear-gradient(100deg, rgba(255,255,255,.1), transparent 18% 82%, rgba(0,0,0,.28)), linear-gradient(172deg, var(--c1), var(--c2)); background-blend-mode: normal, overlay, normal, normal; color: var(--branco); text-align: center; }
 .pedal {
   position: relative; z-index: 1; width: min(100%, 372px); min-height: 500px; margin: 0 auto; padding: 38px 22px 26px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 16px;
   box-shadow: 0 34px 46px -8px rgba(0,0,0,.75), 0 8px 12px rgba(0,0,0,.5), inset 0 2px 1px rgba(255,255,255,.45), inset 2px 0 1px rgba(255,255,255,.14), inset -2px 0 1px rgba(0,0,0,.4), inset 0 -8px 1px rgba(0,0,0,.42);
@@ -47,6 +47,11 @@
 .mini .screw.tr { right: 7px; top: 7px; }
 .mini .led { position: absolute; right: 15px; bottom: 30px; width: 14px; height: 14px; border-width: 2px; pointer-events: none; }
 .mini .pisa { width: 44px; height: 44px; box-shadow: 0 0 0 4px var(--pisar-porca), 0 0 0 5px var(--pisar-2), 0 6px 9px rgba(0,0,0,.5); }
+
+/* desenho pequeno, sem controles */
+.peca { position: relative; display: block; flex: 0 1 46px; aspect-ratio: 2 / 3; border-radius: 7px; box-shadow: 0 4px 8px rgba(0,0,0,.5), inset 0 1px 1px rgba(255,255,255,.42), inset 0 -3px 1px rgba(0,0,0,.4); }
+.peca::before { content: ""; position: absolute; left: 13%; right: 13%; top: 11%; height: 34%; background: radial-gradient(circle at 50% 92%, var(--accent) 0 7%, transparent 10%), radial-gradient(circle closest-side, var(--giratorio-1) 0 84%, transparent 100%) 0 0 / 33.4% 60% repeat-x; }
+.peca::after { content: ""; position: absolute; left: 50%; bottom: 13%; width: 38%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 36% 26%, var(--branco), var(--pisar-botao-1) 40%, var(--pisar-3)); box-shadow: 0 0 0 1.5px var(--pisar-porca); }
 
 /* página Timbre */
 .timbre { display: flex; flex-direction: column; gap: 14px; }

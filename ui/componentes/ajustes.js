@@ -1,6 +1,7 @@
 // Ajustes: áudio, transmissão, desempenho, atalhos, interface e a versão do programa.
 import { componente, tecla } from "./componente.js";
 import { lista, campoLista } from "./lista.js";
+import { marcarAbas } from "./linha.js";
 import { medidor } from "./medidor.js";
 import { listaDeInstrumentos } from "./barra.js";
 import { ligarMaster } from "./transporte.js";
@@ -91,11 +92,9 @@ export function ajustes() {
   c.quando(naJanela, janelaMudou);
 
   function mostrar() {
-    const aba = nav.secoes.ajustes, fila = abas[0].parentNode;
-    abas.forEach(b => { const on = b.dataset.aba === aba; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+    const aba = nav.secoes.ajustes;
+    marcarAbas(c, aba);
     secoes.forEach(s => { s.hidden = s.dataset.secao !== aba; });
-    const b = abas.find(x => x.dataset.aba === aba);          // em tela estreita as abas ficam em uma fila: a escolhida fica à vista
-    fila.scrollLeft = b.offsetLeft - fila.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2;
   }
   abas.forEach(b => c.ouvir(b, "click", () => ir("ajustes", b.dataset.aba)));
   c.quando(naNavegacao, mostrar);

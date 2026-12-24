@@ -28,6 +28,10 @@ input[type="range"] { accent-color: var(--destaque); width: 100%; height: 28px; 
 .dd-panel { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: 300px; max-height: 440px; overflow: auto; background: var(--painel-2); border-radius: var(--canto-cartao); padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08); scrollbar-width: thin; }
 .dd-right .dd-panel { left: auto; right: 0; width: 190px; }
 .dd-acoes .dd-check { display: none; }      /* lista de ações: nada fica marcado */
+.dd-opt.perigo b { color: var(--erro-texto); }
+.mais-acoes .dd-panel { width: 200px; }
+.mais-acoes .dd-btn .ic { width: 22px; height: 22px; }
+.mais-acoes.open .dd-btn .ic { transform: none; }
 .dd-campo .dd-panel { width: 100%; }
 .dd.acima .dd-panel { top: auto; bottom: calc(100% + 6px); }
 .dd-opt { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
@@ -57,6 +61,7 @@ input[type="range"] { accent-color: var(--destaque); width: 100%; height: 28px; 
 /* régua: nome, controle e valor */
 .regua { display: grid; grid-template-columns: 150px minmax(0,1fr) 36px; gap: 14px; align-items: center; min-height: 44px; }
 .regua .num { text-align: right; }
+.pilha { display: flex; flex-direction: column; gap: 14px; }
 .linha { display: flex; align-items: center; gap: 10px; }
 .entre { justify-content: space-between; }
 .quebra { flex-wrap: wrap; }

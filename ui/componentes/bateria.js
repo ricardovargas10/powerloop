@@ -4,7 +4,7 @@ import { opcoes, regua, ligarReguas, ligarBotao, pressionado } from "./controles
 import { icone } from "./icones.js";
 import { ler, mudar } from "../estado/estado.js";
 import { PECAS_DA_BATERIA, MODOS_DA_BATERIA, ESTILOS } from "../estado/parametros.js";
-import { escolherEstilo } from "../estado/salvos.js";
+import { escolherEstilo } from "../estado/som.js";
 import { loop, noTransporte, tocarBateria, virada } from "../estado/loop.js";
 import { tap } from "../estado/atalhos.js";
 import { T } from "../aparencia/textos.js";

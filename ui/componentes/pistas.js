@@ -5,10 +5,11 @@ import { desenharOnda } from "./onda.js";
 import { icone } from "./icones.js";
 import { tempo } from "./faixa.js";
 import { ler } from "../estado/estado.js";
-import { INSTRUMENTOS, PEDAIS } from "../estado/parametros.js";
+import { INSTRUMENTOS } from "../estado/parametros.js";
 import { pedalDe } from "../estado/cadeia.js";
 import { loop, armada, naLista, naFaixa, noTransporte, noMarcador, gravar, novaFaixa } from "../estado/loop.js";
-import { predefinicoes, nasPredefinicoes, usar, loops, nosLoops } from "../estado/salvos.js";
+import { predefinicoes, nasPredefinicoes, usar, pedaisDo } from "../estado/predefinicoes.js";
+import { loops, nosLoops } from "../estado/salvos.js";
 import { nosAtalhos, teclaDe } from "../estado/atalhos.js";
 import { ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
@@ -23,7 +24,7 @@ export function presetsDoPalco() {
   function desenhar() {
     const { lista, emUso } = predefinicoes;
     caixa.innerHTML = lista.slice(0, 4).map((p, i) => {
-      const ligados = PEDAIS.filter(x => p.estado && p.estado.pedais && p.estado.pedais[x.id + ".on"]).map(x => x.nome).join(", "), t = teclaDe("som" + (i + 1));
+      const ligados = pedaisDo(p).map(x => x.nome).join(", "), t = teclaDe("som" + (i + 1));
       return `<button class="preset${i === emUso ? " on" : ""}" aria-pressed="${i === emUso}"><span class="linha entre"><span class="t2 corta">${esc(p.nome)}</span>${t ? `<span class="key">${esc(t)}</span>` : ""}</span><span class="xs corta">${ligados || P.semPedais}</span></button>`;
     }).join("") + (lista.length < 4 ? `<button class="preset vago" data-novo>${icone("somar")}<span>${T.presets.salvar}</span></button>` : "");
     caixa.querySelectorAll(".preset:not([data-novo])").forEach((b, i) => b.addEventListener("click", () => usar(i)));

@@ -31,6 +31,8 @@ export function pedal(p) {
   if (sync) c.observar("bateria.bpm", () => { sync.textContent = T.bateria.seguindo(ler("bateria.bpm")); });
   return c;
 }
+// desenho do pedal, sem controles: cartões de preset e prévias
+export const peca = p => `<i class="peca p-${p.id}"></i>`;
 // miniatura: pisar liga e desliga; com escolher, o corpo abre o pedal
 export function miniatura(p, escolher) {
   const c = componente(`<div class="mini p-${p.id}">${escolher ? `<button class="mini-corpo" aria-label="${T.timbre.abrir} ${p.nome}"></button>` : ""}<i class="screw tl"></i><i class="screw tr"></i><i class="led"></i><span class="mini-nome">${p.nome}</span><button class="pisa"></button></div>`);
