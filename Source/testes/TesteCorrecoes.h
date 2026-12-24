@@ -6,6 +6,9 @@
 #include "../motor/Saida.h"
 #include "../motor/Entradas.h"
 #include "../motor/Calibrador.h"
+#include "../motor/Transmissao.h"
+#include "../motor/TesteDeSaida.h"
+#include "../motor/loop/Loop.h"
 
 // Teste interno das correções de som (0.3.9): saída limpa, botões suaves, valores inválidos, entrada de guitarra e calibração.
 struct TesteCorrecoes
@@ -172,10 +175,82 @@ struct TesteCorrecoes
         confere ("os dois, com a fase invertida", std::abs (d.first - 6240) <= 2 && std::abs (d.second - 7000) <= 2, obs (d));
     }
 
+    // ---------- transmissão: cada parte com um nível próprio, para saber quem está na mistura ----------
+    void transmissao()
+    {
+        constexpr int n = 480;
+        auto sai = [] (std::initializer_list<std::pair<const char*, float>> ajustes, bool violao = false)
+        {
+            Transmissao t; t.prepare (fs);
+            for (auto& [qual, v] : ajustes) t.ajustar (qual, v);
+            std::vector<float> inst (n, 0.1f), mic (n, 0.02f), toca (n, 0.004f), l (n), r (n);
+            for (int b = 0; b < 40; ++b) t.process (inst.data(), inst.data(), mic.data(), mic.data(), violao, toca.data(), toca.data(), l.data(), r.data(), n);
+            return l.back() == r.back() ? l.back() / 0.9f : -1.0f;
+        };
+        auto perto = [] (float a, float b) { return std::abs (a - b) < 0.0002f; };
+        auto x = [] (float v) { return juce::String (v, 4); };
+        const float tudo = sai ({}), soVoz = sai ({ { "instrumento", 0.0f }, { "loops", 0.0f } }), semVoz = sai ({ { "voz", 0.0f } }), soLoops = sai ({ { "instrumento", 0.0f }, { "voz", 0.0f } }), nada = sai ({ { "instrumento", 0.0f }, { "voz", 0.0f }, { "loops", 0.0f } });
+        confere ("transmissao: tudo ligado", perto (tudo, 0.124f), x (tudo));
+        confere ("so a voz, sem a voz, so os loops, nada", perto (soVoz, 0.02f) && perto (semVoz, 0.104f) && perto (soLoops, 0.004f) && perto (nada, 0.0f), x (soVoz) + " " + x (semVoz) + " " + x (soLoops) + " " + x (nada));
+        confere ("violao pelo microfone conta como instrumento", perto (sai ({ { "voz", 0.0f } }, true), 0.124f) && perto (sai ({ { "instrumento", 0.0f } }, true), 0.004f));
+        const float zero = sai ({ { "nivel", 0.0f } }), meio = sai ({ { "nivel", 40.0f } }), alto = sai ({ { "nivel", 100.0f } });
+        confere ("nivel de envio: 0, 40 e 100", perto (zero, 0.0f) && perto (meio, 0.031f) && perto (alto, 0.1938f), x (zero) + " " + x (meio) + " " + x (alto));
+
+        // desligar uma parte tocando não estala, e nada passa do limite
+        Transmissao t; t.prepare (fs);
+        std::vector<float> a (n, 0.8f), z (n, 0.0f), l (n), r (n);
+        float salto = 0, antes = 0.72f, topo = 0;
+        for (int b = 0; b < 60; ++b)
+        {
+            if (b == 20) t.ajustar ("instrumento", 0.0f);
+            if (b == 40) { t.ajustar ("instrumento", 1.0f); t.ajustar ("nivel", 100.0f); }
+            t.process (a.data(), a.data(), z.data(), z.data(), false, a.data(), a.data(), l.data(), r.data(), n);
+            for (int i = 0; i < n; ++i) { if (b > 2 && b < 40) salto = juce::jmax (salto, std::abs (l[(size_t) i] - antes)); antes = l[(size_t) i]; topo = juce::jmax (topo, antes); }
+        }
+        confere ("ligar e desligar sem estalo, dentro do limite", salto < 0.01f && topo < 0.9f, x (salto) + " " + x (topo));
+
+        // o metrônomo fica de fora: com ele ligado, a parte dos loops e da bateria não muda; o som ao vivo também não entra
+        auto partes = [] (bool metronomo, bool bateria)
+        {
+            auto g = std::make_unique<Groove>(); g->prepare (fs, 0, 0); g->setMetronomo (metronomo); g->setPattern (0, 0x1111); g->setDrums (bateria);
+            float fone = 0, toca = 0;
+            for (int b = 0; b < 200; ++b)
+            {
+                std::vector<float> l2 (n, 0.25f), r2 (n, 0.25f), tl (n), tr (n);
+                g->process (l2.data(), r2.data(), nullptr, nullptr, n, tl.data(), tr.data());
+                for (size_t i = 0; i < (size_t) n; ++i) { fone = juce::jmax (fone, std::abs (l2[i] - 0.25f)); toca = juce::jmax (toca, std::abs (tl[i])); }
+            }
+            return std::pair { fone, toca };
+        };
+        const auto clique = partes (true, false), bat = partes (false, true);
+        confere ("metronomo so no fone", clique.first > 0.1f && clique.second == 0.0f, x (clique.first) + " " + x (clique.second));
+        confere ("bateria no fone e na transmissao", bat.first > 0.1f && std::abs (bat.first - bat.second) < 0.0001f, x (bat.first) + " " + x (bat.second));
+    }
+
+    void testeDeSaida()
+    {
+        TesteDeSaida t; t.prepare (fs);
+        auto lados = [&t] (double segundos)
+        {
+            std::pair<float, float> m { 0.0f, 0.0f };
+            for (int b = 0; b < (int) (segundos * 100); ++b)
+            {
+                std::vector<float> l (480, 0.0f), r (480, 0.0f);
+                t.process (l.data(), r.data(), 480, 0.5f);
+                for (size_t i = 0; i < 480; ++i) { m.first = juce::jmax (m.first, std::abs (l[i])); m.second = juce::jmax (m.second, std::abs (r[i])); }
+            }
+            return m;
+        };
+        const auto antes = lados (0.5); t.comecar();
+        const auto esquerdo = lados (0.7), direito = lados (0.7), depois = lados (0.5);
+        confere ("teste de saida: esquerdo, direito e silencio", antes.first == 0 && antes.second == 0 && esquerdo.first > 0.08f && esquerdo.second == 0 && direito.first == 0 && direito.second > 0.08f && depois.first == 0 && depois.second == 0,
+                 juce::String (esquerdo.first, 3) + " " + juce::String (direito.second, 3));
+    }
+
     static juce::String rodar()
     {
         TesteCorrecoes t;
-        t.saida(); t.botoes(); t.invalidos(); t.entradas(); t.calibracao();
+        t.saida(); t.botoes(); t.invalidos(); t.entradas(); t.calibracao(); t.transmissao(); t.testeDeSaida();
         t.txt << (t.falhas == 0 ? "TUDO CERTO" : "FALHAS: " + juce::String (t.falhas)) << "\n";
         return t.txt;
     }

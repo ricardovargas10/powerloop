@@ -7,6 +7,8 @@
   const visivel = e => { const r = caixa(e); return r.width > 0 && r.height > 0 && estilo(e).visibility !== "hidden"; };
   const SOLTOS = ".wave, .onda, .k-dial, svg, .af-escala, .speaker";     // por dentro, as partes são sobrepostas de propósito
 
+  const TAMANHO = +(new URLSearchParams(location.search).get("tamanho") || 100), MINIMO = 24 * Math.min(1, TAMANHO / 100) - .1;     // botões: 24 px, ou menos se a pessoa reduziu a interface
+
   function confere(raiz) {
     const W = innerWidth, r = [], todos = $$("*", raiz).filter(e => !e.closest("svg") && visivel(e));
     for (const e of todos) {
@@ -14,7 +16,7 @@
       if ((q.right > W + 1 || q.left < -1) && !e.closest(".abas, .lado, .cadeia")) r.push("fora da janela: " + nome(e));
       if (dentro) continue;
       if (estilo(e).display !== "inline" && !e.closest(".corta") && !e.querySelector(".corta") && [...e.childNodes].some(x => x.nodeType === 3 && x.data.trim()) && e.scrollWidth > e.clientWidth + 1) r.push(`texto cortado: ${nome(e)} (${e.scrollWidth} em ${e.clientWidth})`);
-      if (e.matches("button") && (q.height < 24 || q.width < 24)) r.push("botão pequeno: " + nome(e));
+      if (e.matches("button") && (q.height < MINIMO || q.width < MINIMO)) r.push("botão pequeno: " + nome(e));
       if (e.matches("input[type=range]") && q.width < 70) r.push("controle estreito: " + nome(e));
       const pai = e.parentElement, d = pai && raiz.contains(pai) ? caixa(pai) : null;
       if (d && d.width > 0 && !e.matches(".k-label") && !["absolute", "fixed"].includes(estilo(e).position) && !["auto", "scroll", "hidden"].includes(estilo(pai).overflowX) && estilo(e).display !== "inline" && (q.right > d.right + 1.5 || q.left < d.left - 1.5)) r.push(`passa do lugar: ${nome(e)} (${Math.round(q.width)} em ${Math.round(d.width)})`);
@@ -42,7 +44,7 @@
     return $$(".dd", raiz).filter(visivel).slice(0, 8).flatMap(dd => {
       const r = [], qual = `lista ${dd.dataset.e || "do instrumento da faixa"}, ${onde}`;
       dd.scrollIntoView({ block: "center" }); dd.querySelector(".dd-btn").click();
-      const q = caixa(dd.querySelector(".dd-panel")), x = q.left + q.width / 2, y = dd.classList.contains("acima") ? q.top + 8 : Math.max(q.top + 8, Math.min(q.bottom - 8, innerHeight - 150));
+      const q = caixa(dd.querySelector(".dd-panel")), x = q.left + q.width / 2, y = dd.classList.contains("acima") ? q.top + 8 : q.bottom - 8;
       if (q.left < 0 || q.right > innerWidth) r.push(`fora da janela: ${qual} (${Math.round(q.left)} a ${Math.round(q.right)})`);
       const porCima = document.elementFromPoint(x, y); if (!dd.contains(porCima)) r.push(`coberta: ${qual} (por ${porCima ? porCima.className || porCima.tagName : "nada"}, em ${Math.round(x)} × ${Math.round(y)}, lista de ${Math.round(q.top)} a ${Math.round(q.bottom)}${dd.classList.contains("acima") ? ", para cima" : ""})`);
       dd.querySelector(".dd-btn").click();
@@ -77,6 +79,6 @@
       MOTOR.emitir("aviso", "loop-ja-existe"); const av = caixa(E("toast")); if (av.left < 0 || av.right > innerWidth || av.bottom > caixa(document.querySelector(".trans")).top + 1) r.push("aviso por cima do transporte ou fora da janela");
     } catch (e) { r.push("parou: " + e.message + " " + String(e.stack).split("\n")[1]); }
     MOTOR.erros.forEach(e => r.push("erro na página: " + e));
-    parent.postMessage({ largura: innerWidth, altura: innerHeight, problemas: [...new Set(r)] }, "*");
+    parent.postMessage({ largura: innerWidth, altura: innerHeight, tamanho: TAMANHO, problemas: [...new Set(r)] }, "*");
   });
 })();

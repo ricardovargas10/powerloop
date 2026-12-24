@@ -45,12 +45,12 @@ input[type="range"] { accent-color: var(--destaque); width: 100%; height: 28px; 
 .dd-tag.ok { color: var(--certo); }
 
 /* aviso com desfazer, acima do transporte */
-.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 200; width: max-content; max-width: calc(100vw - 24px); min-height: 48px; background: var(--texto); color: var(--sobre-claro); border-radius: var(--canto-cartao); padding: 6px 8px 6px 18px; display: flex; gap: 16px; align-items: center; font-weight: 500; box-shadow: 0 14px 30px rgba(0,0,0,.6); }
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 200; width: max-content; max-width: calc(100% - 24px); min-height: 48px; background: var(--texto); color: var(--sobre-claro); border-radius: var(--canto-cartao); padding: 6px 8px 6px 18px; display: flex; gap: 16px; align-items: center; font-weight: 500; box-shadow: 0 14px 30px rgba(0,0,0,.6); }
 .toast button { font-weight: 700; min-height: 36px; padding: 0 10px; border-radius: var(--canto-interno); }
 .toast button:hover { background: rgba(0,0,0,.1); }
 .toast.sem-botao { padding-right: 18px; }
 .toast.sem-botao button { display: none; }
-@media (max-width: 640px) { .toast { bottom: 144px; } }
+@container app (max-width: 640px) { .toast { bottom: 144px; } }
 
 /* opções, uma por vez */
 .seg { display: inline-flex; flex-wrap: wrap; background: var(--painel-2); border-radius: var(--canto-botao); padding: 4px; gap: 2px; }

@@ -6,7 +6,8 @@ import { som, somDaBateria, aplicar } from "./som.js";
 import { VERSAO, guardar, abrirTexto, casa } from "./guardar.js";
 import { lerPresets, nasPredefinicoes } from "./predefinicoes.js";
 import { avisar } from "./janelas.js";
-import { ir } from "./navegacao.js";
+import { ir, nav } from "./navegacao.js";
+import { PARAMETROS } from "./parametros.js";
 import { sinal } from "./sinal.js";
 import { T } from "../aparencia/textos.js";
 
@@ -75,18 +76,19 @@ function guardarSeMudou(chave, dado) {
   guardado[chave] = texto;
   guardar(chave, dado);
 }
-const ajustes = () => ({ versao: VERSAO, volume: casa(ler("geral.volume")), metronomo: casa(ler("metronomo.volume")) });
+const AJUSTES = Object.values(PARAMETROS).filter(p => p.ajuste);
+const ajustes = () => ({ versao: VERSAO, ...Object.fromEntries(AJUSTES.map(({ id, ajuste }) => [ajuste, typeof ler(id) === "number" ? casa(ler(id)) : ler(id)])) });
 aoMudar.ouvir(() => {
   if (!lido || relogio) return;
   relogio = setTimeout(() => { relogio = null; guardarSeMudou("atual", som()); guardarSeMudou("app", ajustes()); }, 1000);
 });
 
 export function lerSalvos(d) {
-  const app = abrirTexto(d.app);
+  const app = abrirTexto(d.app) || {};
   lerPresets(d.predefinicoes);
   aplicar(abrirTexto(d.atual));
-  if (app && app.volume !== undefined) mudar("geral.volume", app.volume);
-  if (app && app.metronomo !== undefined) mudar("metronomo.volume", app.metronomo);
+  AJUSTES.forEach(({ id, ajuste }) => { if (app[ajuste] !== undefined && !(ajuste === "volume" && app.volumeAoIniciar === 0)) mudar(id, app[ajuste]); });
+  if (!lido && ler("interface.inicio") !== nav.pagina) ir(ler("interface.inicio"));
   guardado.atual = JSON.stringify(som());
   guardado.app = JSON.stringify(ajustes());
   lido = true;

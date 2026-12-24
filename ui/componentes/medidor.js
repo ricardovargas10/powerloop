@@ -1,4 +1,4 @@
-// Medidor de nível de uma entrada: de −60 a 0 dB, com queda suave. qual: "guitarra", "voz" ou uma função que escolhe uma das duas
+// Medidor de nível: de −60 a 0 dB, com queda suave. qual: "guitarra", "voz", "saida", "transmissao" ou uma função que escolhe uma delas
 import { componente } from "./componente.js";
 import { nosNiveis } from "../estado/aparelhos.js";
 

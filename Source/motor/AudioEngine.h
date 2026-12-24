@@ -8,6 +8,8 @@
 #include "Afinador.h"
 #include "Saida.h"
 #include "Calibrador.h"
+#include "Transmissao.h"
+#include "TesteDeSaida.h"
 
 // Motor de áudio. Fase 1: a guitarra entra, passa direto e sai no fone,
 // com medidor de nível, o atraso real e a escolha de entradas/saídas pela tela.
@@ -57,8 +59,8 @@ public:
     struct Status
     {
         bool running = false, guitarDetected = false;
-        double latencyMs = 0.0, sampleRate = 0.0;
-        int bufferSize = 0;
+        double latencyMs = 0.0, sampleRate = 0.0, cpu = 0.0;      // cpu: 0 a 1, do tempo que há para calcular cada bloco
+        int bufferSize = 0, falhas = 0;                           // falhas: blocos que não ficaram prontos a tempo
         juce::String deviceType, inputName, outputName;
     };
 
@@ -74,6 +76,8 @@ public:
     juce::AudioDeviceManager deviceManager;
     Groove groove;   // bateria + loop station (fase 3)
     Afinador afinador;   // enquanto ligado, o instrumento fica mudo
+    Transmissao transmissao;
+    TesteDeSaida testeDeSaida;
 
     // AudioIODeviceCallback
     void audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
@@ -161,11 +165,11 @@ private:
     GuitarChain chain;
     VozChain voz;
     ViolaoChain violao;
-    std::vector<float> micRawL, micRawR, micMono, micL, micR, callL, callR;
+    std::vector<float> micRawL, micRawR, micMono, micL, micR, vivoL, vivoR, tocaL, tocaR, callL, callR;
     float micEnv[2] {};
     int instVisto = -1;
     float gain = 0.0f;
-    efx::Limitador limite, limiteChamada;
+    efx::Limitador limite;
     float chanEnv[2] {};
     int chosenChannel = 0;
 

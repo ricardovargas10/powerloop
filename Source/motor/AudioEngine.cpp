@@ -413,6 +413,8 @@ AudioEngine::Status AudioEngine::getStatus()
     {
         auto setup = deviceManager.getAudioDeviceSetup();
         s.running    = device->isPlaying();
+        s.cpu        = deviceManager.getCpuUsage();
+        s.falhas     = deviceManager.getXRunCount();
         s.sampleRate = device->getCurrentSampleRate();
         s.bufferSize = device->getCurrentBufferSizeSamples();
         s.deviceType = device->getTypeName();
@@ -446,12 +448,12 @@ void AudioEngine::preparar (double fs, int bloco, int atrasoEntrada, int saida)
     chanEnv[0] = chanEnv[1] = 0.0f;
     afinador.preparar (fs);
     calibrador.preparar (fs);
-    limite.prepare (fs); limiteChamada.prepare (fs);
+    limite.prepare (fs); transmissao.prepare (fs); testeDeSaida.prepare (fs);
     taxa = fs; blocoMaximo = juce::jmax (bloco, 1024);
     chain.prepare (fs, blocoMaximo);
     voz.prepare (fs, chain.maxBlockSize());
     violao.prepare (fs);
-    for (auto* v : { &micRawL, &micRawR, &micMono, &micL, &micR, &callL, &callR })
+    for (auto* v : { &micRawL, &micRawR, &micMono, &micL, &micR, &vivoL, &vivoR, &tocaL, &tocaR, &callL, &callR })
         v->assign ((size_t) chain.maxBlockSize(), 0.0f);
     micEnv[0] = micEnv[1] = 0.0f;
     instVisto = -1;
@@ -637,26 +639,34 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
             juce::FloatVectorOperations::clear (micR.data(), n);
         }
 
-        groove.process (l, r, micL.data(), micR.data(), n);
+        std::copy (l, l + n, vivoL.begin());
+        std::copy (outR != nullptr ? r : l, (outR != nullptr ? r : l) + n, vivoR.begin());
+        groove.process (l, r, micL.data(), micR.data(), n, tocaL.data(), tocaR.data());
+        if (chamada)
+        {
+            transmissao.process (vivoL.data(), vivoR.data(), micL.data(), micR.data(), inst == 2, tocaL.data(), tocaR.data(), callL.data(), callR.data(), n);
+            ponteChamada.escrever (callL.data(), callR.data(), n);
+        }
 
         for (int i = 0; i < n; ++i)
         {
             const float ml = micL[(size_t) i], mr = micR[(size_t) i];
-            // chamada: tudo, com a voz sempre junto
-            callL[(size_t) i] = (l[i] + ml) * 0.9f;
-            callR[(size_t) i] = ((outR != nullptr ? r[i] : l[i]) + mr) * 0.9f;
-            limiteChamada.process (callL[(size_t) i], callR[(size_t) i]);
             if (fone) { l[i] += ml; if (outR != nullptr) r[i] += mr; }
 
             gain += (target - gain) * 0.002f;
-            float sl = l[i] * gain, sr = outR != nullptr ? r[i] * gain : sl;
+            l[i] *= gain;
+            if (outR != nullptr) r[i] *= gain;
+        }
+        testeDeSaida.process (l, r, n, juce::jmax (0.05f, target));
+        for (int i = 0; i < n; ++i)
+        {
+            float sl = l[i], sr = outR != nullptr ? r[i] : sl;
             limite.process (sl, sr);
             l[i] = sl;
             if (outR != nullptr) r[i] = sr;
             outPeak = juce::jmax (outPeak, std::abs (l[i]));
         }
 
-        if (chamada) ponteChamada.escrever (callL.data(), callR.data(), n);
         start += n;
     }
 

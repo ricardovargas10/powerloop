@@ -38,8 +38,10 @@ public:
 
     // L/R chegam com a guitarra ao vivo (já com pedais); saem com o loop + bateria somados.
     // micL/micR: o microfone já tratado (voz ou violão); vai pra faixa quando ela é de violão ou voz.
-    void process (float* L, float* R, const float* micL, const float* micR, int n) noexcept
+    // tocaL/tocaR (opcionais): só os loops e a bateria, sem o som ao vivo e sem o metrônomo.
+    void process (float* L, float* R, const float* micL, const float* micR, int n, float* tocaL = nullptr, float* tocaR = nullptr) noexcept
     {
+        if (tocaL != nullptr) { juce::FloatVectorOperations::clear (tocaL, n); juce::FloatVectorOperations::clear (tocaR, n); }
         // a tela segura a trava por microssegundos: espera um pouco em vez de perder o bloco
         bool travou = false;
         for (int k = 0; k < 4000 && ! (travou = lock.tryEnter()); ++k) {}
@@ -151,7 +153,9 @@ public:
 
             volBateria += (dv - volBateria) * 0.002f;
             volClique += (cv - volClique) * 0.002f;
-            const float d = drums.renderDrums() * volBateria + drums.renderClick() * volClique;
+            const float bat = drums.renderDrums() * volBateria;
+            const float d = bat + drums.renderClick() * volClique;
+            if (tocaL != nullptr) { tocaL[i] = addL + bat; tocaR[i] = addR + bat; }
             L[i] = liveL + addL + d;
             R[i] = liveR + addR + d;
         }

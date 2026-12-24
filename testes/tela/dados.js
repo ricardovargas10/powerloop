@@ -11,7 +11,7 @@ window.EXEMPLOS = {
     saidaEscolha: "windows", saidaWindows: "Fones de ouvido (Placa de som)", chamadaEscolha: "", chamadaAberta: "",
     buffers: [128, 256, 480], buffer: 480, taxa: 48000
   },
-  status: { ligado: true, atrasoMs: 20, taxa: 48000, buffer: 480, tipo: "Windows Audio", entrada: "Entrada (Placa de som)", saida: "Fones de ouvido (Placa de som)", placa: true },
+  status: { ligado: true, atrasoMs: 20, taxa: 48000, buffer: 480, tipo: "Windows Audio", entrada: "Entrada (Placa de som)", saida: "Fones de ouvido (Placa de som)", placa: true, cpu: 0.063, falhas: 0 },
   loops: {
     pasta: "C:\\Loops",
     lista: [
@@ -56,6 +56,8 @@ window.EXEMPLOS = {
       ].map(([nome, instrumento, favorito, ...ligados], i) => ({ id: "exemplo-" + i, nome, favorito, criado: 1766000000000, alterado: 1766000000000, estado: { versao: 1, knobs: {}, grupos: { instrumento }, bpm: 92, pedais: Object.fromEntries(ligados.map(id => [id + ".on", true])), cadeia: ligados } }))),
       atual: JSON.stringify({ knobs: {}, grupos: {}, pedais: { "gate.on": true, "dist.on": true, "rev.on": true, "amp.on": true, "voz.on": true } })
     },
+    // ajustes da 0.4.5: página inicial, tamanho da interface, animações e transmissão
+    ajustes: { app: JSON.stringify({ versao: 1, volume: 90, volumeAoIniciar: 0, inicio: "loops", tamanho: 125, semAnimacao: 1, "transmissao.voz": 0, "transmissao.nivel": 35 }) },
     estragado: { atual: "{\"knobs\":", predefinicoes: "x", atalhos: "}", atalhosGlobais: "" }
   }
 };

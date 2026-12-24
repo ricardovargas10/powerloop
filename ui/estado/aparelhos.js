@@ -1,16 +1,27 @@
 // Entradas, saídas, atraso e níveis: o que o programa informa sobre os aparelhos de som.
 import { cmd, ouvir } from "./ponte.js";
 import { sinal } from "./sinal.js";
+import { ler, mudar } from "./estado.js";
+import { avisar } from "./janelas.js";
 import { T } from "../aparencia/textos.js";
 
 export const aparelhos = { tipo: "", tipos: [], entradas: [], saidas: [], entrada: "", saida: "", saidaEscolha: "windows", saidaWindows: "", chamadaEscolha: "",
   guitarraEscolha: "auto", guitarraDetectada: "", vozEscolha: "auto", vozDetectada: "", buffers: [], buffer: 0, taxa: 48000 };
-export const situacao = { ligado: true, entrada: "-", atrasoMs: null };
+export const situacao = { ligado: true, entrada: "-", atrasoMs: null, cpu: 0, falhas: 0 };
 export const nosAparelhos = sinal(), naSituacao = sinal(), nosNiveis = sinal();
 
 const escolher = (campo, comando) => v => { aparelhos[campo] = v; cmd(comando, v); nosAparelhos.avisa(); };
 export const escolherGuitarra = escolher("guitarraEscolha", "guitarra"), escolherMicrofone = escolher("vozEscolha", "voz"), escolherSaida = escolher("saidaEscolha", "saida"),
-  escolherChamada = escolher("chamadaEscolha", "chamada"), escolherModo = escolher("tipo", "modo"), escolherBuffer = escolher("buffer", "buffer");
+  abrirTransmissao = escolher("chamadaEscolha", "chamada"), escolherModo = escolher("tipo", "modo"), escolherBuffer = escolher("buffer", "buffer");
+
+// Transmissão: um aparelho de saída a mais. Ligar volta ao último usado ou, na primeira vez, usa um cabo virtual
+export const caboVirtual = () => aparelhos.saidas.find(n => /cable|voicemeeter|virtual/i.test(n)) || "";
+export function escolherTransmissao(nome) { mudar("transmissao.aparelho", nome); abrirTransmissao(nome); }
+export function ligarTransmissao(on) {
+  if (!on) return abrirTransmissao("");
+  const nome = [ler("transmissao.aparelho"), caboVirtual()].find(n => n && aparelhos.saidas.includes(n));
+  if (nome) escolherTransmissao(nome); else avisar(T.ajustes.escolhaTransmissao);
+}
 
 // a latência total ou, sem som, o motivo. cor: "alto" acima de 25 ms ou sem som, "medio" com a entrada desativada
 export function latencia() {
@@ -21,8 +32,8 @@ export function latencia() {
   return { texto: ms + " ms", cor: ms <= 25 ? "" : "alto" };
 }
 
-ouvir("dispositivos", d => { Object.assign(aparelhos, d); nosAparelhos.avisa(); });
-ouvir("status", d => { Object.assign(situacao, d); naSituacao.avisa(); });
+ouvir("dispositivos", d => { Object.assign(aparelhos, d); if (d.chamadaEscolha) mudar("transmissao.aparelho", d.chamadaEscolha); nosAparelhos.avisa(); });
+ouvir("status", d => { Object.assign(situacao, { cpu: 0, falhas: 0 }, d); naSituacao.avisa(); });
 ouvir("nivel", d => nosNiveis.avisa(d));
 
 // "Microfone (USB Microphone)" → ["Microfone", "USB Microphone"]

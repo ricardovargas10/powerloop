@@ -13,6 +13,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.5] - 2026-12-24
+
+### Novo
+- **Transmissão** com seleção de conteúdo (Instrumento, Voz, Loops e bateria), nível de envio e medidor.
+- **Teste de saída**, com som no lado esquerdo e no direito.
+- **Uso da CPU** e **falhas de áudio** em Desempenho.
+- **Página inicial**, **tamanho da interface** (80% a 150%) e **Reduzir animações** em Interface.
+- **Restaurar volume ao iniciar**, em Áudio.
+- Afinador com a indicação da corda mais próxima.
+
+### Alterado
+- Transmissão com chave para ligar e desligar. O último dispositivo permanece selecionado.
+- Compensação de gravação exibida em Desempenho.
+
+### Corrigido
+- Metrônomo e contagem incluídos na Transmissão. Agora são reproduzidos somente no monitor.
+
 ## [0.4.4] - 2026-12-23
 
 ### Novo

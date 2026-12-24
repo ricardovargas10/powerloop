@@ -51,6 +51,7 @@ IMAGENS = {
     "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
     "celular": (3120, 1688, quadros((*PAGINAS[:6], "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio"), 390, 844)),
 }
+ESCALAS = [(1920, 1080, 150), (1440, 900, 125), (1366, 768, 150), (1280, 720, 80), (864, 1536, 125), (390, 844, 90), (760, 900, 150), (500, 520, 150), (390, 844, 125)]      # com o tamanho da interface, em %
 GRUPOS = ("deitado", "em-pe", "tamanhos")      # um navegador para cada, ao mesmo tempo
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
 
@@ -307,17 +308,17 @@ def pagina_dos_testes(qual):
     return """<!DOCTYPE html><meta charset="utf-8"><style>iframe{border:0;display:block}</style><script src="/teste/casos.js"></script><body><script>
 const QUAL = "%s", TAM = %s, r = {};
 // 4 páginas por vez, sem animação: leve o bastante para rodar com o computador ocupado. Cada caso roda deitado e em pé
-const fila = QUAL !== "tamanhos" ? CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, ...(QUAL === "deitado" ? [1600, 960] : [864, 1536])]) : TAM.map(([w, h]) => ["/index.html?parado=1&medir=1&salvos=presets&cena=cheia", w, h]);
+const fila = QUAL !== "tamanhos" ? CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, ...(QUAL === "deitado" ? [1600, 960] : [864, 1536])]) : TAM.map(([w, h, z]) => [`/index.html?parado=1&medir=1&salvos=presets&cena=cheia${z ? "&tamanho=" + z : ""}`, w, h]);
 let faltam = fila.length;
 const proximo = () => { const q = fila.shift(); if (!q) return; const f = document.createElement("iframe"); [f.src, f.width, f.height] = q; document.body.appendChild(f); };
 addEventListener("message", e => {
   const d = e.data; if (d === "pronta") return;
-  if (d.caso !== undefined) r[d.caso] = { nome: CASOS[d.caso][0], ...d }; else r[d.largura + "x" + d.altura] = d.problemas;
+  if (d.caso !== undefined) r[d.caso] = { nome: CASOS[d.caso][0], ...d }; else r[`${d.largura}x${d.altura}x${d.tamanho}`] = d.problemas;
   [...document.querySelectorAll("iframe")].find(f => f.contentWindow === e.source).remove(); proximo();
   if (--faltam === 0) fetch("/resultado", { method: "POST", body: JSON.stringify({ nome: QUAL, dado: r }) });
 });
 for (let i = 0; i < 4; i++) proximo();
-</script></body>""" % (qual, json.dumps(TAMANHOS))
+</script></body>""" % (qual, json.dumps(TAMANHOS + ESCALAS))
 
 
 def pagina_da_imagem(nome):
@@ -360,9 +361,9 @@ def testar_tela(srv, ps):
         deitado, em_pe = r["deitado"][i], r["em-pe"][i]
         f = deitado["falhas"] + ["em pé: " + x for x in em_pe["falhas"]]
         confere(deitado["nome"], not f and deitado["feitos"] > 0 and em_pe["feitos"] > 0, "; ".join(f))
-    for w, h in TAMANHOS:
-        prob = r["tamanhos"].get(f"{w}x{h}", ["não mediu"])
-        confere(f"encaixe em {w} × {h}", not prob, f"{len(prob)}: " + "; ".join(prob[:14]))
+    for w, h, z in [(*x, 100)[:3] for x in TAMANHOS + ESCALAS]:
+        prob = r["tamanhos"].get(f"{w}x{h}x{z}", ["não mediu"])
+        confere(f"encaixe em {w} × {h}" + (f", interface em {z}%" if z != 100 else ""), not prob, f"{len(prob)}: " + "; ".join(prob[:14]))
 
 
 def testar_imagem(srv, ps):

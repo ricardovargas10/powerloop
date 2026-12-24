@@ -30,7 +30,7 @@ export function amplificador() {
     const db = d.saida > 0 ? 20 * Math.log10(d.saida) : -100;
     cone = Math.max(Math.max(0, Math.min(1, (db + 42) / 40)), cone * 0.6);      // −42 dB parado, −2 dB no máximo
     lado = -lado;
-    const k = cone < 0.01 ? 0 : cone * (lado > 0 ? 1 : 0.35);
+    const k = cone < 0.01 || ler("interface.semAnimacao") ? 0 : cone * (lado > 0 ? 1 : 0.35);
     falantes.forEach(f => f.style.setProperty("--k", k.toFixed(3)));
   });
   return c;

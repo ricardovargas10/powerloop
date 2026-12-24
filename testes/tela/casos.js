@@ -4,6 +4,8 @@
   // "#nome" procura o elemento data-e="nome": os componentes não têm id, porque podem aparecer em mais de um lugar
   const alvo = s => s.replace(/#([A-Za-z]+)/g, '[data-e="$1"]'), $ = s => document.querySelector(alvo(s)), $$ = s => [...document.querySelectorAll(alvo(s))];
   const espera = ms => new Promise(r => setTimeout(r, ms));
+  // o campo recebe o teclado logo depois do clique. Confere na hora: outra página de teste, ao mesmo tempo, pode ficar com o teclado do navegador
+  const teclado = async nome => { for (let i = 0; i < 200 && document.activeElement.dataset.e !== nome; i++) await espera(0); };
   const tecla = (code, key = "", mods = {}) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { code, key, bubbles: true, cancelable: true, ...mods }));
   const aponta = (el, tipo, x = 0, y = 0) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
   const escreve = (el, texto) => { el.value = texto; el.dispatchEvent(new Event("input", { bubbles: true })); };
@@ -49,7 +51,7 @@
     ["Salvar um preset, mudar tudo e voltar", "", async t => {
       gira('.knob[data-p="dist.drive"]', 40); pisa("fuzz"); $$('[data-grupo="eco.modo"] button')[2].click(); await espera(60);
       const antes = { ...MOTOR.param };
-      $("#presetSalvar").click(); await espera(20); t.igual("abre os Presets, com o campo pronto", [pagina(), document.activeElement.dataset.e], ["presets", "presetName"]); escreve($("#presetName"), "Teste"); $("#presetAdd").click();
+      $("#presetSalvar").click(); await teclado("presetName"); t.igual("abre os Presets, com o campo pronto", [pagina(), document.activeElement.dataset.e], ["presets", "presetName"]); escreve($("#presetName"), "Teste"); $("#presetAdd").click();
       const salvo = MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes").pop();
       t.igual("nome salvo", JSON.parse(salvo.valor).map(p => p.nome), ["Teste"]);
       t.igual("nome na barra", $("#presetNome").textContent, "Teste"); t.ok("o campo solta o teclado", document.activeElement === document.body);
@@ -106,8 +108,45 @@
       MOTOR.emitir("loops", { pasta: "", lista: [L("Refrão", +hoje)] }); menu(0, "Excluir").querySelector('[data-a="sim"]').click(); t.igual("exclui", MOTOR.ultimo["loop.excluir"].nome, "Refrão");
       $('[data-pagina="biblioteca"] [data-aba="gravadas"]').click(); t.igual("gravações", $$("#gravadasList .m-row").map(l => [l.querySelector(".m-name span").textContent, l.querySelector("small").textContent, l.querySelector(".m-lado").textContent]), [["Base", "Guitarra, 8 s", "Refrão"]]); escreve($("#bibliotecaBusca input"), "refrao"); t.igual("acha pelo loop", $$("#gravadasList .m-row").length, 1);
       $('[data-pagina="biblioteca"] [data-aba="musicas"]').click(); t.igual("músicas", [$("#bibliotecaBusca").hidden, $('[data-pagina="biblioteca"] .breve-vazio h2').textContent, $('[data-pagina="biblioteca"] .breve-vazio .selo').textContent], [true, "Músicas", "Em breve"]);
-      $("#loopNovo").click(); await espera(20); t.igual("salvar volta aos Loops, com o campo pronto", [$("#loopList").hidden, document.activeElement.dataset.e], [false, "loopName"]); escreve($("#loopName"), "Meu"); tecla("Enter", "Enter"); t.igual("salva", [MOTOR.ultimo["loop.salvar"].nome, MOTOR.ultimo["loop.salvar"].sobrescrever], ["Meu", false]); MOTOR.emitir("aviso", "loop-ja-existe"); t.ok("nome repetido: o campo fica", $("#loopName").offsetParent); MOTOR.emitir("loopSalvo", { nome: "Meu" }); t.ok("salvo: o campo fecha", !$("#loopName").offsetParent);
+      $("#loopNovo").click(); await teclado("loopName"); t.igual("salvar volta aos Loops, com o campo pronto", [$("#loopList").hidden, document.activeElement.dataset.e], [false, "loopName"]); escreve($("#loopName"), "Meu"); tecla("Enter", "Enter"); t.igual("salva", [MOTOR.ultimo["loop.salvar"].nome, MOTOR.ultimo["loop.salvar"].sobrescrever], ["Meu", false]); MOTOR.emitir("aviso", "loop-ja-existe"); t.ok("nome repetido: o campo fica", $("#loopName").offsetParent); MOTOR.emitir("loopSalvo", { nome: "Meu" }); t.ok("salvo: o campo fecha", !$("#loopName").offsetParent);
       vai("estudio"); t.igual("Estúdio", [$('[data-pagina="estudio"] h1').textContent, $('[data-pagina="estudio"] .selo').textContent, $$('[data-pagina="estudio"] button').length], ["Estúdio", "Em breve", 0]);
+    }],
+
+    ["Transmissão: ligar, dispositivo, conteúdo e nível", "", async t => {
+      const U = MOTOR.ultimo, chave = $("#transmissaoLigada"), ligada = () => chave.getAttribute("aria-checked"), rotulo = () => $("#ddChamada .dd-value").textContent, liga = id => $(`[data-chave="transmissao.${id}"]`); vai("ajustes"); $('[data-aba="transmissao"]').click();
+      t.igual("começa desligada, sem dispositivo", [ligada(), rotulo()], ["false", "Selecionar"]); chave.click(); t.igual("ligar usa o cabo virtual", [U.chamada, ligada(), rotulo()], ["Cabo virtual (Virtual Cable)", "true", "Cabo virtual · Virtual"]);
+      chave.click(); t.igual("desligar mantém a escolha na tela", [U.chamada, ligada(), rotulo()], ["", "false", "Cabo virtual · Virtual"]); abreLista("#ddChamada", "Alto-falantes · Placa"); t.igual("escolher liga", [U.chamada, ligada()], ["Alto-falantes (Placa de som)", "true"]); chave.click(); chave.click(); t.igual("volta ao último", U.chamada, "Alto-falantes (Placa de som)");
+      liga("voz").click(); t.igual("sem a voz", [U.transmissao, liga("voz").getAttribute("aria-checked")], [{ qual: "voz", v: 0 }, "false"]); liga("loops").click(); liga("loops").click(); t.igual("loops de volta", U.transmissao, { qual: "loops", v: 1 }); escreve($('[data-regua="transmissao.nivel"]'), 30); await espera(40); t.igual("nível", U.transmissao, { qual: "nivel", v: 30 });
+      MOTOR.emitir("nivel", { guitarra: 0, voz: 0, saida: 0, transmissao: 0.5 }); t.ok("medidor", parseFloat($('[data-secao="transmissao"] .nivel i').style.transform.slice(7)) > 0.8, $('[data-secao="transmissao"] .nivel i').style.transform);
+      await espera(1100); const d = JSON.parse(MOTOR.comandos("dados.salvar").filter(x => x.chave === "app").pop().valor); t.igual("guardado nos ajustes", [d["transmissao.voz"], d["transmissao.loops"], d["transmissao.nivel"], d["transmissao.aparelho"]], [0, 1, 30, "Alto-falantes (Placa de som)"]);
+      chave.click(); MOTOR.emitir("dispositivos", { ...EXEMPLOS.dispositivos, saidas: ["Fones de ouvido (Placa de som)"], chamadaEscolha: "" }); t.igual("sem cabo virtual", $("#subChamada").textContent, "Nenhum cabo virtual detectado"); MOTOR.limpar(); chave.click(); t.igual("sem dispositivo: avisa e não liga", [MOTOR.comandos("chamada").length, ligada(), $("#toast").textContent.includes("Selecione o dispositivo de transmissão")], [0, "false", true]);
+    }],
+
+    ["Áudio: teste de saída e volume ao iniciar", "", async t => {
+      vai("ajustes"); const b = $("#testarSaida"); MOTOR.limpar(); b.click(); b.click(); t.igual("um teste por vez", [MOTOR.comandos("saida.teste").length, b.textContent, b.disabled], [1, "Reproduzindo", true]); await espera(1600); t.igual("pronto de novo", [b.textContent, b.disabled], ["Reproduzir teste", false]);
+      const { lerSalvos } = await import("/estado/salvos.js"); escreve($("#volGeral"), 30); await espera(30); lerSalvos({ app: JSON.stringify({ versao: 1, volume: 90, volumeAoIniciar: 0 }) }); await espera(30); t.igual("não restaura", [MOTOR.ultimo.volume, $('[data-chave="geral.volumeAoIniciar"]').getAttribute("aria-checked")], [30, "false"]); lerSalvos({ app: JSON.stringify({ versao: 1, volume: 90, volumeAoIniciar: 1 }) }); await espera(30); t.igual("restaura", MOTOR.ultimo.volume, 90);
+    }],
+
+    ["Desempenho: CPU, falhas de áudio e compensação", "", async t => {
+      const S = x => { MOTOR.emitir("status", { ...EXEMPLOS.status, ...x }); return ["#cpu", "#falhas"].map(e => $(e).textContent + ["medio", "alto"].filter(c => $(e).classList.contains(c)).map(c => " " + c).join("")); };
+      vai("ajustes"); $('[data-aba="desempenho"]').click(); t.igual("normal", S({}), ["6%", "0"]); t.igual("cheio", S({ cpu: 0.72, falhas: 3 }), ["72% medio", "3 medio"]); t.igual("no limite", S({ cpu: 1.4, falhas: 120 }), ["100% alto", "120 medio"]); t.igual("sem o dado", S({ cpu: undefined, falhas: undefined }), ["0%", "0"]);
+      MOTOR.emitir("sincronia", MOTOR.sincronia({ guitarra: { ajuste: 131.6, total: 151, medido: 1, aparelho: true }, microfone: { ajuste: -4.2, total: 60, medido: 0, aparelho: true } })); t.igual("ajuste de agora", $("#subSincronia").textContent, "Instrumento +132 ms, voz −4 ms"); MOTOR.emitir("sincronia", MOTOR.sincronia({ microfone: { ajuste: 0, total: 60, medido: 0, aparelho: true } })); t.igual("sem ajuste", $("#subSincronia").textContent, "Alinha as gravações ao que você ouve");
+    }],
+
+    ["Interface: página inicial, tamanho e animações", "salvos=ajustes&cena=cheia", async t => {
+      const app = () => $(".app").getBoundingClientRect(), H = document.documentElement; t.igual("abre na página escolhida", pagina(), "loops"); t.igual("volume não restaurado", MOTOR.ultimo.volume, 60); t.ok("sem animações", H.classList.contains("sem-animacao"));
+      t.igual("ocupa a janela inteira", [Math.round(app().width), Math.round(app().height)], [innerWidth, innerHeight]); t.ok("maior", Math.abs($("#tGravar").getBoundingClientRect().height - 65) < 1, $("#tGravar").getBoundingClientRect().height);
+      const w = faixa(1).querySelector(".wave"), r = w.getBoundingClientRect(); MOTOR.emitir("transporte", MOTOR.transporte({ faixas: MOTOR.transporte().faixas.map(f => f.id === 3 ? { ...f, estado: "parada" } : f) })); aponta(w, "pointerdown", r.left + r.width * .75, r.top + 5); aponta(w, "pointerup", r.left + r.width * .75, r.top + 5); t.ok("o ponteiro acerta o lugar", Math.abs(MOTOR.ultimo["loop.posicao"] - .75) < .005, MOTOR.ultimo["loop.posicao"]);
+      $("#btnAfinador").click(); await espera(20); const j = $("#afinador .modal-box").getBoundingClientRect(); t.ok("janela no centro", Math.abs((j.left + j.right) / 2 - innerWidth / 2) < 1 && Math.abs((j.top + j.bottom) / 2 - innerHeight / 2) < 1, JSON.stringify(j)); tecla("Escape", "Escape");
+      vai("ajustes"); $('[data-aba="interface"]').click(); t.igual("nas listas", [$("#ddInicio .dd-value").textContent, $("#ddTamanho .dd-value").textContent], ["Loops", "125%"]); abreLista("#ddTamanho", "100%"); t.ok("volta ao normal", Math.abs($("#tGravar").getBoundingClientRect().height - 52) < 1); t.igual("e continua ocupando a janela", Math.round(app().height), innerHeight);
+      abreLista("#ddInicio", "Timbre"); t.igual("não troca de página agora", pagina(), "ajustes"); $('[data-chave="interface.semAnimacao"]').click(); t.ok("animações de volta", !H.classList.contains("sem-animacao")); await espera(1100); const d = JSON.parse(MOTOR.comandos("dados.salvar").filter(x => x.chave === "app").pop().valor); t.igual("guardado", [d.inicio, d.tamanho, d.semAnimacao, d["transmissao.voz"], d["transmissao.nivel"]], ["timbre", 100, 0, 0, 35]);
+      const { lerSalvos } = await import("/estado/salvos.js"); lerSalvos({ app: JSON.stringify({ versao: 1, inicio: "inventada", tamanho: 9000 }) }); t.igual("valores estranhos não valem", [$("#ddInicio .dd-value").textContent, $("#ddTamanho .dd-value").textContent, pagina()], ["Timbre", "100%", "ajustes"]);
+    }],
+
+    ["Afinador: a corda mais próxima fica marcada", "", async t => {
+      const cordas = () => $$("#afCordas > *").map(e => e.textContent + (e.classList.contains("on") ? "*" : "")).join(" "), le = (nota, oitava, cents) => MOTOR.emitir("afinador", { ok: true, nota, oitava, cents, freq: 100 });
+      $("#btnAfinador").click(); await espera(20); t.igual("sem som, nenhuma", cordas(), "E2 A2 D3 G3 B3 E4"); le(9, 2, -12); t.igual("lá", cordas(), "E2 A2* D3 G3 B3 E4"); le(0, 3, 0); t.igual("dó: a mais perto é a ré", cordas(), "E2 A2 D3* G3 B3 E4"); le(4, 5, 0); t.igual("acima da última", cordas(), "E2 A2 D3 G3 B3 E4*");
+      tecla("Escape", "Escape"); abreLista("#ddInst", "Baixo"); $("#btnAfinador").click(); await espera(20); t.igual("baixo", cordas(), "E1 A1 D2 G2"); le(7, 2, 3); t.igual("sol", cordas(), "E1 A1 D2 G2*"); for (let i = 0; i < 9; i++) MOTOR.emitir("afinador", { ok: false }); t.igual("o som parou", cordas(), "E1 A1 D2 G2");
     }],
 
     ["O som atual é guardado sozinho", "", async t => {
@@ -149,7 +188,7 @@
 
     ["Atalhos em todas as páginas, menos ao digitar; globais sempre", "", async t => {
       for (const p of ["loops", "ritmo", "voz", "presets", "biblioteca", "ajustes"]) { vai(p); MOTOR.limpar(); tecla("Digit1", "1"); t.igual(p, MOTOR.log.map(c => c.acao).filter(a => a !== "loop.lista"), ["faixa.rec"]); }
-      vai("presets"); $("#presetNovo").click(); await espera(20); t.igual("campo do nome", document.activeElement.dataset.e, "presetName"); MOTOR.limpar(); tecla("Digit1", "1"); tecla("Space", " "); t.igual("digitando um nome", MOTOR.log.map(c => c.acao), []);
+      vai("presets"); $("#presetNovo").click(); await teclado("presetName"); t.igual("campo do nome", document.activeElement.dataset.e, "presetName"); MOTOR.limpar(); tecla("Digit1", "1"); tecla("Space", " "); t.igual("digitando um nome", MOTOR.log.map(c => c.acao), []);
       MOTOR.emitir("atalho", "rec1"); t.igual("atalho global", MOTOR.log.map(c => c.acao), ["faixa.rec"]);
       tecla("Escape", "Escape"); t.ok("Esc fecha o campo", !$("#presetName").offsetParent); $("#volGeral").focus(); MOTOR.limpar(); tecla("Digit1", "1"); t.igual("depois de mexer no Master", MOTOR.log.map(c => c.acao), ["faixa.rec"]);
     }],
@@ -314,7 +353,7 @@
       cartoes()[0].click(); await espera(60); t.igual("carregou", [P["dist.on"], P["wah.on"], $("#presetNome").textContent, cartoes()[0].classList.contains("on")], [1, 0, "Base", true]); t.igual("pedais do preset", $$("#efeitos .mini-nome").map(e => e.textContent), ["Noise Gate", "Distorção", "Reverb"]);
       $("#efeitos .p-dist .pisa").click(); t.igual("pisou", [P["dist.on"], $("#efeitos .p-dist").classList.contains("off"), $("#cadeia .p-dist").classList.contains("off")], [0, true, true]); $("#efeitos .p-dist").click(); t.igual("clicar no corpo também liga", P["dist.on"], 1);
       t.igual("faixas", $$("#pistas .pista:not(.vago)").map(e => [e.querySelector("h3").textContent, e.querySelector(".situacao").textContent]), [["Faixa 1", "Reproduzindo"], ["Faixa 2", "Reproduzindo"], ["Faixa 3", "Gravando 0:03"], ["Faixa 4", "Vazia"]]); t.ok("onda", $("#pistas .pista .onda > svg"));
-      MOTOR.limpar(); aponta($$("#pistas .grava")[3], "pointerdown"); t.igual("gravar na 4", MOTOR.comandos("faixa.rec").map(v => v.id), [4]); cartoes()[1].click(); for (let i = 0; i < 100 && document.activeElement === document.body; i++) await espera(10); t.igual("lugar vago salva um preset", [pagina(), document.activeElement.dataset.e], ["presets", "presetName"]);
+      MOTOR.limpar(); aponta($$("#pistas .grava")[3], "pointerdown"); t.igual("gravar na 4", MOTOR.comandos("faixa.rec").map(v => v.id), [4]); cartoes()[1].click(); await teclado("presetName"); t.igual("lugar vago salva um preset", [pagina(), document.activeElement.dataset.e], ["presets", "presetName"]);
       vai("palco"); $$('[data-pagina="palco"] [data-ir]').forEach((b, i) => { b.click(); t.igual("atalho " + i, pagina(), ["presets", "timbre", "loops"][i]); });
     }],
 

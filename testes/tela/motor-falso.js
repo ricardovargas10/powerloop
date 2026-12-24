@@ -1,5 +1,5 @@
 // Ocupa o lugar do programa (C++) nos testes: guarda os comandos que a tela manda e responde como ele responde.
-// Opções na URL: salvos=<nome em EXEMPLOS.salvos>, cena=cheia (4 faixas em estados diferentes), parado=1 (sem animação, para as imagens).
+// Opções na URL: tamanho=<tamanho da interface, em %>, salvos=<nome em EXEMPLOS.salvos>, cena=cheia (4 faixas em estados diferentes), parado=1 (sem animação, para as imagens).
 (() => {
   const op = new URLSearchParams(location.search), ouvintes = {}, X = window.EXEMPLOS;
   const M = window.MOTOR = {
@@ -34,7 +34,7 @@
   function responder() {
     M.emitir("dispositivos", structuredClone(X.dispositivos));
     M.emitir("status", { ...X.status });
-    M.emitir("dados", { ...(X.salvos[op.get("salvos") || "vazio"]) });
+    M.emitir("dados", { ...(X.salvos[op.get("salvos") || "vazio"]), ...(op.get("tamanho") ? { app: JSON.stringify({ versao: 1, tamanho: +op.get("tamanho") }) } : {}) });
     M.emitir("loops", structuredClone(X.loops));
     M.emitir("janela", { telaCheia: false, versao: "0.0.0" });
     if (op.get("cena") === "cheia") M.cheia();

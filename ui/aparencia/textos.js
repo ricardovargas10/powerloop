@@ -79,8 +79,11 @@ export const T = {
     instrumento: "Instrumento", entrada: "Entrada do instrumento", microfone: "Microfone", saida: "Saída principal", master: "Master",
     automatica: "Automática", automatico: "Automático", nenhuma: "Nenhuma", nenhum: "Nenhum", padraoDoSistema: "Padrão do sistema",
     semInstrumento: "Nenhum instrumento detectado", semMicrofone: "Nenhum microfone detectado",
-    transmissao: "Transmissão", subTransmissao: "Saída dedicada para Discord, OBS e videochamadas", desativada: "Desativada",
-    notaTransmissao: "No outro programa, selecione o mesmo dispositivo como microfone.",
+    transmissao: "Transmissão", subTransmissao: "Saída dedicada para Discord, OBS e videochamadas", dispositivo: "Dispositivo", selecionar: "Selecionar", escolhaTransmissao: "Selecione o dispositivo de transmissão", semCabo: "Nenhum cabo virtual detectado",
+    envia: { instrumento: "Instrumento", voz: "Voz", loops: "Loops e bateria" }, semMetronomo: "Metrônomo não incluído", nivelDeEnvio: "Nível de envio",
+    testar: "Teste de saída", subTestar: "Lado esquerdo, depois o direito", reproduzirTeste: "Reproduzir teste", reproduzindo: "Reproduzindo", volumeAoIniciar: "Restaurar volume ao iniciar",
+    cpu: "Uso da CPU", falhas: "Falhas de áudio", paginaInicial: "Página inicial", tamanho: "Tamanho da interface", semAnimacao: "Reduzir animações",
+    notaTransmissao: "Selecione o mesmo dispositivo como microfone no outro programa",
     latencia: "Latência", latenciaTotal: "Latência total", driver: "Driver", buffer: "Buffer", subBuffer: "Valores menores reduzem a latência e aumentam o uso da CPU",
     drivers: {
       "Windows Audio": ["Compartilhado", "Maior compatibilidade"],
@@ -89,7 +92,7 @@ export const T = {
       "ASIO": ["ASIO", "Interfaces de áudio com driver ASIO"]
     },
     padrao: "Padrão", menorLatencia: "Menor latência", amostras: (n, fixo) => n + " amostras" + (fixo ? ", fixo neste driver" : ""),
-    compensacao: "Compensação de gravação", subCompensacao: "Alinha as gravações ao que você ouve", calibrar: "Calibrar",
+    compensacao: "Compensação de gravação", subCompensacao: "Alinha as gravações ao que você ouve", compensado: (guitarra, voz) => `Instrumento ${guitarra}, voz ${voz}`, calibrar: "Calibrar",
     // no lugar da latência, na barra superior e em Desempenho
     situacao: { semSaida: "Saída indisponível", semEntrada: "Entrada desativada", semInstrumento: "Sem instrumento" },
     telaCheia: "Tela cheia", versao: v => "PowerLoop " + v
@@ -104,7 +107,7 @@ export const T = {
   },
   afinador: {
     titulo: "Afinador", mudo: "Saída em mudo", tocar: "Aguardando sinal", afinado: "Afinado", abaixo: "Aperte a corda", acima: "Solte a corda",
-    cordas: ["E2 A2 D3 G3 B3 E4", "E1 A1 D2 G2", "E2 A2 D3 G3 B3 E4"], afinacao: c => "Afinação padrão: " + c
+    cordas: "Cordas", afinacao: "Afinação padrão, 440 Hz"
   },
   sincronia: {
     titulo: "Compensação de gravação", dica: "Aproxime o fone do captador ou do microfone e inicie a calibração.",

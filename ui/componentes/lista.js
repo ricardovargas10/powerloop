@@ -2,6 +2,7 @@
 // cfg: rotulo() texto do campo; opcoes() [{ valor, titulo, sub, escolhida, etiqueta, classeDaEtiqueta } ou { grupo }]; escolher(opcao); rodape(); sinais que atualizam
 import { componente, esc } from "./componente.js";
 import { icone } from "./icones.js";
+import { ler } from "../estado/estado.js";
 import { T } from "../aparencia/textos.js";
 
 const abertas = new Set();
@@ -39,13 +40,13 @@ export function lista(base, cfg) {
     abertas.forEach(f => f());
     desenhar(); painel.hidden = false; raiz.classList.add("open"); btn.setAttribute("aria-expanded", "true");
     abertas.add(fechar);
-    // sem espaço embaixo, abre para cima; perto da borda, anda para o lado até caber na janela
-    raiz.classList.remove("acima");
-    const lugar = (raiz.closest(".corpo") || document.documentElement).getBoundingClientRect(), b = btn.getBoundingClientRect(), h = painel.offsetHeight + 8;
-    if (b.bottom + h > Math.min(lugar.bottom, innerHeight) && b.top - h > Math.max(lugar.top, 0)) raiz.classList.add("acima");
-    painel.style.marginLeft = painel.style.marginRight = "";
+    // abre para o lado com espaço, com a altura que couber; perto da borda, anda para o lado até caber na janela
+    raiz.classList.remove("acima"); painel.style.marginLeft = painel.style.marginRight = painel.style.maxHeight = "";
+    const lugar = (raiz.closest(".corpo") || document.documentElement).getBoundingClientRect(), b = btn.getBoundingClientRect(), z = ler("interface.tamanho") / 100, altura = painel.offsetHeight * z;
+    const abaixo = Math.min(lugar.bottom, innerHeight) - b.bottom - 14 * z, acima = b.top - Math.max(lugar.top, 0) - 14 * z, cabe = Math.max(abaixo, acima, 160);
+    if (altura > abaixo) { if (acima > abaixo) raiz.classList.add("acima"); painel.style.maxHeight = cabe / z + "px"; painel.scrollIntoView({ block: "nearest" }); }
     const r = painel.getBoundingClientRect(), passa = r.right - (window.innerWidth - 8);
-    if (passa > 0) painel.style.marginLeft = -Math.min(passa, r.left - 8) + "px"; else if (r.left < 8) painel.style.marginRight = r.left - 8 + "px";
+    if (passa > 0) painel.style.marginLeft = -Math.min(passa, r.left - 8) / z + "px"; else if (r.left < 8) painel.style.marginRight = (r.left - 8) / z + "px";
     ativar(Math.max(0, itens.findIndex(x => x.o.escolhida)));
   }
   function fechar(focar) {

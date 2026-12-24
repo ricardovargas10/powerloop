@@ -98,9 +98,12 @@
 .ajuste.curto { grid-template-columns: minmax(0,1fr) auto; }
 .ajuste .xs:empty { display: none; }
 .ajuste .nivel { display: block; width: 160px; margin-top: 8px; }
-.caixa .nota { padding: 0 0 16px; }
+.ajuste .linha input { flex: 1; }
+.ajuste .linha .num { width: 32px; text-align: right; }
+.medidas { gap: 32px; }
 .total { padding: 18px 0; }
 .total b { display: block; font-size: var(--letra-destaque); line-height: 1.1; font-weight: 700; }
+.total p.xs { margin: 0; }
 .total .medio { color: var(--destaque); }
 .total .alto { color: var(--erro-texto); }
 .mapa .m-new { margin: 14px 0; }

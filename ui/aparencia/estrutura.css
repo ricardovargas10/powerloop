@@ -1,5 +1,6 @@
-/* Estrutura do app: menu, barra superior, página e transporte */
-.app { container: app / size; height: 100vh; min-height: 320px; overflow: hidden; }
+/* Estrutura do app: menu, barra superior, página e transporte. As medidas de "app" valem também para as janelas flutuantes e os avisos */
+body { container: app / size; }
+.app { height: 100%; min-height: 320px; overflow: hidden; }
 .casca { height: 100%; display: grid; grid-template: "nav topo" 64px "nav corpo" minmax(0,1fr) "nav trans" 76px / 212px minmax(0,1fr); }
 .corpo, .nav { scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 

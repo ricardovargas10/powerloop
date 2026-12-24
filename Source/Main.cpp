@@ -143,6 +143,8 @@ private:
         else if (action == "buffer")        engine.chooseBufferSize ((int) value);
         else if (handleGroove (action, value)) {}
         else if (action == "param")         engine.setParam (v["valor"]["id"].toString(), (float) (double) v["valor"]["v"]);
+        else if (action == "transmissao")   engine.transmissao.ajustar (value["qual"].toString(), (float) (double) value["v"]);
+        else if (action == "saida.teste")   engine.testeDeSaida.comecar();
         else if (action == "sincronia.pedir")    sendSincronia();
         else if (action == "sincronia.calibrar") { if ((bool) value) engine.calibrar(); else engine.cancelarCalibracao(); sendTransport(); }
         else if (action == "sincronia.ajuste")   engine.ajustarSincronia (value["qual"].toString() == "microfone", (double) value["ms"]);
@@ -498,6 +500,8 @@ private:
         obj->setProperty ("entrada", s.inputName);
         obj->setProperty ("saida", s.outputName);
         obj->setProperty ("placa", s.guitarDetected);
+        obj->setProperty ("cpu", s.cpu);
+        obj->setProperty ("falhas", s.falhas);
 
         browser.emitEventIfBrowserIsVisible ("status", juce::var (obj));
     }
@@ -509,6 +513,7 @@ private:
         obj->setProperty ("guitarra", engine.takeGuitarPeak());
         obj->setProperty ("voz", engine.takeMicPeak());
         obj->setProperty ("saida", engine.takeOutputPeak());
+        obj->setProperty ("transmissao", engine.transmissao.takePico());
         browser.emitEventIfBrowserIsVisible ("nivel", juce::var (obj));
         engine.groove.service();
         engine.cuidar();

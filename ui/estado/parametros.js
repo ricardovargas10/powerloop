@@ -100,7 +100,19 @@ PARAMETROS["bateria.padrao"] = { id: "bateria.padrao", fabrica: ESTILOS[0].padra
   ajusta: v => Array.isArray(v) && v.length === 3 && v.every(l => /^[01]{16}$/.test(l)) ? [...v] : NaN,
   comando: v => ["bateria.padrao", v.map(l => [...l].reduce((m, b, i) => m | (b === "1" ? 1 << i : 0), 0))] };
 opcao("instrumento", 0, 3, { comando: direto("instrumento") });
-numero("metronomo.volume", 80, { comando: direto("metronomo.volume") });
-numero("geral.volume", 60, { comando: direto("volume") });
+
+// Ajustes do programa: não fazem parte de um preset. ajuste = o nome dele no arquivo app.json
+const enviar = qual => v => ["transmissao", { qual, v }];
+const escolha = (id, fabrica, serve, op) => { PARAMETROS[id] = { id, fabrica, ajusta: v => serve(v) ? v : NaN, comando: null, ...op }; };
+export const PAGINAS_INICIAIS = ["palco", "timbre", "loops", "ritmo", "voz", "presets", "biblioteca"], TAMANHOS_DA_INTERFACE = [80, 90, 100, 110, 125, 150];
+numero("geral.volume", 60, { ajuste: "volume", comando: direto("volume") });
+liga("geral.volumeAoIniciar", 1, { ajuste: "volumeAoIniciar", comando: null });
+numero("metronomo.volume", 80, { ajuste: "metronomo", comando: direto("metronomo.volume") });
+["instrumento", "voz", "loops"].forEach(qual => liga("transmissao." + qual, 1, { ajuste: "transmissao." + qual, comando: enviar(qual) }));
+numero("transmissao.nivel", 80, { ajuste: "transmissao.nivel", comando: enviar("nivel") });
+escolha("transmissao.aparelho", "", v => typeof v === "string", { ajuste: "transmissao.aparelho" });      // o último usado, para religar
+escolha("interface.inicio", "palco", v => PAGINAS_INICIAIS.includes(v), { ajuste: "inicio" });
+escolha("interface.tamanho", 100, v => TAMANHOS_DA_INTERFACE.includes(v), { ajuste: "tamanho" });
+liga("interface.semAnimacao", 0, { ajuste: "semAnimacao", comando: null });
 liga("loop.contagem", 0, { comando: v => ["loop.contagem", !!v] });
 liga("loop.metronomo", 0, { comando: v => ["loop.metronomo", !!v] });

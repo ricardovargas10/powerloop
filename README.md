@@ -25,6 +25,8 @@ Correção sobe o último número (0.1.1), coisa nova sobe o do meio (0.2.0) e a
 - **Loops**: faixas ilimitadas, gravação em camadas, edição com corte e trechos aparados, exportação em WAV.
 - **Voz**: redução de ruído, compressão, harmonia, dobra e efeitos.
 - **Presets e Biblioteca**: sons, loops e gravações salvos, com busca, favoritos e presets em arquivo. O som atual é restaurado ao abrir o programa.
+- **Transmissão**: saída dedicada para Discord, OBS e videochamadas, com seleção de conteúdo e nível de envio.
+- **Afinador** com indicação da corda mais próxima.
 - **Atalhos** no app e globais, editáveis nos Ajustes, e tela cheia (F11).
 
 ## Para quem for mexer no código
