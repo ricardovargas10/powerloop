@@ -141,7 +141,7 @@ private:
         if (action == "pedais.receitas")    { engine.definirReceitas (value); return; }
         if (action == "voz.ganho")          { engine.setGanhoDoMicrofone ((float) (double) value); return; }
         if (action == "plugins.ler")        { lerPlugin (value.toString()); return; }
-        if (action == "link.abrir")         { if (const auto u = value.toString(); u.startsWith ("https://github.com/ricardovargas10/powerloop/")) juce::URL (u).launchInDefaultBrowser(); return; }
+        if (action == "feedback.enviar")    { enviarFeedback (value); return; }
         if (action == "entrada.ganho")      { engine.setGanhoDeEntrada ((float) (double) value); return; }
         if (action == "volume")             engine.setMasterVolume (teste.isEmpty() ? (float) (double) value / 100.0f : 0.0f);
         else if (action == "guitarra")      engine.chooseGuitarInput (value.toString());
@@ -504,6 +504,22 @@ private:
                 o->setProperty ("arquivo", nome); o->setProperty ("texto", t);
                 eu->browser.emitEventIfBrowserIsVisible ("plugin", juce::var (o));
             });
+        });
+    }
+
+    // problema ou sugestão, só quando a pessoa clica em Enviar: vai para o formulário do PowerLoop (três campos de texto)
+    void enviarFeedback (const juce::var& v)
+    {
+        auto campo = [] (const char* id, const juce::var& texto) { return juce::String ("entry.") + id + "=" + juce::URL::addEscapeChars (texto.toString().substring (0, 4000), true); };
+        const auto corpo = campo ("1931158467", v["tipo"]) + "&" + campo ("447909829", v["mensagem"]) + "&" + campo ("1767030817", v["dados"]);
+        fila.addJob ([eu = juce::Component::SafePointer<MainComponent> (this), corpo]
+        {
+            int codigo = 0;
+            if (auto in = juce::URL ("https://docs.google.com/forms/d/e/1FAIpQLSfQY6jTOwDwo_EAjGG5wnv7r-LQ4BIaYUtOK60Ii2jef7Z5rQ/formResponse").withPOSTData (corpo)
+                              .createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inPostData).withConnectionTimeoutMs (15000)
+                                                      .withExtraHeaders ("Content-Type: application/x-www-form-urlencoded; charset=utf-8").withStatusCode (&codigo)))
+                in->readEntireStreamAsString();
+            juce::MessageManager::callAsync ([eu, ok = codigo == 200] { if (eu != nullptr) eu->browser.emitEventIfBrowserIsVisible ("feedbackEnviado", ok); });
         });
     }
 

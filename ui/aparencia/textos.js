@@ -126,7 +126,7 @@ export const T = {
   feedback: {
     titulo: "Enviar feedback", detalhe: "Problemas e sugestões", tipos: { problema: "Problema", sugestao: "Sugestão" }, enviar: "Enviar",
     exemplos: { problema: "O que aconteceu e em qual página", sugestao: "O que você gostaria de ver no PowerLoop" },
-    dados: "Dados técnicos", subDados: "Versão, driver, latência e uso da CPU", nota: "Abre o GitHub no navegador, com o texto preenchido. O conteúdo é público.", aberto: "Finalize o envio no navegador"
+    dados: "Dados técnicos", subDados: "Versão, driver, latência e uso da CPU", nota: "O envio não inclui nome, e-mail nem arquivos.", enviando: "Enviando…", enviado: "Feedback enviado", falhou: "Não foi possível enviar o feedback"
   },
   licencas: { nome: "Licenças", detalhe: "Componentes de terceiros", ver: "Ver licenças" },
   // vai: a página e a seção que o botão abre; abre: a janela

@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.5.2] - 2026-12-25
+
+### Alterado
+- **Enviar feedback** direto pelo programa, sem conta e sem navegador.
+
 ## [0.5.1] - 2026-12-25
 
 ### Novo
