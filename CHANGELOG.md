@@ -13,6 +13,42 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4] - 2026-12-25
+
+### Novo
+- **Interface em páginas**: Palco, Timbre, Loops, Ritmo, Voz, Presets, Biblioteca e Ajustes, com transporte e barra superior em todas elas.
+- **Palco**: presets, pedais e faixas do loop em botões grandes.
+- **Pedaleira**: cadeia com os pedais escolhidos, na ordem do sinal, salva em cada preset.
+- **8 pedais**: Saturação, Chorus, Eco, Reverb de Mola, Oitavas, Phaser, Flanger e Tremolo.
+- **Presets** em cartões, com favoritos, filtros por instrumento, busca e arquivos `.powerpreset`.
+- **Exportar** loops em WAV de 24 bits: loop completo ou um arquivo por faixa.
+- **Transmissão** com seleção de conteúdo, nível de envio e medidor.
+- **Calibrar**: medição do atraso entre a saída e a entrada, com correção da posição das gravações.
+- **Última sessão**: gravação em andamento guardada automaticamente na Biblioteca.
+- **Controle por toque** e layout adaptável a telas verticais e janelas estreitas.
+- **Configuração inicial** em 3 etapas e página **Ajuda**, com guia e solução de problemas.
+- **Backup** de presets, loops, atalhos e ajustes, com restauração.
+- **Volume do metrônomo**, independente do preset.
+- **Tamanho da interface** (80% a 150%), página inicial e Reduzir animações.
+- **Setups**, **Estúdio** e **Músicas**: prévia das próximas versões, com a indicação "Em breve".
+
+### Alterado
+- Pré-definições passa a Presets, Chamada a Transmissão, Atraso a Latência e Volume geral a Master.
+- Sinal em estéreo a partir do Chorus, inclusive na gravação das faixas.
+- Limitador na saída e na Transmissão, com proteção nos picos.
+- Transição suave em todos os controles de som.
+- **Volume de fábrica** de Compressor, Fuzz, Distorção Solo e Distorção nivelado com o som sem pedais. Presets salvos não mudam.
+- Afinador com a indicação da corda mais próxima.
+
+### Corrigido
+- Distorção na saída em volumes médios e altos.
+- Estalos ao girar controles ou trocar de preset.
+- Atalhos do teclado inativos com o afinador aberto.
+- Substituição de um loop salvo: o loop anterior é preservado quando não é possível salvar o novo.
+
+### Removido
+- Janela do Menu. O conteúdo passa para Presets, Biblioteca e Ajustes.
+
 ## [0.4.11] - 2026-12-25
 
 ### Novo
