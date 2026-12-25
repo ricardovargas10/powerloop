@@ -20,7 +20,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Palco**: presets, pedais e faixas do loop em botões grandes.
 - **Pedaleira**: cadeia com os pedais escolhidos, na ordem do sinal, salva em cada preset.
 - **8 pedais**: Saturação, Chorus, Eco, Reverb de Mola, Oitavas, Phaser, Flanger e Tremolo.
-- **Presets** em cartões, com favoritos, filtros por instrumento, busca e arquivos `.powerpreset`.
+- **Presets** em cartões, com favoritos, filtros por instrumento, busca e arquivos .powerpreset.
 - **Exportar** loops em WAV de 24 bits: loop completo ou um arquivo por faixa.
 - **Transmissão** com seleção de conteúdo, nível de envio e medidor.
 - **Calibrar**: medição do atraso entre a saída e a entrada, com correção da posição das gravações.
