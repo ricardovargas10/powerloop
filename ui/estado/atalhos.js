@@ -11,7 +11,7 @@ import { T } from "../aparencia/textos.js";
 
 const G = T.atalhos.grupos, A = T.atalhos.acoes, ate = n => Array.from({ length: n }, (_, i) => i + 1);
 export const ACOES = [
-  { grupo: G.loop }, ...ate(9).flatMap(n => [{ id: "rec" + n, nome: A.rec(n) }, { id: "mudo" + n, nome: A.mudo(n) }]), ...["desfazer", "pararTudo", "metronomo"].map(id => ({ id, nome: A[id] })),
+  { grupo: G.loop }, ...ate(9).flatMap(n => [{ id: "rec" + n, nome: A.rec(n) }, { id: "mudo" + n, nome: A.mudo(n) }]), ...["desfazer", "pararTudo", "metronomo", "contagem"].map(id => ({ id, nome: A[id] })),
   { grupo: G.bateria }, ...["bateria", "virada", "tap"].map(id => ({ id, nome: A[id] })),
   { grupo: G.pedais }, ...PEDAIS.map(p => ({ id: "pedal." + p.id, nome: p.nome })),
   { grupo: G.predefinicoes }, ...ate(4).map(n => ({ id: "som" + n, nome: A.som(n) })),
@@ -104,10 +104,10 @@ let toques = [];
 export function tap() {
   const agora = performance.now();
   toques = [...toques.filter(t => agora - t < 2500), agora];
-  if (toques.length >= 2) mudar("bateria.bpm", 60000 / ((agora - toques[0]) / (toques.length - 1)));
+  if (toques.length >= 2) mudar("bateria.bpm", Math.round(60000 / ((agora - toques[0]) / (toques.length - 1))));
 }
 const FAZ = {
-  desfazer, pararTudo: tocarOuParar, metronomo: () => alternar("loop.metronomo"), bateria: tocarBateria, virada, tap,
+  desfazer, pararTudo: tocarOuParar, metronomo: () => alternar("loop.metronomo"), contagem: () => alternar("loop.contagem"), bateria: tocarBateria, virada, tap,
   mudoVoz: () => alternar("voz.mudo"), instrumento: () => mudar("instrumento", ler("instrumento") === 1 ? 0 : 1),
   afinador: () => janelas.aberta === "afinador" ? fechar() : abrir("afinador"), telaCheia: () => cmd("telaCheia")
 };

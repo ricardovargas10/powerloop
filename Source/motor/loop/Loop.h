@@ -5,7 +5,7 @@
 #include "Faixa.h"
 
 // Bateria e loop station.
-// A bateria tem o próprio liga/desliga e não depende do loop.
+// A bateria tem o próprio liga/desliga. Com um loop tocando, o compasso é o dele: ela recomeça no 1 a cada volta. Sem loop, anda sozinha.
 // O loop é um só: a primeira gravação define o tamanho, e todas as faixas usam o mesmo tamanho e a mesma posição.
 // Cada Rec soma uma camada na faixa, no ponto do loop em que foi tocada. O silêncio faz parte do tempo.
 
@@ -53,26 +53,41 @@ public:
         if (volBateria < 0.0f) { volBateria = dv; volClique = cv; }
         const bool drumsRunning = drumsOn.load (std::memory_order_relaxed);
         const int beatLen = stepStart[4];
+        // um loop fechado um pouco depois do compasso: nessa sobra não entra outro 1, que bateria junto com o da volta
+        const int sobra = laco.len > barLen ? laco.len % barLen : 0, fimDosCompassos = sobra < stepStart[2] ? laco.len - sobra : laco.len;
 
         for (int i = 0; i < n; ++i)
         {
             const float liveL = L[i], liveR = R[i];
             float addL = 0, addR = 0;
 
+            const bool andando = tocando && laco.len > 0 && esperaInicio == 0, sobrando = andando && loopPos >= fimDosCompassos;
+
             // bateria
             if (drumsRunning)
             {
-                if (drumPos == 0)
+                bool umAtrasado = false;
+                if (const int p = andando ? loopPos % barLen : drumPos; p != drumPos)
                 {
-                    nextStep = 0;
+                    umAtrasado = p > 0 && p < stepStart[2] && drumPos >= barLen - stepStart[2];      // o loop começou logo antes do 1 da bateria: ele toca agora
+                    drumPos = p;
+                    achaPasso();
+                }
+                if ((drumPos == 0 && ! sobrando) || umAtrasado)
+                {
                     crashNow = fillThisBar;
                     fillThisBar = fillRequest.exchange (false);
+                    if (desdeUm >= stepStart[1]) { triggerStep (0); desdeUm = 0; }                   // o 1 acabou de tocar: não repete
+                    nextStep = drumPos == 0 ? 1 : juce::jmax (1, nextStep);
+                }
+                else if (nextStep < 16 && drumPos == stepStart[nextStep])
+                {
+                    if (! sobrando) triggerStep (nextStep);
+                    ++nextStep;
                 }
 
-                if (nextStep < 16 && drumPos == stepStart[nextStep])
-                    triggerStep (nextStep++);
-
-                if (++drumPos >= barLen) drumPos = 0;
+                if (desdeUm < 1 << 29) ++desdeUm;
+                if (++drumPos >= barLen) { drumPos = 0; nextStep = 0; }
             }
 
             // marcação de compasso (4 tempos, no andamento): recomeça no 1 da primeira gravação e no 1 de cada volta.
@@ -85,9 +100,9 @@ public:
                     if (st == Contagem) contando = true;
                     if (st == Gravando && tp->primeira && tp->escritas == 0) comecou = true;
                 }
-                if (tocando)      { metroPos = loopPos % barLen; metroCompasso = loopPos / barLen; }
+                if (andando)      { metroPos = loopPos % barLen; metroCompasso = loopPos / barLen; }
                 else if (comecou) { metroPos = 0; metroCompasso = 0; }
-                if (! contando && metronomo.load (std::memory_order_relaxed))
+                if (! contando && ! sobrando && metronomo.load (std::memory_order_relaxed))
                     for (int b = 0; b < 4; ++b)
                         if (metroPos == stepStart[b * 4]) drums.click (b == 0);
                 if (++metroPos >= barLen) { metroPos = 0; ++metroCompasso; }
@@ -115,7 +130,8 @@ public:
             }
 
             // o loop: uma posição só, todas as faixas juntas
-            if (tocando && laco.len > 0)
+            if (esperaInicio > 0) --esperaInicio;
+            else if (tocando && laco.len > 0)
             {
                 float gt = 1.0f;
                 if (entrada < fadeIn) gt = (float) entrada++ / (float) fadeIn;
@@ -190,6 +206,13 @@ public:
                     const int need = (t->escritasShared.load() + chunkLen / 2) / chunkLen + 2;
                     while (w->chunks.load() < need && w->addChunk()) {}
                 }
+                // duração em compassos: fecha sozinho, um pouco antes do fim, e o loop começa a tocar na hora certa
+                if (const int alvo = compassos.load() * barLen; alvo > 0 && (t->exata || t->somShared.load() >= 0))
+                {
+                    { const juce::SpinLock::ScopedLockType sl (lock); if (t->estado == Gravando && t->primeira && ateOFim (*t, t->exata ? t->atraso : t->somEm, alvo) < (int) (0.1 * fs)) finaliza (*t, 0, alvo); }
+                    emptyTrash();
+                    if (t->estado != Gravando) continue;
+                }
                 if (t->encheu.exchange (false))
                 {
                     { const juce::SpinLock::ScopedLockType sl (lock); if (t->estado == Gravando) finaliza (*t); }
@@ -216,6 +239,16 @@ public:
     }
 
     float getBpm() const                  { return bpm; }
+    // o andamento em que o loop gravado tem um número inteiro de compassos, o mais perto do atual
+    float andamentoDoLoop() const
+    {
+        if (laco.len <= 0) return bpm;
+        double b = juce::jmax (1.0, std::round (laco.len / (double) barLen)) * 4 * 60 * fs / laco.len;
+        while (b > 240) b /= 2;
+        while (b < 40) b *= 2;
+        return (float) b;
+    }
+    void setCompassos (int n)             { compassos.store (juce::jlimit (0, 16, n)); }      // duração da primeira gravação; 0 = livre
     void setMode (int m)                  { mode.store (juce::jlimit (0, 2, m)); }
     void setDrumVolume (float v0to100)    { const float g = v0to100 / 100.0f; drumVolume.store (g * g * 1.2f); }
     void setMetronomoVolume (float v0to100) { const float g = v0to100 / 100.0f; clickVolume.store (g * g * 1.25f); }   // 80 = o nível de sempre
@@ -262,6 +295,7 @@ public:
         const juce::SpinLock::ScopedLockType sl (lock);
         drumPos = 0;
         nextStep = 0;
+        desdeUm = 1 << 29;
         fillThisBar = crashNow = false;
         fillRequest = false;
         drumsOn = on;
@@ -651,7 +685,7 @@ private:
     void comecaTocar() noexcept
     {
         if (acao == Parar) loopPos = 0;
-        acao = Nada; entrada = 0; tocando = true;
+        acao = Nada; entrada = 0; tocando = true; esperaInicio = 0;
         tocandoShared = true;
         for (auto& t : tracks) t->ganho = t->muted ? 0.0f : t->volume.load();
     }
@@ -663,7 +697,7 @@ private:
         {
             if (! tocando || acao == Parar) comecaTocar();
             else if (acao == Saltar) { loopPos = saltoPara; acao = Nada; entrada = 0; }
-            t.pos = ((loopPos - t.atraso) % laco.len + laco.len) % laco.len;   // o que chega agora foi tocado "atraso" antes
+            t.pos = ((loopPos - esperaInicio - t.atraso) % laco.len + laco.len) % laco.len;   // o que chega agora foi tocado "atraso" antes
             t.grava->janIni = laco.ini; t.grava->janVao = laco.vao;
             t.querReserva = true;
         }
@@ -744,7 +778,11 @@ private:
         historico.push_back (std::move (h));
     }
 
-    void finaliza (Track& t, int desvio = 0)
+    // amostras que faltam para o ponto em que o loop fecha com "alvo" amostras desde a nota
+    int ateOFim (const Track& t, int nota, int alvo) const noexcept { return alvo + nota - t.escritas - (t.atraso - saidaLat); }
+
+    // alvo: o tamanho pedido (duração em compassos); 0 = o loop fecha agora
+    void finaliza (Track& t, int desvio = 0, int alvo = 0)
     {
         t.dirty = true;
         if (t.grava == nullptr) { cancela (t); return; }
@@ -767,6 +805,7 @@ private:
         const int nota = t.exata ? a.zero : achaInicio (a, t.escritas);
         const int ini = juce::jmax (0, nota - (t.exata ? 0 : (int) (0.012 * fs)) - a.zero);   // um pouco antes da palhetada
         const int folga = nota - a.zero - ini;
+        if (alvo > 0) desvio = ateOFim (t, nota, alvo);
         const int cheio = t.escritas + desvio + (t.atraso - saidaLat) - folga - a.zero;
         const int len = cheio - ini;
         if (len < juce::jmax (minLen(), 2 * t.atraso + 2 * fadeOut)) { cancela (t); return; }
@@ -808,7 +847,9 @@ private:
 
         // o loop começa a tocar já no ponto certo: no momento do Rec, você está no começo
         comecaTocar();
-        loopPos = juce::jlimit (0, len - 1, folga + saidaLat - desvio);
+        const int p = folga + saidaLat - desvio;
+        loopPos = juce::jlimit (0, len - 1, p);
+        if (alvo > 0) esperaInicio = juce::jmax (0, -p);
         posShared = loopPos;
     }
 
@@ -852,7 +893,7 @@ private:
     void zeraLaco() noexcept
     {
         laco = {};
-        loopPos = 0; tocando = false; acao = Nada;
+        loopPos = 0; tocando = false; acao = Nada; esperaInicio = 0;
         posShared = 0; tocandoShared = false;
     }
 
@@ -1007,9 +1048,9 @@ private:
         barLen = juce::jmax (16, (int) std::round (stepLen * 16));
         for (int k = 0; k <= 16; ++k) stepStart[k] = (int) std::round (k * barLen / 16.0);
         if (drumPos >= barLen) drumPos = 0;
-        nextStep = 16;
-        for (int k = 0; k < 16; ++k) if (stepStart[k] >= drumPos) { nextStep = k; break; }
+        achaPasso();
     }
+    void achaPasso() noexcept { nextStep = 0; while (nextStep < 16 && stepStart[nextStep] < drumPos) ++nextStep; }
 
     void triggerStep (int s) noexcept
     {
@@ -1064,7 +1105,9 @@ private:
     int metroPos = 0, metroCompasso = 0;
     std::atomic<int> metroShared { 0 }, compassoShared { 0 };
     int barLen = 1, stepStart[17] {};
-    int drumPos = 0, nextStep = 0;
+    int drumPos = 0, nextStep = 0, desdeUm = 1 << 29;           // desdeUm: amostras desde o último 1 da bateria
+    int esperaInicio = 0;                                      // o loop fechou antes do fim: quanto falta para a primeira volta
+    std::atomic<int> compassos { 0 };
     bool fillThisBar = false, crashNow = false;
 
     std::atomic<int> mode { 2 }, drumPosShared { 0 }, instAtual { 0 };

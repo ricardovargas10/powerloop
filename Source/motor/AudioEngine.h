@@ -36,6 +36,7 @@ public:
     void semAparelho (int amostras);   // só nos testes: anda com o motor sem placa de som, com a entrada em silêncio
 
     void setMasterVolume (float zeroToOne)   { master.store (juce::jlimit (0.0f, 1.0f, zeroToOne)); }
+    void setGanhoDeEntrada (float db)        { ganhoEntrada.store (juce::Decibels::decibelsToGain (juce::jlimit (-20.0f, 20.0f, db))); }      // do instrumento, antes dos pedais e do afinador
     float takeGuitarPeak()                   { return guitarPeak.exchange (0.0f); }
     float takeOutputPeak()                   { return outputPeak.exchange (0.0f); }
 
@@ -149,7 +150,7 @@ private:
 
     juce::File audioFile;
     std::unique_ptr<juce::PropertiesFile> props;
-    std::atomic<float> master { 0.6f }, guitarPeak { 0.0f }, outputPeak { 0.0f };
+    std::atomic<float> ganhoEntrada { 1.0f }, master { 0.6f }, guitarPeak { 0.0f }, outputPeak { 0.0f };
 
     // microfone e chamada
     Ponte ponteMic, ponteChamada;
@@ -167,6 +168,8 @@ private:
     ViolaoChain violao;
     std::vector<float> micRawL, micRawR, micMono, micL, micR, vivoL, vivoR, tocaL, tocaR, callL, callR;
     float micEnv[2] {};
+    std::vector<float> comGanho;
+    float ganhoAgora = 1.0f;
     int instVisto = -1;
     float gain = 0.0f;
     efx::Limitador limite;

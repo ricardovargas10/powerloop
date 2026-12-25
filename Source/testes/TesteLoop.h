@@ -509,6 +509,50 @@ struct TesteLoop
             fecha (t, "SINCRONIA");
         }
 
+        // bateria junto com o loop, duração em compassos e andamento do loop (120 bpm: compasso de 2 s)
+        {
+            auto bumbos = [] (const TesteLoop& t, double t0, double t1)
+            {
+                juce::Array<double> r; double quieto = -1;
+                for (auto i = (int64_t) (t0 * fs) - saida; i < (int64_t) (t1 * fs) - saida && i < (int64_t) t.ouvido.size(); ++i)
+                {
+                    const double q = (double) (i + saida) / fs;
+                    if (std::abs (t.ouvido[(size_t) i]) > 0.12f) { if (q - quieto > 0.25) r.add (q); quieto = q; }
+                }
+                return r;
+            };
+            for (double sobra : { 0.05, -0.05 })      // fechou o loop 50 ms depois e 50 ms antes do compasso
+            {
+                TesteLoop t; t.g->addTrack (1); t.g->setBpm (120); t.g->setPattern (0, 1); t.g->setMuted (1, true);
+                t.ate (0.5); t.g->setDrums (true); t.g->pressRec (1);
+                t.notas = { { 1.0, 1500 }, { 3.0, 1500 } };
+                t.ate (5.0 + sobra); t.g->pressRec (1); t.ate (30.0);
+                const double d = t.dur(); juce::Array<double> quer; int k = 0;
+                while (0.988 + ++k * d < 22) {}
+                for (; 0.988 + k * d < 29; ++k) { quer.add (0.988 + k * d); if (0.988 + k * d + 2 < 29.5) quer.add (0.988 + k * d + 2); }
+                const auto tem = bumbos (t, quer[0] - 0.02, quer.getLast() + 0.02);
+                bool ok = tem.size() == quer.size(); for (int i = 0; ok && i < quer.size(); ++i) ok = std::abs (tem[i] - quer[i]) < 0.004;
+                juce::String s; for (auto x : tem) s << juce::String (x, 3) << " "; s << "/ "; for (auto x : quer) s << juce::String (x, 3) << " ";
+                t.confere ("bateria no 1 de cada volta, sem 1 repetido", ok, s);
+                const double b = t.g->andamentoDoLoop(); t.confere ("andamento do loop", std::abs (b - 2 * 4 * 60 / d) < 0.01, juce::String (b, 3));
+                t.g->setBpm ((float) b); t.confere ("no andamento do loop, sem sobra", std::abs (t.g->andamentoDoLoop() - (float) b) < 0.01f);
+                fecha (t, sobra > 0 ? "BATERIA E LOOP LONGO" : "BATERIA E LOOP CURTO");
+            }
+            TesteLoop t; t.g->addTrack (1); t.g->addTrack (2); t.g->setBpm (120); t.g->setCompassos (2);
+            t.ate (0.5); t.g->pressRec (1); t.notas = { { 1.0, 1500 }, { 2.0, 1500 }, { 4.0, 1500 } };
+            t.ate (4.7); t.confere ("antes do fim, grava", t.estado (0) == "gravando");
+            t.ate (13.0); t.confere ("dois compassos: fecha sozinho com 4 s", std::abs (t.dur() - 4.0) < 0.0005 && t.estado (0) == "tocando", juce::String (t.dur(), 5) + " " + t.estado (0));
+            t.espera ("a primeira volta ja comeca inteira", t.ouve (4.9, 12.5, 1500), { 5.0, 6.0, 8.0, 9.0, 10.0, 12.0 });
+            t.g->pressRec (2); t.ate (22.0); t.confere ("as outras faixas nao param sozinhas", t.estado (1) == "gravando");
+            fecha (t, "DURACAO");
+
+            TesteLoop c; c.g->addTrack (1); c.g->setBpm (120); c.g->setCompassos (1); c.g->setCountIn (true);
+            c.ate (1.0); c.g->pressRec (1); const double um = 3.0 + saida / fs; c.notas = { { um + 0.5, 1500 } };
+            c.ate (um + 6.0); c.confere ("com contagem: um compasso", std::abs (c.dur() - 2.0) < 0.0005, juce::String (c.dur(), 5));
+            c.espera ("no tempo", c.ouve (um + 2.1, um + 5.9, 1500), { um + 2.5, um + 4.5 });
+            fecha (c, "DURACAO COM CONTAGEM");
+        }
+
         // contagem e metrônomo (120 bpm)
         {
             TesteLoop t; t.g->addTrack (1); t.g->addTrack (2); t.g->setBpm (120); t.g->setCountIn (true);

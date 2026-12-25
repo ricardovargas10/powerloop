@@ -138,6 +138,7 @@ private:
 
         const auto value = v["valor"];
 
+        if (action == "entrada.ganho")      { engine.setGanhoDeEntrada ((float) (double) value); return; }
         if (action == "volume")             engine.setMasterVolume (teste.isEmpty() ? (float) (double) value / 100.0f : 0.0f);
         else if (action == "guitarra")      engine.chooseGuitarInput (value.toString());
         else if (action == "voz")           engine.chooseVoiceInput (value.toString());
@@ -188,6 +189,8 @@ private:
         else if (action == "bateria.tocar")     g.setDrums (! g.drumsRunning());
         else if (action == "loop.contagem")     g.setCountIn ((bool) value);
         else if (action == "loop.metronomo")    g.setMetronomo ((bool) value);
+        else if (action == "loop.duracao")      g.setCompassos ((int) value);
+        else if (action == "loop.andamento")    { g.setBpm (g.andamentoDoLoop()); engine.setParam ("bpm", g.getBpm()); }
         else if (action == "loop.pararTudo")    g.stopAll();
         else if (action == "loop.tocarTudo")    g.playAll();
         else if (action == "loop.desfazer")

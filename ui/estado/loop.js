@@ -83,6 +83,7 @@ export function gravarOuEncerrar(e) {
 export const tocarOuParar = () => cmd(loop.tocando ? "loop.pararTudo" : "loop.tocarTudo");
 export const desfazer = () => cmd("loop.desfazer");
 export const tocarBateria = () => cmd("bateria.tocar");
+export const andamentoDoLoop = () => cmd("loop.andamento");  // o motor calcula pela duração gravada e devolve no transporte
 export function virada() {
   if (loop.bateria) { loop.virada = true; noTransporte.avisa(); } else avisar(T.bateria.viradaParada);
   cmd("bateria.virada");

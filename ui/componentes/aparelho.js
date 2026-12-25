@@ -59,7 +59,7 @@ export function sinalDeEntrada(qual) {
     const db = pico > 0 ? 20 * Math.log10(pico) : -100, falta = QUAIS[qual].falta(), tem = !falta && db > -40;
     estado.textContent = falta || (tem ? db > -1 ? S.alto : S.detectado : S.aguardando);
     leitura.textContent = tem ? S.db(Math.min(0, Math.round(db))) : "";
-    c.el.classList.toggle("tem", tem); nome.textContent = falta ? "" : QUAIS[qual].detalhe();
+    c.el.classList.toggle("tem", tem); nome.textContent = falta ? "" : tem && db > -1 ? S.reduza : QUAIS[qual].detalhe();
   }
   // o maior nível do último segundo
   c.quando(nosNiveis, d => { const v = d[qual] || 0, agora = performance.now(); if (v >= pico || agora - quando > 1000) { pico = v; quando = agora; mostrar(); } });

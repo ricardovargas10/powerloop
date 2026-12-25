@@ -309,7 +309,7 @@
       MOTOR.emitir("loopAberto", { nome: "Refrão", faixas: [{ id: 104, nome: "Base", vol: 65, mudo: false, instrumento: 0 }, { id: 105, nome: "Linha", vol: 30, mudo: true, instrumento: 1 }],
         extra: { bateria: { knobs: { "bateria.volume": 25 }, grupos: { bateriaModo: 2, bateriaEstilo: 2 }, padrao: ["1111000000000000", "0000000000000000", "0000000000000001"], bpm: 71 } } });
       await espera(60);
-      t.igual("faixas", $$(".t-input").map(e => e.value), ["Base", "Linha"]); t.igual("mudo", $$(".b-mute").map(e => e.classList.contains("on")), [false, true]);
+      t.igual("faixas", $$(".t-input").map(e => e.value), ["Base", "Linha"]); t.igual("mudo", $$(".track .b-mute").map(e => e.classList.contains("on")), [false, true]);
       t.igual("instrumentos", $$(".t-inst .dd-value").map(e => e.textContent), ["Guitarra", "Baixo"]);
       t.igual("andamento", MOTOR.ultimo["bateria.bpm"], 71); t.igual("padrão", MOTOR.ultimo["bateria.padrao"], [15, 0, 32768]); t.igual("volume da bateria", MOTOR.ultimo["bateria.volume"], 25);
       t.igual("vai para os Loops", pagina(), "loops");
@@ -614,6 +614,17 @@
       t.igual("quem já recebeu não recebe de novo", nomes(), ["Base"]); lerSalvos({ predefinicoes: meus }); t.igual("no fim, sem repetir nome", nomes(), ["Base", "solo", "Limpo", "Blues", "Rock", "Solo 2", "Limpo com Chorus", "Funk", "Ambiente", "Baixo"]); vai("presets"); const c = $$("#presetList .cartao")[3]; c.querySelector(".mais-acoes .dd-btn").click(); [...c.querySelectorAll(".dd-opt")].find(x => x.textContent.trim() === "Excluir").click(); c.querySelector('[data-a="sim"]').click();
       lerSalvos({ predefinicoes: ultimo("predefinicoes").valor, fabrica: ultimo("fabrica").valor }); t.ok("o excluído não volta sozinho", nomes().length === 9 && !nomes().includes("Blues")); t.ok("mas pode ser adicionado", !$("#presetFabrica").hidden); $("#presetFabrica").click(); t.igual("adicionado no fim", [nomes()[9], nomes().length, $("#presetFabrica").hidden, $("#toastMsg").textContent], ["Blues", 10, true, '"Blues" adicionado']);
       MOTOR.limpar(); lerSalvos({ predefinicoes: "estragado" }); t.igual("arquivo estragado: não grava por cima", MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes"), []);
+    }],
+
+    ["Duração em compassos, Contagem e Andamento do loop", "", async t => {
+      const U = MOTOR.ultimo, D = $("#loopDuracao .dd-btn"); t.igual("começa livre", [U["loop.duracao"], D.textContent.trim(), D.disabled], [0, "Duração: Livre", false]); abreLista("#loopDuracao", "4 compassos"); t.igual("escolheu", [U["loop.duracao"], D.textContent.trim()], [4, "Duração: 4 compassos"]); $("#tContagem").click(); t.igual("Contagem no transporte e nos Loops", [U["loop.contagem"], $("#btnCount").classList.contains("on")], [true, true]);
+      vai("ritmo"); t.ok("sem loop, sem andamento do loop", $("#btnDoLoop").disabled); MOTOR.emitir("transporte", MOTOR.transporte()); t.ok("com loop, a duração já está definida", D.disabled && !$("#btnDoLoop").disabled); MOTOR.limpar(); $("#btnDoLoop").click(); t.igual("pede ao motor", MOTOR.log.map(c => c.acao), ["loop.andamento"]);
+      MOTOR.emitir("transporte", MOTOR.transporte({ bpm: 118.518 })); const { ler } = await import("/estado/estado.js"); t.igual("mostra inteiro, guarda exato", [$("#tBpm").textContent, $("#bpm").textContent, ler("bateria.bpm")], ["119 BPM", "119", 118.52]); $("#tMais").click(); t.igual("+ vai para o próximo inteiro", U["bateria.bpm"], 120);
+    }],
+
+    ["Palco: Mudo em cada faixa. Ajustes: ganho de entrada", "cena=cheia", async t => {
+      const p = $$("#pistas .pista")[1], b = p.querySelector(".b-mute"); b.click(); t.igual("mudo da 2", [MOTOR.ultimo["faixa.mudo"], b.getAttribute("aria-pressed"), p.querySelector(".situacao").textContent, faixa(2).classList.contains("muted")], [{ id: 2, v: true }, "true", "Mudo", true]);
+      t.igual("ganho de fábrica", MOTOR.ultimo["entrada.ganho"], 0); regua("geral.ganho", 75); await espera(30); t.igual("ganho, nos dois lugares", [MOTOR.ultimo["entrada.ganho"], ...$$('[data-regua="geral.ganho"]').map(e => e.nextElementSibling.textContent)], [10, "10 dB", "10 dB"]); await espera(1100); t.igual("guardado nos ajustes", JSON.parse(MOTOR.comandos("dados.salvar").filter(x => x.chave === "app").pop().valor).ganho, 75);
     }],
 
     ["Avisos do programa: o código vira texto", "", async t => {

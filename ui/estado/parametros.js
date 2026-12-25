@@ -107,7 +107,7 @@ const direto = acao => v => [acao, v];
 numero("bateria.volume", 60, { salvo: "knobs", comando: direto("bateria.volume") });
 opcao("bateria.modo", 2, 3, { comando: direto("bateria.modo") });
 opcao("bateria.estilo", 0, ESTILOS.length, { comando: null });
-PARAMETROS["bateria.bpm"] = { id: "bateria.bpm", fabrica: 92, ajusta: v => entre(Math.round(+v), 40, 240), comando: direto("bateria.bpm") };
+PARAMETROS["bateria.bpm"] = { id: "bateria.bpm", fabrica: 92, ajusta: v => entre(Math.round(+v * 100) / 100, 40, 240), comando: direto("bateria.bpm") };      // com casas: o andamento do loop raramente é inteiro
 PARAMETROS["bateria.padrao"] = { id: "bateria.padrao", fabrica: ESTILOS[0].padrao,
   ajusta: v => Array.isArray(v) && v.length === 3 && v.every(l => /^[01]{16}$/.test(l)) ? [...v] : NaN,
   comando: v => ["bateria.padrao", v.map(l => [...l].reduce((m, b, i) => m | (b === "1" ? 1 << i : 0), 0))] };
@@ -117,6 +117,7 @@ opcao("instrumento", 0, 3, { comando: direto("instrumento") });
 const enviar = qual => v => ["transmissao", { qual, v }];
 const escolha = (id, fabrica, serve, op) => { PARAMETROS[id] = { id, fabrica, ajusta: v => serve(v) ? v : NaN, comando: null, ...op }; };
 export const PAGINAS_INICIAIS = ["palco", "timbre", "loops", "ritmo", "voz", "presets", "biblioteca"], TAMANHOS_DA_INTERFACE = [80, 90, 100, 110, 125, 150];
+numero("geral.ganho", 50, { min: -20, max: 20, sufixo: " dB", ajuste: "ganho", comando: v => ["entrada.ganho", Math.round((v * .4 - 20) * 10) / 10] });      // do instrumento, antes dos pedais
 numero("geral.volume", 60, { ajuste: "volume", comando: direto("volume") });
 liga("geral.volumeAoIniciar", 1, { ajuste: "volumeAoIniciar", comando: null });
 numero("metronomo.volume", 80, { ajuste: "metronomo", comando: direto("metronomo.volume") });
@@ -128,5 +129,7 @@ escolha("interface.inicio", "palco", v => PAGINAS_INICIAIS.includes(v), { ajuste
 escolha("interface.tamanho", 100, v => TAMANHOS_DA_INTERFACE.includes(v), { ajuste: "tamanho" });
 liga("geral.configurado", 0, { ajuste: "configurado", comando: null });      // a configuração inicial já foi concluída ou dispensada
 liga("interface.semAnimacao", 0, { ajuste: "semAnimacao", comando: null });
+export const DURACOES = [0, 1, 2, 4, 8];                                 // da primeira gravação, em compassos; 0 = livre
+escolha("loop.duracao", 0, v => DURACOES.includes(v), { comando: v => ["loop.duracao", v] });
 liga("loop.contagem", 0, { comando: v => ["loop.contagem", !!v] });
 liga("loop.metronomo", 0, { comando: v => ["loop.metronomo", !!v] });

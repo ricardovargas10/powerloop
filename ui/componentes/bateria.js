@@ -5,7 +5,7 @@ import { icone, trocarIcone } from "./icones.js";
 import { ler, mudar } from "../estado/estado.js";
 import { PECAS_DA_BATERIA, MODOS_DA_BATERIA, ESTILOS } from "../estado/parametros.js";
 import { escolherEstilo } from "../estado/som.js";
-import { loop, noTransporte, tocarBateria, virada } from "../estado/loop.js";
+import { loop, noTransporte, tocarBateria, virada, andamentoDoLoop } from "../estado/loop.js";
 import { tap } from "../estado/atalhos.js";
 import { T } from "../aparencia/textos.js";
 
@@ -24,7 +24,7 @@ const html = () => `
   <div class="colunas">
     <section class="caixa cheia" aria-label="${B.andamento}"><h2 class="t2">${B.andamento}</h2>
       <div class="linha entre andar"><button class="bt q" data-e="bpmDown" aria-label="${B.maisDevagar}">${icone("tirar")}</button><p class="num"><b data-e="bpm"></b><span class="s">BPM</span></p><button class="bt q" data-e="bpmUp" aria-label="${B.maisRapido}">${icone("somar")}</button></div>
-      <div class="linha entre"><span class="s">${B.compasso} 4/4</span><button class="bt" data-e="btnTap" title="${B.dicaTap}">${B.tap}</button></div>
+      <div class="linha entre quebra"><span class="s">${B.compasso} 4/4</span><span class="linha quebra"><button class="bt" data-e="btnDoLoop" title="${B.dicaDoLoop}">${B.doLoop}</button><button class="bt" data-e="btnTap" title="${B.dicaTap}">${B.tap}</button></span></div>
     </section>
     <section class="caixa cheia" aria-label="${B.mixagem}"><h2 class="t2">${B.mixagem}</h2>${regua("bateria.volume", T.transporte.bateria)}${regua("metronomo.volume", T.transporte.metronomo)}
       <div class="ajuste curto"><div><p>${B.metronomo}</p><p class="xs">${B.dicaMetronomo}</p></div>${chave("loop.metronomo", B.metronomo)}</div>
@@ -52,10 +52,10 @@ export function bateria() {
   estilos.forEach((e, i) => c.ouvir(e, "click", () => escolherEstilo(i)));
   c.observar("bateria.estilo", () => estilos.forEach((e, i) => pressionado(e, i === ler("bateria.estilo"))));
 
-  c.observar("bateria.bpm", () => { c.$("bpm").textContent = ler("bateria.bpm"); });
-  c.ouvir(c.$("bpmDown"), "click", () => mudar("bateria.bpm", ler("bateria.bpm") - 1));
-  c.ouvir(c.$("bpmUp"), "click", () => mudar("bateria.bpm", ler("bateria.bpm") + 1));
-  c.ouvir(c.$("btnTap"), "click", tap);
+  c.observar("bateria.bpm", () => { c.$("bpm").textContent = Math.round(ler("bateria.bpm")); });
+  c.ouvir(c.$("bpmDown"), "click", () => mudar("bateria.bpm", Math.round(ler("bateria.bpm")) - 1));
+  c.ouvir(c.$("bpmUp"), "click", () => mudar("bateria.bpm", Math.round(ler("bateria.bpm")) + 1));
+  c.ouvir(c.$("btnTap"), "click", tap); c.ouvir(c.$("btnDoLoop"), "click", andamentoDoLoop);
   c.ouvir(c.$("btnFill"), "click", virada);
   c.ouvir(c.$("drPlay"), "click", tocarBateria);
 
@@ -66,7 +66,7 @@ export function bateria() {
       const b = c.$("drPlay");
       b.lastElementChild.textContent = tocando ? B.parar : B.iniciar; trocarIcone(b.firstElementChild, tocando ? "pausar" : "tocar"); b.classList.toggle("on", tocando); b.classList.toggle("forte", !tocando);
     }
-    c.$("btnFill").classList.toggle("on", loop.virada);
+    c.$("btnFill").classList.toggle("on", loop.virada); c.$("btnDoLoop").disabled = !loop.existe;
     if (loop.passo === passo) return;
     passo = loop.passo;
     casas.forEach(l => l.forEach((casa, s) => casa.classList.toggle("now", s === passo)));

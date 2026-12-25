@@ -1,8 +1,8 @@
-// Barra de transporte, em todas as páginas: gravar, reproduzir, desfazer, posição, andamento, metrônomo, bateria e Master.
+// Barra de transporte, em todas as páginas: gravar, reproduzir, desfazer, posição, andamento, contagem, metrônomo, bateria e Master.
 import { componente } from "./componente.js";
 import { icone, trocarIcone } from "./icones.js";
 import { tempo } from "./faixa.js";
-import { pressionado } from "./controles.js";
+import { pressionado, ligarBotao } from "./controles.js";
 import { ler, mudar, alternar } from "../estado/estado.js";
 import { loop, armada, naLista, naFaixa, noTransporte, gravarOuEncerrar, tocarOuParar, desfazer, tocarBateria } from "../estado/loop.js";
 import { T } from "../aparencia/textos.js";
@@ -21,6 +21,7 @@ const html = () => `
     <span class="num t3" data-e="tBpm"></span>
     <button class="bt q liso so-tablet" data-e="tMais" aria-label="${X.aumentar}">${icone("somar")}</button>
   </div>
+  <button class="bt so-medio" data-e="tContagem" aria-label="${X.contagem}" title="${T.loop.botoes.contagem[1]}">${icone("contagem")}<span>${X.contagem}</span></button>
   <button class="bt so-medio" data-e="tMetro" aria-label="${X.metronomo}" title="${X.metronomo}">${icone("metronomo")}<span>${X.metronomo}</span></button>
   <button class="bt so-medio" data-e="tBateria" aria-label="${X.bateria}" title="${X.bateria}">${icone("ritmo")}<span>${X.bateria}</span></button>
   <label class="master so-largo"><span class="s">${X.master}</span><input type="range" data-e="volGeral" min="0" max="100" aria-label="${X.master}"><span class="num s"></span></label>
@@ -38,8 +39,9 @@ export function transporte() {
   c.ouvir(rec, "keydown", e => { if (e.key === "Enter") gravarOuEncerrar(e); });
   c.ouvir(c.$("tTocar"), "click", tocarOuParar);
   c.ouvir(c.$("tDesfazer"), "click", desfazer);
-  c.ouvir(c.$("tMenos"), "click", () => mudar("bateria.bpm", ler("bateria.bpm") - 1));
-  c.ouvir(c.$("tMais"), "click", () => mudar("bateria.bpm", ler("bateria.bpm") + 1));
+  c.ouvir(c.$("tMenos"), "click", () => mudar("bateria.bpm", Math.round(ler("bateria.bpm")) - 1));
+  c.ouvir(c.$("tMais"), "click", () => mudar("bateria.bpm", Math.round(ler("bateria.bpm")) + 1));
+  ligarBotao(c, c.$("tContagem"), "loop.contagem");
   c.ouvir(c.$("tMetro"), "click", () => alternar("loop.metronomo"));
   c.ouvir(c.$("tBateria"), "click", tocarBateria);
   c.observar("bateria.bpm", () => { c.$("tBpm").textContent = X.bpm(ler("bateria.bpm")); });

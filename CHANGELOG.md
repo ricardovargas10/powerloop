@@ -13,6 +13,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.14] - 2026-12-25
+
+### Novo
+- **Duração** da primeira gravação: Livre, 1, 2, 4 ou 8 compassos, com encerramento automático.
+- **Andamento do loop**: BPM calculado pela duração gravada, na página Ritmo.
+- **Ganho de entrada** do instrumento, de −20 a 20 dB, em Ajustes e na configuração inicial.
+- **Mudo** em cada faixa do Palco e **Contagem** no transporte, com atalho configurável.
+
+### Alterado
+- **Bateria** alinhada ao loop: recomeça no tempo 1 a cada volta. Sem loop em reprodução, segue o próprio andamento.
+- **Palco** ajustado a telas de notebook, com 4 presets, 8 pedais e 4 faixas sem rolagem.
+- Configuração inicial com as formas de conexão do instrumento.
+
+### Corrigido
+- Clique duplo do metrônomo na volta do loop quando a gravação termina logo depois do compasso.
+
 ## [0.4.13] - 2026-12-25
 
 ### Novo

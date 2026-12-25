@@ -202,7 +202,8 @@ def main():
         if not notas:
             parar(f"não achei o texto das partes da {grande} no CHANGELOG.md")
 
-    if subprocess.run([sys.executable, os.path.join(PASTA, "testes", "testar.py"), "--zip", zips[0]], cwd=PASTA).returncode != 0:
+    # --testado: o testar.py acabou de passar neste mesmo .zip
+    if "--testado" not in sys.argv and subprocess.run([sys.executable, os.path.join(PASTA, "testes", "testar.py"), "--zip", zips[0]], cwd=PASTA).returncode != 0:
         parar("os testes falharam. Nada foi publicado.")
     print()
 

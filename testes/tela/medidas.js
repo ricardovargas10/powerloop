@@ -55,7 +55,7 @@
   }
   // listas: inteiras na janela e por cima de tudo
   function confereListas(raiz, onde) {
-    return $$(".dd", raiz).filter(visivel).slice(0, 8).flatMap(dd => {
+    return $$(".dd", raiz).filter(dd => visivel(dd) && !dd.querySelector(".dd-btn").disabled).slice(0, 8).flatMap(dd => {
       const r = [], qual = `lista ${dd.dataset.e || "do instrumento da faixa"}, ${onde}`;
       dd.scrollIntoView({ block: "center" }); dd.querySelector(".dd-btn").click();
       const q = caixa(dd.querySelector(".dd-panel")), x = q.left + q.width / 2, y = dd.classList.contains("acima") ? q.top + 8 : q.bottom - 8;
@@ -84,6 +84,9 @@
       ir("loops"); await espera(15); E("tracks").querySelector(".b-cut").click(); E("tracks").querySelector(".b-aparar").click(); await espera(40); anota("editando", confere(E("tracks").firstElementChild));
       document.documentElement.classList.add("toque"); anota("editando com o dedo", [...confere(E("tracks").firstElementChild), ...confereToque(E("tracks").firstElementChild)]); document.documentElement.classList.remove("toque");
       E("btnNovo").click(); anota("loop novo", confere(document.querySelector(".cabeca"))); E("novoNao").click();
+      { const { mudar, ler } = await import("/estado/estado.js"), antes = ler("cadeia"); mudar("cadeia", ["gate", "wah", "comp", "dist", "sat", "chorus", "delay", "rev"]); ir("palco"); await espera(15); const c = document.querySelector(".corpo");
+        if (TAMANHO === 100 && innerWidth >= 1280 && innerHeight >= 688 && innerWidth > innerHeight && c.scrollHeight > c.clientHeight + 1) r.push(`palco com 8 pedais não cabe (${c.scrollHeight} em ${c.clientHeight})`);
+        anota("palco com 8 pedais", confere(document.querySelector(".palco"))); mudar("cadeia", antes); }
       ir("timbre"); for (const b of $$("[data-pedal]")) {
         b.click(); await espera(5); document.querySelector(".corpo").scrollTop = 0; const pisante = caixa($$(".tablado > .pedal .pisa").find(visivel)).bottom, fim = caixa(document.querySelector(".corpo")).bottom;
         if (TAMANHO === 100 && innerWidth >= 1280 && innerHeight >= 688 && pisante > fim - 4) r.push(`pedal ${b.dataset.pedal}: pisante cortado (${Math.round(pisante)} em ${Math.round(fim)})`);      // no computador, liga e desliga sem rolar a página

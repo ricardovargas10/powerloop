@@ -18,6 +18,8 @@
 .preset.on .xs { color: var(--sobre-destaque-fraco); }
 .preset.on .key { border-color: var(--sobre-destaque-fraco); }
 .preset.vago, .pista.vago { background: none; align-items: center; justify-content: center; }
+.pista > :last-child { margin-bottom: -8px; min-height: 44px; }
+.pista > :last-child > .linha { flex: none; gap: 4px; }
 .efeitos { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
 .pistas { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; flex: 1; }
 .pista { background: var(--painel); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 180px; }
@@ -28,6 +30,21 @@
 .empty { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed var(--linha); }
 .agulha { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--texto); left: calc(var(--pos, 0) * 100%); display: none; }
 .com-loop .pista:not([data-estado="vazia"]) .agulha { display: block; }
+/* janela baixa, como a de um notebook: presets, 8 pedais e 4 faixas sem rolar a página */
+@container app (max-height: 1000px) and (min-width: 1240px) {
+  .palco { gap: 20px; min-height: calc(100cqh - 172px); }
+  .palco > div { gap: 16px; }
+  .bloco { gap: 8px; }
+  .timbres { gap: 10px; }
+  .preset { min-height: 82px; padding: 12px 14px; container: cartao / size; }
+  .preset .pecas { display: none; }
+  .efeitos { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .efeitos .mini { min-height: 98px; padding: 10px 6px 10px; }
+  .efeitos .mini .led { right: 10px; bottom: 24px; }
+  .pistas { gap: 10px; }
+  .pista { min-height: 160px; padding: 12px 14px; gap: 8px; }
+}
+@container cartao (min-height: 104px) { .preset .pecas.pecas { display: flex; } }
 @container corpo (max-width: 860px) { .palco { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; min-height: min(100cqh - 172px, 1680px); } }
 /* monitor em pé: uma faixa por linha, com a onda na largura toda */
 @container app (min-height: 1300px) { @container corpo (max-width: 860px) { .pistas { grid-template-columns: minmax(0,1fr); } .pista { min-height: 168px; } } }

@@ -14,7 +14,7 @@ const html = () => `
 <h2 class="t1" data-e="etapaNome"></h2>
 <p class="s" data-e="etapaTexto"></p>
 <div class="in-corpo">
-  <div data-etapa="instrumento">${opcoes("instrumento", INSTRUMENTOS.slice(0, 3))}<div data-entrada="guitarra">${campoDoAparelho("guitarra")}</div><div data-entrada="voz">${campoDoAparelho("voz")}</div></div>
+  <div data-etapa="instrumento">${opcoes("instrumento", INSTRUMENTOS.slice(0, 3))}<div data-entrada="guitarra">${campoDoAparelho("guitarra")}<p class="xs">${I.ligacao}</p>${regua("geral.ganho", T.ajustes.ganho)}</div><div data-entrada="voz">${campoDoAparelho("voz")}</div></div>
   <div data-etapa="saida">${campoDoAparelho("saida")}${linhaDoTeste}${regua("geral.volume", T.ajustes.master)}</div>
   <div data-etapa="microfone"><div data-entrada="mic">${campoDoAparelho("voz")}</div></div>
 </div>

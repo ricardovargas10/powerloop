@@ -2,12 +2,13 @@
 import { componente, esc, tecla, marcaDeAlterado } from "./componente.js";
 import { miniatura, peca } from "./pedal.js";
 import { desenharOnda } from "./onda.js";
-import { icone } from "./icones.js";
+import { icone, trocarIcone } from "./icones.js";
+import { pressionado } from "./controles.js";
 import { tempo } from "./faixa.js";
 import { ler } from "../estado/estado.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
 import { pedalDe } from "../estado/cadeia.js";
-import { loop, armada, naLista, naFaixa, noTransporte, noMarcador, gravar, novaFaixa } from "../estado/loop.js";
+import { loop, armada, naLista, naFaixa, noTransporte, noMarcador, gravar, mudarMudo, novaFaixa } from "../estado/loop.js";
 import { predefinicoes, nasPredefinicoes, naAlteracao, usar, pedaisDo } from "../estado/predefinicoes.js";
 import { loops, nosLoops } from "../estado/salvos.js";
 import { nosAtalhos, teclaDe } from "../estado/atalhos.js";
@@ -54,11 +55,12 @@ export function pedaisDoPalco() {
 
 // uma faixa: nome, onda, situação e Gravar
 function pista(f) {
-  const c = componente(`<article class="pista"><div class="linha entre"><div><h3 class="t3 corta"></h3><p class="xs corta"></p></div><button class="grava"></button></div><div class="onda"><div class="empty"></div><i class="agulha"></i></div><div class="linha entre"><span class="s corta situacao"></span><span class="tecla-da-faixa"></span></div></article>`);
-  const q = s => c.el.querySelector(s), rec = q(".grava"), onda = q(".onda");
+  const c = componente(`<article class="pista"><div class="linha entre"><div><h3 class="t3 corta"></h3><p class="xs corta"></p></div><button class="grava"></button></div><div class="onda"><div class="empty"></div><i class="agulha"></i></div><div class="linha entre"><span class="s corta situacao"></span><span class="linha"><span class="tecla-da-faixa"></span><button class="bt q liso b-mute" aria-label="${T.faixa.mudo}">${icone("volume")}</button></span></div></article>`);
+  const q = s => c.el.querySelector(s), rec = q(".grava"), onda = q(".onda"), mudo = q(".b-mute");
+  c.ouvir(mudo, "click", () => mudarMudo(f, !f.mudo));
   c.ouvir(rec, "pointerdown", e => { if (e.button === 0) gravar(f, e); });
   c.ouvir(rec, "keydown", e => { if (e.key === "Enter") gravar(f, e); });
-  function dados() { q("h3").textContent = f.nome; q("p").textContent = INSTRUMENTOS[f.inst] || INSTRUMENTOS[0]; c.el.classList.toggle("muted", f.mudo); }
+  function dados() { q("h3").textContent = f.nome; q("p").textContent = INSTRUMENTOS[f.inst] || INSTRUMENTOS[0]; c.el.classList.toggle("muted", f.mudo); pressionado(mudo, f.mudo); trocarIcone(mudo.firstElementChild, f.mudo ? "mudo" : "volume"); mudo.title = T.faixa.mudo; }
   function numero() { const n = loop.faixas.indexOf(f) + 1; if (n) q(".tecla-da-faixa").innerHTML = n <= 9 ? tecla("rec" + n) : ""; dados(); }
   function situacao() {
     q(".situacao").textContent = f.estado === "contagem" ? L.contando(f.contagem) : f.estado === "gravando" ? L.gravando(tempo(f.gravado)) : f.mudo && f.estado !== "vazia" ? T.faixa.mudo : L.estados[f.estado];

@@ -453,7 +453,7 @@ void AudioEngine::preparar (double fs, int bloco, int atrasoEntrada, int saida)
     chain.prepare (fs, blocoMaximo);
     voz.prepare (fs, chain.maxBlockSize());
     violao.prepare (fs);
-    for (auto* v : { &micRawL, &micRawR, &micMono, &micL, &micR, &vivoL, &vivoR, &tocaL, &tocaR, &callL, &callR })
+    for (auto* v : { &comGanho, &micRawL, &micRawR, &micMono, &micL, &micR, &vivoL, &vivoR, &tocaL, &tocaR, &callL, &callR })
         v->assign ((size_t) chain.maxBlockSize(), 0.0f);
     micEnv[0] = micEnv[1] = 0.0f;
     instVisto = -1;
@@ -589,7 +589,8 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
 
     const bool fone = ouvirVoz.load(), chamada = chamadaLigada.load();
     const bool afinando = afinador.ligado.load (std::memory_order_relaxed);
-    const float target = master.load() * master.load();
+    const float target = master.load() * master.load(), ganho = ganhoEntrada.load();
+    if (inPeak < 0.99f) inPeak *= ganho;        // no limite da placa, o aviso de sinal alto continua: o ganho não corrige
     float outPeak = 0.0f, mPeak = 0.0f;
 
     // pedais + amp, microfone, loop e bateria, em pedaços do tamanho que a corrente aguenta
@@ -609,10 +610,16 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
             continue;
         }
 
-        chain.process (in != nullptr ? in + start : nullptr, l, r, n);
+        const float* entrada = nullptr;
+        if (in != nullptr)
+        {
+            for (int i = 0; i < n; ++i) { ganhoAgora += (ganho - ganhoAgora) * 0.002f; comGanho[(size_t) i] = in[start + i] * ganhoAgora; }
+            entrada = comGanho.data();
+        }
+        chain.process (entrada, l, r, n);
         if (afinando && inst != 2)   // afinador: lê a guitarra/baixo direto da entrada e deixa o som mudo
         {
-            afinador.escrever (in != nullptr ? in + start : nullptr, n);
+            afinador.escrever (entrada, n);
             juce::FloatVectorOperations::clear (l, n);
             if (outR != nullptr) juce::FloatVectorOperations::clear (r, n);
         }

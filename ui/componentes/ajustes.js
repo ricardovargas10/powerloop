@@ -27,6 +27,7 @@ const html = () => `
     <section class="caixa" data-secao="audio">
       ${ajuste(A.instrumento, campo("ddInstrumento", A.instrumento))}
       ${linhaDoAparelho("guitarra")}
+      ${ajuste(A.ganho, `<div class="linha"><input type="range" min="0" max="100" step="0.1" data-regua="geral.ganho" aria-label="${A.ganho}"><span class="num s"></span></div>`, { detalhe: A.subGanho })}
       ${linhaDoAparelho("voz")}
       ${linhaDoAparelho("saida")}
       ${ajuste(A.master, `<div class="linha"><input type="range" data-e="masterAjuste" min="0" max="100" aria-label="${A.master}"><span class="num s"></span></div>`)}
