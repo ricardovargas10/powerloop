@@ -57,6 +57,12 @@
 .bt.favorito.on { background: none; color: var(--destaque); }
 .favorito.on .ic { fill: currentColor; }
 
+/* Plugins */
+.plugin-texto { margin: 8px 0; color: var(--texto); }
+.tem-plugin .ic { width: 18px; height: 18px; color: var(--certo); }
+[data-plugin] .corpinho { flex: 1; }
+[data-plugin] .linha { min-height: 44px; }
+
 /* Em breve */
 .selo { flex: none; padding: 6px 12px; border-radius: 8px; background: var(--destaque); color: var(--sobre-destaque); font-size: var(--letra-botao); font-weight: 600; white-space: nowrap; }
 .breve-vazio { min-height: 300px; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }

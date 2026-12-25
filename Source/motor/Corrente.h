@@ -18,13 +18,14 @@
 #include "pedais/Delay.h"
 #include "pedais/ReverbDeMola.h"
 #include "pedais/Reverb.h"
+#include "pedais/Receita.h"
 
 // Pedal novo: o arquivo dele em pedais (som e ajuste dos botões), os parâmetros nas três listas daqui, a posição
 // na corrente (process) e a entrada na lista da tela (ui/estado/parametros.js).
 //
 // Corrente completa da guitarra:
-// gate → (baixo) → oitavas → wah wah → compressor → fuzz → distorção solo → distorção → saturação → amp → caixa
-// → phaser → flanger → chorus → tremolo → eco → delay → reverb de mola → reverb   (do phaser em diante, em estéreo)
+// gate → (baixo) → oitavas → wah wah → compressor → [receitas de drive] → fuzz → distorção solo → distorção → saturação → amp → caixa
+// → phaser → flanger → chorus → tremolo → [receitas de modulação e eco] → eco → delay → reverb de mola → reverb   (do phaser em diante, em estéreo)
 class GuitarChain
 {
 public:
@@ -106,6 +107,30 @@ public:
         ++version;
     }
 
+    // os pedais de receita, na ordem em que o som passa. Quem chama segura o áudio (AudioEngine). Os que continuam mantêm os botões
+    void definirReceitas (const juce::var& lista)
+    {
+        std::vector<std::unique_ptr<efx::Receita>> novas;
+        if (auto* l = lista.getArray())
+            for (auto& x : *l)
+                if (auto r = efx::Receita::ler (x); r != nullptr && paramIndex (r->id + ".on") < 0 && novas.size() < 64)
+                {
+                    if (auto* velha = achaReceita (r->id)) { r->ligado = velha->ligado.load(); for (int i = 0; i < efx::Receita::maxControles; ++i) r->pedido[i] = velha->pedido[i].load(); }
+                    r->prepare (fs, osFs);
+                    novas.push_back (std::move (r));
+                }
+        receitas.swap (novas);
+    }
+    // botão de um pedal de receita: "blues.on", "blues.ganho", "blues.modo"
+    void setReceita (const juce::String& nome, float v)
+    {
+        auto* r = achaReceita (nome.upToFirstOccurrenceOf (".", false, false));
+        if (r == nullptr || ! std::isfinite (v)) return;
+        const auto qual = nome.fromFirstOccurrenceOf (".", false, false);
+        if (qual == "on") r->ligado = v; else if (qual == "modo") r->modo = juce::jlimit (0.0f, 2.0f, v);
+        else if (const int i = r->nomes.indexOf (qual); i >= 0) r->pedido[i] = juce::jlimit (0.0f, 100.0f, v);
+    }
+
     void prepare (double sampleRate, int maxBlock)
     {
         fs = sampleRate;
@@ -135,6 +160,8 @@ public:
         fWah.value = p[wahOn] > 0.5f; fComp.value = p[compOn] > 0.5f; fFuzz.value = p[fuzzOn] > 0.5f; fSolo.value = p[soloOn] > 0.5f;
         fGate.value = p[gateOn] > 0.5f; fDist.value = p[distOn] > 0.5f; fAmp.value = fAmpPre.value = p[ampOn] > 0.5f;
         fBass.value = p[modoBaixo] > 0.5f; fDelay.value = p[delayOn] > 0.5f; fRev.value = p[revOn] > 0.5f;
+
+        for (auto& r : receitas) r->prepare (fs, osFs);
 
         seenVersion = version.load();
         botoes.jaNoLugar (p);
@@ -181,8 +208,11 @@ private:
         }
     }
 
+    efx::Receita* achaReceita (const juce::String& id) { for (auto& r : receitas) if (r->id == id) return r.get(); return nullptr; }
+
     void bloco (const float* in, float* outL, float* outR, int n)
     {
+        for (auto& r : receitas) r->andar (fs, osFs);
         float* x = mono.getWritePointer (0);
 
         for (int i = 0; i < n; ++i)
@@ -227,6 +257,14 @@ private:
         const int un = (int) up.getNumSamples();
         const bool distWanted = p[distOn] > 0.5f, ampWanted = p[ampOn] > 0.5f;
         const bool fuzzWanted = p[fuzzOn] > 0.5f, soloWanted = p[soloOn] > 0.5f, satWanted = p[satOn] > 0.5f;
+
+        for (auto& r : receitas)
+        {
+            if (r->tipo != efx::Receita::drive || (! r->quer() && r->fade.value <= 0)) { if (r->tipo == efx::Receita::drive) r->soando = false; continue; }
+            if (! r->soando) { r->d.limpar(); r->soando = true; }
+            float f = r->fade.value;
+            for (int i = 0; i < un; ++i) { if ((i & 3) == 0) f = r->fade.next (r->quer()); u[i] += (r->d.process (u[i]) - u[i]) * f; }
+        }
 
         for (int i = 0; i < un; ++i)
         {
@@ -278,6 +316,27 @@ private:
 
             const float tr = fTremolo.next (tremoloWanted);
             if (tr > 0) { const float g = 1.0f + (tremolo.process() - 1.0f) * tr; sl *= g; sr *= g; }
+
+            for (auto& r : receitas)
+            {
+                if (r->tipo == efx::Receita::drive) continue;
+                const bool quer = r->quer();
+                if (r->tipo == efx::Receita::eco)
+                {
+                    float el, er;
+                    r->ec->process ((sl + sr) * 0.5f * r->fade.next (quer), el, er);
+                    sl += el * r->ec->mix; sr += er * r->ec->mix;
+                    continue;
+                }
+                const float f = curva (r->fade.next (quer)), meio = (sl + sr) * 0.5f;
+                if (r->tipo == efx::Receita::tremolo) { if (f > 0) { const float g = 1.0f + (r->tr->process() - 1.0f) * f; sl *= g; sr *= g; } continue; }
+                if (f <= 0) { r->soando = false; if (r->tipo == efx::Receita::chorus) r->ch->guardar (meio); else if (r->tipo == efx::Receita::flanger) r->fl->guardar (sl, sr); continue; }
+                if (r->tipo == efx::Receita::chorus) r->ch->process (meio, wl, wr);
+                else if (r->tipo == efx::Receita::flanger) r->fl->process (sl, sr, wl, wr);
+                else { if (! r->soando) r->ph->limpar(); r->ph->process (sl, sr, wl, wr); }
+                r->soando = true;
+                sl += (wl - sl) * f; sr += (wr - sr) * f;
+            }
 
             // eco (as repetições continuam soando depois de desligar)
             {
@@ -354,6 +413,7 @@ private:
 
     double fs = 48000, osFs = 192000;
     int blockSize = 0;
+    std::vector<std::unique_ptr<efx::Receita>> receitas;
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
     juce::AudioBuffer<float> mono;
     std::vector<float> left, right;

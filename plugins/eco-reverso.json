@@ -1,0 +1,33 @@
+{
+ "powerloop": "plugin",
+ "versao": 1,
+ "id": "eco-reverso",
+ "nome": "Eco Reverso",
+ "texto": "As notas voltam de trás para a frente.",
+ "avulso": true,
+ "pedais": [
+  {
+   "id": "av-reverso",
+   "nome": "Eco Reverso",
+   "sub": "Repetições invertidas",
+   "grupo": "Tempo",
+   "depois": "eco",
+   "controles": [
+    ["tempo", "Tempo", 40],
+    ["rep", "Repetições", 20],
+    ["mix", "Mix", 55]
+   ],
+   "cores": ["#4aa3a0", "#113d3b", "#d2fffb"],
+   "receita": {
+    "tipo": "eco",
+    "modo": 2,
+    "faixas": {
+     "tempo": [20, 70],
+     "rep": [0, 60],
+     "mix": [0, 100]
+    }
+   }
+  }
+ ],
+ "presets": []
+}

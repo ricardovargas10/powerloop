@@ -79,6 +79,9 @@
 }
 
 /* Cada pedal: tinta em cima, tinta embaixo e a cor do nome e da luz */
+.p-boost  { --c1: #cbc5ae; --c2: #5c573f; --accent: #fff8d6; }
+.p-blues  { --c1: #3a5bb0; --c2: #111b45; --accent: #ffd27a; }
+.p-hard   { --c1: #45454b; --c2: #0d0d0f; --accent: #ff6a55; }
 .p-gate   { --c1: #8b929c; --c2: #33373e; --accent: #ccff7d; }
 .p-oitavas { --c1: #565a66; --c2: #15161b; --accent: #ffd98a; }
 .p-wah    { --c1: #b03a92; --c2: #430f36; --accent: #ffa9dd; }

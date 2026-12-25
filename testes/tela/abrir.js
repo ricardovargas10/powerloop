@@ -10,6 +10,8 @@
     else if (qual === "sincronia") { ir("ajustes", "desempenho"); E("abrirSincronia").click(); MOTOR.emitir("sincronia", MOTOR.sincronia({ guitarra: { ajuste: 131.6, total: 151.6, medido: 1, aparelho: true }, microfone: { ajuste: 0, total: 71, medido: -1, aparelho: true } })); }
     else if (qual === "inicio") { E("abrirInicio").click(); for (let i = 1; i < +secao; i++) E("continuar").click(); MOTOR.emitir("nivel", { guitarra: .2, voz: .1, saida: 0 }); }
     else if (qual === "salvar") { ir("palco"); if (secao) { document.querySelectorAll("#timbres .preset, [data-e=timbres] .preset")[+secao].click(); (await import("/estado/estado.js")).mudar("rev.mix", 80); } E("presetSalvar").click(); E("toast").hidden = true; }
+    else if (qual === "feedback") E("abrirFeedback").click();
+    else if (qual === "menu") E("abrirMenu").click();
     else if (qual === "licencas") { ir("ajustes", "sobre"); E("verLicencas").click(); await new Promise(r => setTimeout(r, 200)); E("licencasLista").querySelector(".topico-nome").click(); }
     else if (qual === "restaurar") { ir("ajustes", "sobre"); MOTOR.emitir("backupAberto", { nome: "x", criado: 1766000000000, presets: 12, loops: 34 }); }
     else if (qual === "assunto") { ir("ajuda"); document.querySelector(".ajuda .topico-nome").click(); }
@@ -17,6 +19,7 @@
     else if (qual === "corte") { ir("loops"); document.querySelector(".track .b-cut").click(); document.querySelector(".track .b-aparar").click(); }
     else if (qual === "instrumento") E("ddInst").querySelector(".dd-btn").click();
     else if (qual === "timbre") { ir("timbre"); if (secao) (secao === "amp" ? document.querySelector(".elo-amp") : document.querySelector(`[data-pedal="${secao}"]`)).click(); }
+    else if (qual === "plugins") { ir("plugins"); for (let i = 0; i < 300 && !document.querySelector("[data-plugin]"); i++) await new Promise(r => setTimeout(r, 10)); }
     else if (qual) ir(qual, secao);
     if (document.activeElement) document.activeElement.blur();
     await document.fonts.ready; await new Promise(r => setTimeout(r, 400));

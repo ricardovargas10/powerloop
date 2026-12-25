@@ -8,12 +8,13 @@ import { INSTRUMENTOS } from "../estado/parametros.js";
 import { naSituacao, nosAparelhos, latencia } from "../estado/aparelhos.js";
 import { predefinicoes, nasPredefinicoes, naAlteracao, usarVizinho } from "../estado/predefinicoes.js";
 import { abrir } from "../estado/janelas.js";
-import { ir } from "../estado/navegacao.js";
+import { ir, naNavegacao, menu, menuAberto, voltar, avancar, podeVoltar, podeAvancar } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
 const B = T.topo, A = T.ajustes;
 const html = () => `
 <header class="topo">
+  <div class="caminho"><button class="bt q liso so-tablet" data-e="abrirMenu" aria-label="${B.menu}" title="${B.menu}">${icone("menu")}</button><button class="bt q liso" data-e="voltar" aria-label="${B.voltar}" title="${B.voltar}">${icone("voltar")}</button><button class="bt q liso so-tablet" data-e="avancar" aria-label="${B.avancar}" title="${B.avancar}">${icone("avancar")}</button></div>
   <div class="troca">
     <button data-e="presetAnterior" aria-label="${B.anterior}" title="${B.anterior}">${icone("anterior")}</button>
     <button class="nome" data-e="presetNome" title="${B.escolher}"><span class="corta"></span>${marcaDeAlterado}</button>
@@ -35,6 +36,10 @@ export function barra() {
   const c = componente(html()), nome = c.$("presetNome").firstElementChild, atraso = c.$("latencia");
   c.$("entrada").append(c.usar(medidor(() => ler("instrumento") === 2 ? "voz" : "guitarra")));       // o violão entra pelo microfone
   c.aoRemover(listaDeInstrumentos(c.$("ddInst")).remover);
+
+  const andou = () => { c.$("voltar").disabled = !podeVoltar(); c.$("avancar").disabled = !podeAvancar(); };
+  c.ouvir(c.$("abrirMenu"), "click", () => menuAberto(!menu.aberto)); c.ouvir(c.$("voltar"), "click", voltar); c.ouvir(c.$("avancar"), "click", avancar);
+  c.quando(naNavegacao, andou); andou();
 
   function preset() {
     const { lista: l, emUso } = predefinicoes;

@@ -80,7 +80,7 @@ input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; heigh
 @container corpo (max-width: 860px) { .colunas { grid-template-columns: minmax(0,1fr); } }
 @container corpo (max-width: 620px) { .regua { grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; } .regua input { grid-column: 1 / -1; grid-row: 2; } }
 .master .num, .t-vol .num, .ajuste .linha .num { flex: none; width: 28px; text-align: right; }
-[data-regua="geral.ganho"] + .num.num { width: 50px; white-space: nowrap; }
+[data-regua^="geral.ganho"] + .num.num { width: 50px; white-space: nowrap; }
 /* área de toque: 40 px ou mais em volta do que é desenhado menor, sem mudar a aparência */
 .troca > button:not(.nome), .chave, .atalho-da-pagina, .seg button, .toast button, .t-inst .dd-btn, .t-campo, .w-aparo-x { --alem: -4px; }
 .seg button { --alem: -4px 0; }

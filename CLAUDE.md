@@ -51,6 +51,8 @@ Cada peça existe em um lugar só e é posicionada onde for preciso. Mudou ali, 
 - Preset = só os pedais, o amplificador e o instrumento (Ric, 25/12/2026). Bateria, andamento e voz ficam fora dele e vão para o Setup (0.5). Trocar de preset nunca mexe neles.
   Os de fábrica ficam em `estado/presets-de-fabrica.js`: som novo passa por `PowerLoop.exe --teste-presets <pasta>`, com até 1 dB de diferença do Limpo.
 - Bateria e metrônomo seguem o compasso do loop e recomeçam no 1 a cada volta. O loop nunca é cortado nem arredondado: a Duração em compassos só decide quando a primeira gravação encerra.
+- Plugins (0.5.1): `plugins/*.json`, um arquivo por pacote ou pedal avulso, e o `catalogo.json` (`python plugins/montar.py`). O app lê do GitHub, na main, só quando a pessoa abre a página ou clica em Baixar.
+  O pedal é uma receita (`Source/motor/pedais/Receita.h`): só texto, nenhum código baixado. Nome de pacote, pedal e preset nunca tem banda, artista, música nem marca.
 - O que é salvo mantém o formato antigo: a Release e a Pre-release usam a mesma pasta. Campo novo entra sem mudar os que existem.
 - Dois arquivos em `ui/` nunca têm o mesmo nome (a tela embutida é achada pelo nome).
 

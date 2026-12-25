@@ -6,6 +6,7 @@ import { loop, gravar, mudarMudo, desfazer, tocarOuParar, tocarBateria, virada }
 import { usar } from "./predefinicoes.js";
 import { guardar, abrirTexto } from "./guardar.js";
 import { janelas, abrir, fechar, avisar } from "./janelas.js";
+import { menu, menuAberto, voltar, avancar } from "./navegacao.js";
 import { sinal } from "./sinal.js";
 import { T } from "../aparencia/textos.js";
 
@@ -16,10 +17,10 @@ export const ACOES = [
   { grupo: G.pedais }, ...PEDAIS.map(p => ({ id: "pedal." + p.id, nome: p.nome })),
   { grupo: G.predefinicoes }, ...ate(4).map(n => ({ id: "som" + n, nome: A.som(n) })),
   { grupo: G.voz }, { id: "mudoVoz", nome: A.mudoVoz },
-  { grupo: G.geral }, ...["instrumento", "afinador", "telaCheia"].map(id => ({ id, nome: A[id] }))
+  { grupo: G.geral }, ...["instrumento", "afinador", "voltar", "avancar", "telaCheia"].map(id => ({ id, nome: A[id] }))
 ];
 const PADRAO = {
-  local: { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT", telaCheia: "F11", mudoVoz: "KeyM" },
+  local: { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT", telaCheia: "F11", mudoVoz: "KeyM", voltar: "Alt+ArrowLeft", avancar: "Alt+ArrowRight" },
   // globais precisam de Ctrl ou Alt. Ctrl+Alt com número ou letra pode ser um símbolo do teclado (é o mesmo que AltGr: no ABNT2, ¹ ² ³ £ ¢ ¬): nunca de fábrica com 1 a 6
   global: { desfazer: "Ctrl+Alt+KeyZ", pararTudo: "Ctrl+Alt+Space", bateria: "Ctrl+Alt+KeyB", mudoVoz: "Ctrl+Alt+KeyM", metronomo: "Ctrl+Alt+F5", "pedal.gate": "Ctrl+Alt+F6", "pedal.rev": "Ctrl+Alt+F7",
     "pedal.comp": "Ctrl+Alt+F8", "pedal.fuzz": "Ctrl+Alt+F9", "pedal.dist": "Ctrl+Alt+F10", instrumento: "Ctrl+Alt+F11" }
@@ -29,6 +30,13 @@ ate(4).forEach(n => { PADRAO.local["som" + n] = "F" + n; PADRAO.global["rec" + n
 
 export const atalhos = { local: { ...PADRAO.local }, global: { ...PADRAO.global }, recusados: new Set(), esperando: null };   // esperando = { acao, tipo } enquanto a pessoa escolhe a tecla
 export const nosAtalhos = sinal();
+// pedal de plugin: ganha uma linha na lista de atalhos; sem nome, sai dela. A tecla escolhida continua guardada
+export function acaoDePedal(id, nome) {
+  const i = ACOES.findIndex(a => a.id === "pedal." + id);
+  if (i >= 0) ACOES.splice(i, 1);
+  if (nome) ACOES.splice(ACOES.findIndex(a => a.grupo === G.predefinicoes), 0, { id: "pedal." + id, nome });
+  nosAtalhos.avisa();
+}
 
 // ---------- nomes das teclas ----------
 const NOMES = { Space: "Espaço", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: ";", Semicolon: "Ç",
@@ -109,7 +117,7 @@ export function tap() {
 const FAZ = {
   desfazer, pararTudo: tocarOuParar, metronomo: () => alternar("loop.metronomo"), contagem: () => alternar("loop.contagem"), bateria: tocarBateria, virada, tap,
   mudoVoz: () => alternar("voz.mudo"), instrumento: () => mudar("instrumento", ler("instrumento") === 1 ? 0 : 1),
-  afinador: () => janelas.aberta === "afinador" ? fechar() : abrir("afinador"), telaCheia: () => cmd("telaCheia")
+  afinador: () => janelas.aberta === "afinador" ? fechar() : abrir("afinador"), telaCheia: () => cmd("telaCheia"), voltar, avancar
 };
 export function executar(acao, e) {
   const m = acao.match(/^(rec|mudo|som)(\d)$/);
@@ -118,7 +126,7 @@ export function executar(acao, e) {
     if (m[1] === "som") usar(+m[2] - 1);
     else if (f) m[1] === "rec" ? gravar(f, e) : mudarMudo(f, !f.mudo);
   }
-  else if (acao.startsWith("pedal.")) alternar(acao.slice(6) + ".on");
+  else if (acao.startsWith("pedal.")) { if (PEDAIS.some(p => p.id === acao.slice(6))) alternar(acao.slice(6) + ".on"); }
   else if (FAZ[acao]) FAZ[acao]();
 }
 
@@ -126,6 +134,7 @@ export function ligarTeclado() {
   window.addEventListener("keydown", e => { if (atalhos.esperando) escolher(e); }, true);
   document.addEventListener("keydown", e => {
     if (janelas.aberta && e.key === "Escape") return fechar();
+    if (menu.aberto && e.key === "Escape") return menuAberto(false);
     if (janelas.aberta && janelas.aberta !== "afinador") return;
     if (e.metaKey || e.repeat || ["Control", "Alt", "Shift"].includes(e.key)) return;
     if (e.target.closest && e.target.closest("input:not([type=range]), textarea, .dd")) return;
@@ -135,6 +144,8 @@ export function ligarTeclado() {
     e.preventDefault();
     executar(acao, e);
   });
+  // os botões laterais do mouse voltam e avançam, como no navegador
+  addEventListener("mouseup", e => { if (e.button !== 3 && e.button !== 4) return; e.preventDefault(); if (!janelas.aberta) e.button === 3 ? voltar() : avancar(); });
   // botão clicado não fica com a barra de espaço
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest(".dd, .modal")) b.blur(); });
 }

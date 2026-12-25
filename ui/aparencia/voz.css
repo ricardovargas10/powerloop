@@ -1,3 +1,6 @@
 /* Página Voz */
+.voz .campo { margin-bottom: 8px; }
+.liga-reverb { min-height: 44px; }
+input[type="range"]:disabled { opacity: .4; cursor: default; }
 .voz { display: flex; flex-direction: column; gap: 20px; }
 .voz .nivel { width: 140px; height: 8px; }

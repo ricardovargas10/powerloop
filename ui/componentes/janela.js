@@ -9,7 +9,7 @@ export const topoDaJanela = titulo => `<div class="j-topo"><h2 class="t2">${titu
 
 export function janela({ nome, rotulo, classes = "", html, fixa }) {
   const c = componente(`<div class="modal janela-${nome}" data-e="${nome}" role="dialog" aria-modal="true" aria-label="${rotulo}" hidden><div class="modal-box${classes ? " " + classes : ""}">${html}</div></div>`);
-  const focaveis = () => [...c.el.querySelectorAll('button:not(:disabled), input:not(:disabled), [tabindex="0"]')].filter(e => e.offsetParent);
+  const focaveis = () => [...c.el.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea, [tabindex="0"]')].filter(e => e.offsetParent);
   let origem = null;
   c.aoMostrar = f => c.quando(nasJanelas, () => {
     const aberta = janelas.aberta === nome, estava = !c.el.hidden;

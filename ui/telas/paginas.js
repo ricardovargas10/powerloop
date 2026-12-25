@@ -8,6 +8,7 @@ import { presetsDoPalco, pedaisDoPalco, pistasDoPalco } from "../componentes/pis
 import { voz } from "../componentes/voz.js";
 import { bateria } from "../componentes/bateria.js";
 import { presets } from "../componentes/presets.js";
+import { lojaDePlugins } from "../componentes/loja-de-plugins.js";
 import { biblioteca } from "../componentes/biblioteca.js";
 import { estudio } from "../componentes/em-breve.js";
 import { ajustes } from "../componentes/ajustes.js";
@@ -32,6 +33,7 @@ export const PAGINAS = {
   ritmo: () => [bateria()],
   voz: () => [voz()],
   presets: () => [presets()],
+  plugins: () => [lojaDePlugins()],
   biblioteca: () => [biblioteca()],
   estudio: () => [estudio()],
   ajustes: () => [titulo(P.ajustes), ajustes()],

@@ -1,0 +1,10 @@
+{
+ "powerloop": "plugin",
+ "versao": 1,
+ "id": "classicos",
+ "nome": "Clássicos",
+ "texto": "Saturação, distorção para solo, flanger, eco e reverb de mola.",
+ "nativos": ["sat", "solo", "flanger", "eco", "mola"],
+ "pedais": [],
+ "presets": []
+}

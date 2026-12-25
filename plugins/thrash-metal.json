@@ -1,0 +1,143 @@
+{
+ "powerloop": "plugin",
+ "versao": 1,
+ "id": "thrash-metal",
+ "nome": "Thrash Metal",
+ "texto": "Ataque seco, graves firmes e médios recuados.",
+ "pedais": [
+  {
+   "id": "tm-thrash",
+   "nome": "Thrash",
+   "sub": "Médios recuados",
+   "grupo": "Drive",
+   "depois": "hard",
+   "controles": [
+    ["ganho", "Drive", 68],
+    ["tom", "Tom", 64],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#2c2f36", "#08090b", "#8fe3ff"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 1,
+    "estagios": 2,
+    "grave": 170,
+    "preF": 1100,
+    "preQ": 0.6,
+    "preDb": 7,
+    "ganhoMin": 20,
+    "ganhoMax": 48,
+    "posF": 650,
+    "posQ": 0.7,
+    "posDb": -7,
+    "corpoDb": 5,
+    "brilhoDb": 4,
+    "tomMin": 3000,
+    "tomMax": 9000,
+    "desconto": 5,
+    "saida": -11.8
+   }
+  },
+  {
+   "id": "tm-moderno",
+   "nome": "Metal Moderno",
+   "sub": "Graves firmes",
+   "grupo": "Drive",
+   "depois": "hard",
+   "controles": [
+    ["ganho", "Drive", 62],
+    ["medios", "Médios", 50],
+    ["tom", "Tom", 58],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#4f5b3a", "#151a0c", "#d8ff8a"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 1,
+    "estagios": 2,
+    "grave": 230,
+    "preF": 900,
+    "preQ": 0.7,
+    "preDb": 8,
+    "ganhoMin": 22,
+    "ganhoMax": 50,
+    "posF": 500,
+    "posQ": 0.8,
+    "posDb": -3,
+    "corpoDb": 5,
+    "brilhoDb": 3,
+    "tomMin": 2800,
+    "tomMax": 8500,
+    "desconto": 5,
+    "saida": -21.9
+   }
+  },
+  {
+   "id": "tm-boost",
+   "nome": "Boost Seco",
+   "sub": "Aperta os graves",
+   "grupo": "Drive",
+   "depois": "boost",
+   "controles": [
+    ["ganho", "Volume", 40],
+    ["tom", "Tom", 62],
+    ["medios", "Médios", 62]
+   ],
+   "cores": ["#5f9e4a", "#1a3a12", "#d9ffc9"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 4,
+    "grave": 320,
+    "ganhoMax": 12,
+    "posF": 1000,
+    "posQ": 0.6,
+    "posDb": 3,
+    "tomMin": 3500,
+    "tomMax": 9000
+   }
+  }
+ ],
+ "presets": [
+  {
+   "id": "thrash-metal-base",
+   "nome": "Base Thrash",
+   "instrumento": 0,
+   "pedais": ["gate", "tm-thrash"],
+   "valores": {
+    "gate.limite": 52,
+    "gate.soltura": 10
+   }
+  },
+  {
+   "id": "thrash-metal-solo",
+   "nome": "Solo Thrash",
+   "instrumento": 0,
+   "pedais": ["gate", "tm-boost", "tm-moderno", "delay", "rev"],
+   "valores": {
+    "gate.limite": 50,
+    "tm-moderno.medios": 68,
+    "delay.tempo": 50,
+    "delay.rep": 25,
+    "delay.mix": 14,
+    "rev.mix": 18
+   }
+  },
+  {
+   "id": "thrash-metal-limpo",
+   "nome": "Limpo Sombrio",
+   "instrumento": 0,
+   "pedais": ["gate", "comp", "chorus", "rev"],
+   "valores": {
+    "comp.sust": 45,
+    "chorus.vel": 20,
+    "chorus.prof": 40,
+    "rev.tamanho": 70,
+    "rev.tom": 35,
+    "rev.mix": 34,
+    "amp.ganho": 42,
+    "amp.agudo": 54,
+    "comp.nivel": 31
+   }
+  }
+ ]
+}

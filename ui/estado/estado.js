@@ -50,6 +50,8 @@ export function observar(ids, f) {
   return () => [ids].flat().forEach(id => ouvintes.get(id).delete(f));
 }
 
+// valores de um pedal que acabou de entrar: começam de fábrica e vão para o motor
+export function nascer(ids) { ids.forEach(id => { valores[id] = PARAMETROS[id].fabrica; manda(id); }); }
 // ao abrir: o motor recebe todos os valores
 export const mandarTudo = () => Object.keys(PARAMETROS).forEach(manda);
 

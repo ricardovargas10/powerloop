@@ -1,0 +1,149 @@
+{
+ "powerloop": "plugin",
+ "versao": 1,
+ "id": "blues-eletrico",
+ "nome": "Blues Elétrico",
+ "texto": "Drives que respondem à palhetada, tremolo e eco curto.",
+ "pedais": [
+  {
+   "id": "be-creme",
+   "nome": "Drive Cremoso",
+   "sub": "Médios cheios",
+   "grupo": "Drive",
+   "depois": "blues",
+   "controles": [
+    ["ganho", "Drive", 40],
+    ["tom", "Tom", 52],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#4f9d5b", "#143a1b", "#eaffc2"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 0,
+    "bias": 0.2,
+    "grave": 180,
+    "preF": 750,
+    "preQ": 0.6,
+    "preDb": 5,
+    "ganhoMin": 6,
+    "ganhoMax": 30,
+    "limpo": 0.22,
+    "posF": 720,
+    "posQ": 0.6,
+    "posDb": 2,
+    "tomMin": 1800,
+    "tomMax": 6500,
+    "desconto": 3,
+    "saida": -2.8
+   }
+  },
+  {
+   "id": "be-agudos",
+   "nome": "Boost de Agudos",
+   "sub": "Corta sem distorcer",
+   "grupo": "Drive",
+   "depois": "boost",
+   "controles": [
+    ["ganho", "Volume", 45],
+    ["tom", "Tom", 82],
+    ["medios", "Médios", 55]
+   ],
+   "cores": ["#e3d9b8", "#6b6140", "#fffef0"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 4,
+    "grave": 420,
+    "ganhoMax": 16,
+    "posF": 1800,
+    "posQ": 0.5,
+    "posDb": 3,
+    "tomMin": 4500,
+    "tomMax": 11500
+   }
+  },
+  {
+   "id": "be-tremolo",
+   "nome": "Tremolo Vintage",
+   "sub": "Pulso suave",
+   "grupo": "Modulação",
+   "depois": "tremolo",
+   "controles": [
+    ["vel", "Velocidade", 45],
+    ["prof", "Profundidade", 50],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#b9834a", "#4a2c0e", "#ffe9c9"],
+   "receita": {
+    "tipo": "tremolo",
+    "modo": 0,
+    "faixas": {
+     "vel": [25, 75],
+     "prof": [0, 80],
+     "nivel": [30, 70]
+    }
+   }
+  },
+  {
+   "id": "be-eco",
+   "nome": "Eco de Fita",
+   "sub": "Repetição curta",
+   "grupo": "Tempo",
+   "depois": "eco",
+   "controles": [
+    ["tempo", "Tempo", 35],
+    ["rep", "Repetições", 30],
+    ["mix", "Mix", 40]
+   ],
+   "cores": ["#6f7f8c", "#26303a", "#ffeec4"],
+   "receita": {
+    "tipo": "eco",
+    "modo": 1,
+    "faixas": {
+     "tempo": [3, 16],
+     "rep": [0, 60],
+     "mix": [0, 75]
+    }
+   }
+  }
+ ],
+ "presets": [
+  {
+   "id": "blues-eletrico-rasgado",
+   "nome": "Blues Rasgado",
+   "instrumento": 0,
+   "pedais": ["gate", "be-creme", "rev"],
+   "valores": {
+    "be-creme.ganho": 48,
+    "rev.tamanho": 45,
+    "rev.mix": 16
+   }
+  },
+  {
+   "id": "blues-eletrico-lento",
+   "nome": "Blues Lento",
+   "instrumento": 0,
+   "pedais": ["gate", "blues", "be-eco", "rev"],
+   "valores": {
+    "blues.ganho": 28,
+    "blues.tom": 50,
+    "be-eco.mix": 26,
+    "rev.tamanho": 60,
+    "rev.mix": 26,
+    "blues.nivel": 45
+   }
+  },
+  {
+   "id": "blues-eletrico-tremolo",
+   "nome": "Blues com Tremolo",
+   "instrumento": 0,
+   "pedais": ["gate", "comp", "be-tremolo", "rev"],
+   "valores": {
+    "comp.sust": 35,
+    "rev.tamanho": 50,
+    "rev.mix": 24,
+    "amp.ganho": 56,
+    "comp.nivel": 28
+   }
+  }
+ ]
+}

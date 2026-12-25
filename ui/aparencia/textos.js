@@ -1,14 +1,14 @@
 // Os textos do app. Mudar uma frase é mudar aqui.
 // Os nomes dos pedais, dos controles e dos modos ficam na lista de parâmetros (estado/parametros.js).
 export const T = {
-  paginas: { nome: "Principal", palco: "Palco", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", biblioteca: "Biblioteca", estudio: "Estúdio", ajustes: "Ajustes", ajuda: "Ajuda", mais: "Mais" },
-  topo: { anterior: "Preset anterior", proximo: "Próximo preset", escolher: "Escolher preset", nenhum: "Selecionar preset", salvar: "Salvar preset", dicaSalvar: "Salvar o som atual como preset", entrada: "Entrada", afinador: "Afinador" },
+  paginas: { nome: "Principal", palco: "Palco", timbre: "Timbre", loops: "Loops", ritmo: "Ritmo", voz: "Voz", presets: "Presets", plugins: "Plugins", biblioteca: "Biblioteca", estudio: "Estúdio", ajustes: "Configurações", ajuda: "Ajuda", mais: "Mais" },
+  topo: { menu: "Menu", voltar: "Voltar", avancar: "Avançar", anterior: "Preset anterior", proximo: "Próximo preset", escolher: "Escolher preset", nenhum: "Selecionar preset", salvar: "Salvar preset", dicaSalvar: "Salvar o som atual como preset", entrada: "Entrada", afinador: "Afinador" },
   transporte: {
     nome: "Transporte", gravar: "Gravar", encerrar: "Encerrar gravação", reproduzir: "Reproduzir", parar: "Parar", desfazer: "Desfazer", posicao: "Posição",
     diminuir: "Diminuir andamento", aumentar: "Aumentar andamento", bpm: n => Math.round(n) + " BPM", compasso: "Compasso e tempo", contagem: "Contagem", metronomo: "Metrônomo", bateria: "Bateria", master: "Master"
   },
   palco: { presets: "Presets", verTodos: "Ver todos", semPedais: "Sem pedais", pedais: "Pedais", pedaleira: "Abrir pedaleira", faixas: "Ver loop", camada: "Gravar camada" },
-  timbre: { ativo: "Ativo", bypass: "Bypass", ativar: "Ativar", desativar: "Desativar", abrir: "Abrir", adicionar: "Adicionar pedal", incluir: "Adicionar", naCadeia: "Na cadeia", restaurar: "Restaurar", remover: "Remover" },
+  timbre: { ativo: "Ativo", bypass: "Bypass", ativar: "Ativar", desativar: "Desativar", abrir: "Abrir", adicionar: "Adicionar pedal", incluir: "Adicionar", naCadeia: "Na cadeia", mais: "Mais pedais", restaurar: "Restaurar", remover: "Remover" },
   loop: {
     atual: "Loop atual", semGravacao: "Sem gravações", resumo: (s, n) => `${s.toFixed(1).replace(".", ",").replace(",0", "")} s, ${n} ${n === 1 ? "faixa gravada" : "faixas gravadas"}`, descartar: "Fechar as faixas atuais?",
     botoes: {
@@ -47,7 +47,7 @@ export const T = {
     nome: "Amplificador", ligar: "Ligar amplificador", guitarra: "Valvulado limpo, caixa 2x12", baixo: "Baixo, uma oitava abaixo, caixa 2x10"
   },
   voz: {
-    tratamento: "Tratamento", ambiencia: "Ambiência e nível", dobra: "Dobra", harmonia: "Harmonia", modificador: "Efeito de voz",
+    microfone: "Microfone", quantidade: "Quantidade", tratamento: "Tratamento", ambiencia: "Ambiência e nível", dobra: "Dobra", harmonia: "Harmonia", modificador: "Efeito de voz",
     efeitos: "Efeitos", mudo: "Mudo", dicaMudo: "Silenciar o microfone", ouvir: "Monitoração", dicaOuvir: "Retorno da voz. Use com fone de ouvido.",
     restaurar: "Restaurar", restaurada: "Voz restaurada"
   },
@@ -79,8 +79,8 @@ export const T = {
   },
   gravadas: { vazio: "Nenhuma gravação salva", adicionar: "Adicionar", dicaAdicionar: "Adicionar ao loop atual" },
   ajustes: {
-    titulo: "Ajustes", secoes: { audio: "Áudio", transmissao: "Transmissão", desempenho: "Desempenho", atalhos: "Atalhos", interface: "Interface", sobre: "Sobre" },
-    instrumento: "Instrumento", entrada: "Entrada do instrumento", ganho: "Ganho de entrada", subGanho: "Nível do instrumento antes dos pedais", microfone: "Microfone", saida: "Saída principal", master: "Master",
+    titulo: "Configurações", secoes: { audio: "Áudio", transmissao: "Transmissão", desempenho: "Desempenho", atalhos: "Atalhos", interface: "Interface", sobre: "Sobre" },
+    instrumento: "Instrumento", entrada: "Entrada do instrumento", ganho: "Ganho de entrada", ganhoVoz: "Ganho do microfone", subGanho: "Nível do instrumento antes dos pedais", microfone: "Microfone", saida: "Saída principal", master: "Master",
     automatica: "Automática", automatico: "Automático", nenhuma: "Nenhuma", nenhum: "Nenhum", padraoDoSistema: "Padrão do sistema",
     semInstrumento: "Nenhum instrumento detectado", semMicrofone: "Nenhum microfone detectado",
     transmissao: "Transmissão", subTransmissao: "Saída dedicada para Discord, OBS e videochamadas", dispositivo: "Dispositivo", selecionar: "Selecionar", escolhaTransmissao: "Selecione o dispositivo de transmissão", semCabo: "Nenhum cabo virtual detectado",
@@ -112,11 +112,22 @@ export const T = {
     sinal: { aguardando: "Aguardando sinal", detectado: "Sinal detectado", alto: "Sinal alto", reduza: "Reduza o ganho ou o volume do instrumento", db: n => (n < 0 ? "−" : "") + Math.abs(n) + " dB" }
   },
   backup: {
-    nome: "Backup", detalhe: "Presets, loops, atalhos e ajustes", exportar: "Exportar backup", restaurar: "Restaurar backup", botaoRestaurar: "Restaurar",
+    nome: "Backup", detalhe: "Presets, loops, atalhos e configurações", exportar: "Exportar backup", restaurar: "Restaurar backup", botaoRestaurar: "Restaurar",
     exportando: p => `Exportando, ${p}%`, restaurando: p => `Restaurando, ${p}%`, exportado: nome => "Exportado: " + nome, restaurado: "Backup restaurado",
-    confirmar: d => `Restaurar o backup de ${new Date(d.criado).toLocaleDateString("pt-BR")}, com ${d.presets} ${d.presets === 1 ? "preset" : "presets"} e ${d.loops} ${d.loops === 1 ? "loop" : "loops"}? Presets, atalhos e ajustes atuais serão substituídos. Loops atuais serão mantidos.`
+    confirmar: d => `Restaurar o backup de ${new Date(d.criado).toLocaleDateString("pt-BR")}, com ${d.presets} ${d.presets === 1 ? "preset" : "presets"} e ${d.loops} ${d.loops === 1 ? "loop" : "loops"}? Presets, atalhos e configurações atuais serão substituídos. Loops atuais serão mantidos.`
   },
   diagnostico: { nome: "Diagnóstico", detalhe: "Registro técnico para o suporte", salvar: "Salvar arquivo", titulo: "Salvar diagnóstico" },
+  plugins: {
+    sub: "Pedais e presets para baixar", pacotes: "Pacotes", avulsos: "Pedais avulsos", classicos: "Clássicos", baixar: "Baixar", baixando: "Baixando…", atualizar: "Atualizar", remover: "Remover", tem: "Instalado",
+    conteudo: (pedais, presets) => (pedais === 1 ? "1 pedal" : `${pedais} pedais`) + (presets ? presets === 1 ? ", 1 preset" : `, ${presets} presets` : ""),
+    carregando: "Carregando plugins", semCatalogo: "Não foi possível carregar os plugins", tentar: "Tentar novamente", falhou: "Não foi possível baixar o plugin",
+    instalado: nome => `${nome} instalado`, atualizado: nome => `${nome} atualizado`, removido: nome => `${nome} removido`
+  },
+  feedback: {
+    titulo: "Enviar feedback", detalhe: "Problemas e sugestões", tipos: { problema: "Problema", sugestao: "Sugestão" }, enviar: "Enviar",
+    exemplos: { problema: "O que aconteceu e em qual página", sugestao: "O que você gostaria de ver no PowerLoop" },
+    dados: "Dados técnicos", subDados: "Versão, driver, latência e uso da CPU", nota: "Abre o GitHub no navegador, com o texto preenchido. O conteúdo é público.", aberto: "Finalize o envio no navegador"
+  },
   licencas: { nome: "Licenças", detalhe: "Componentes de terceiros", ver: "Ver licenças" },
   // vai: a página e a seção que o botão abre; abre: a janela
   ajuda: {
@@ -126,19 +137,20 @@ export const T = {
       guia: [
         { titulo: "Gravar um loop", vai: "loops", botao: "Abrir Loops", passos: ["Em Loops, selecione Gravar na faixa 1 e toque.", "Selecione Gravar novamente para encerrar. Esse ponto define a duração do loop. Com a Duração em compassos, a gravação é encerrada automaticamente.", "Grave as demais faixas. Todas têm a mesma duração e são reproduzidas juntas.", "Em uma faixa gravada, Gravar adiciona uma camada. Desfazer remove a última."] },
         { titulo: "Montar a pedaleira", vai: "timbre", botao: "Abrir Timbre", passos: ["Em Timbre, selecione Adicionar pedal e escolha o efeito.", "Selecione o pedal na cadeia para ajustar os controles.", "O pisante liga e desliga o efeito.", "Nos botões giratórios, clique duplo restaura o valor, Shift reduz o passo do ajuste e o número pode ser digitado."] },
+        { titulo: "Adicionar pedais", vai: "plugins", botao: "Abrir Plugins", passos: ["Em Plugins, selecione Baixar no pacote ou no pedal avulso.", "Os pedais aparecem em Timbre, na lista Adicionar pedal, e os presets entram no fim da lista.", "Remover retira os pedais. Os presets que você alterou continuam na lista."] },
         { titulo: "Salvar e carregar presets", vai: "presets", botao: "Abrir Presets", passos: ["O preset guarda os pedais, o amplificador e o instrumento. Bateria, andamento e voz não mudam ao trocar de preset.", "Selecione Salvar preset para substituir o preset em uso ou salvar como novo. O ponto ao lado do nome indica alterações não salvas.", "Para carregar, selecione Carregar no cartão do preset.", "Os quatro primeiros presets têm atalho, de F1 a F4 no mapa padrão."] },
-        { titulo: "Transmitir para Discord e OBS", vai: "ajustes:transmissao", botao: "Abrir Transmissão", passos: ["Em Ajustes, Transmissão, selecione o dispositivo de um cabo virtual e ligue a chave.", "Selecione o conteúdo: instrumento, voz, loops e bateria.", "No outro programa, selecione o mesmo dispositivo como microfone.", "O metrônomo e a contagem são reproduzidos somente no monitor."] },
+        { titulo: "Transmitir para Discord e OBS", vai: "ajustes:transmissao", botao: "Abrir Transmissão", passos: ["Em Configurações, Transmissão, selecione o dispositivo de um cabo virtual e ligue a chave.", "Selecione o conteúdo: instrumento, voz, loops e bateria.", "No outro programa, selecione o mesmo dispositivo como microfone.", "O metrônomo e a contagem são reproduzidos somente no monitor."] },
         { titulo: "Afinar o instrumento", abre: "afinador", botao: "Abrir Afinador", passos: ["Abra o Afinador e toque uma corda por vez.", "Aperte ou solte a corda até a indicação Afinado.", "A saída permanece em mudo enquanto o Afinador está aberto."] },
-        { titulo: "Migrar para outro computador", vai: "ajustes:sobre", botao: "Abrir Backup", passos: ["Em Ajustes, Sobre, exporte o backup.", "No outro computador, selecione Restaurar e abra o arquivo.", "Entradas, saídas e latência são configuradas em cada computador."] }
+        { titulo: "Migrar para outro computador", vai: "ajustes:sobre", botao: "Abrir Backup", passos: ["Em Configurações, Sobre, exporte o backup.", "No outro computador, selecione Restaurar e abra o arquivo.", "Entradas, saídas e latência são configuradas em cada computador."] }
       ],
       problemas: [
-        { titulo: "Sem som", vai: "ajustes:audio", botao: "Abrir Áudio", passos: ["Confira o nível do Master.", "Em Ajustes, Áudio, selecione a saída e reproduza o teste.", "Feche o Afinador: ele mantém a saída em mudo."] },
-        { titulo: "Instrumento sem sinal", vai: "ajustes:audio", botao: "Abrir Áudio", passos: ["Confira o cabo e o volume do instrumento. Com sinal fraco, aumente o Ganho de entrada.", "Em Ajustes, Áudio, selecione a entrada e observe o medidor.", "Violão e voz usam o microfone.", "No Noise Gate, reduza o Limite: valores altos cortam notas fracas."] },
-        { titulo: "Latência alta", vai: "ajustes:desempenho", botao: "Abrir Desempenho", passos: ["Em Ajustes, Desempenho, selecione o driver Baixa latência ou Exclusivo.", "Selecione um buffer menor.", "Use fone com fio. Conexões Bluetooth adicionam latência."] },
-        { titulo: "Estalos ou falhas no áudio", vai: "ajustes:desempenho", botao: "Abrir Desempenho", passos: ["Em Ajustes, Desempenho, observe Uso da CPU e Falhas de áudio.", "Selecione um buffer maior.", "Feche programas com alto uso da CPU."] },
+        { titulo: "Sem som", vai: "ajustes:audio", botao: "Abrir Áudio", passos: ["Confira o nível do Master.", "Em Configurações, Áudio, selecione a saída e reproduza o teste.", "Feche o Afinador: ele mantém a saída em mudo."] },
+        { titulo: "Instrumento sem sinal", vai: "ajustes:audio", botao: "Abrir Áudio", passos: ["Confira o cabo e o volume do instrumento. Com sinal fraco, aumente o Ganho de entrada.", "Em Configurações, Áudio, selecione a entrada e observe o medidor.", "Violão e voz usam o microfone.", "No Noise Gate, reduza o Limite: valores altos cortam notas fracas."] },
+        { titulo: "Latência alta", vai: "ajustes:desempenho", botao: "Abrir Desempenho", passos: ["Em Configurações, Desempenho, selecione o driver Baixa latência ou Exclusivo.", "Selecione um buffer menor.", "Use fone com fio. Conexões Bluetooth adicionam latência."] },
+        { titulo: "Estalos ou falhas no áudio", vai: "ajustes:desempenho", botao: "Abrir Desempenho", passos: ["Em Configurações, Desempenho, observe Uso da CPU e Falhas de áudio.", "Selecione um buffer maior.", "Feche programas com alto uso da CPU."] },
         { titulo: "Gravação fora do tempo", abre: "sincronia", botao: "Abrir Compensação", passos: ["Aproxime o fone do captador ou do microfone e selecione Calibrar.", "Se necessário, ajuste o valor em passos de 1 ms."] },
         { titulo: "Microfonia na voz", vai: "voz", botao: "Abrir Voz", passos: ["Use fone de ouvido com a Monitoração ligada.", "Com caixas de som, desligue a Monitoração."] },
-        { titulo: "Atalho global sem resposta", vai: "ajustes:atalhos", botao: "Abrir Atalhos", passos: ["Em Ajustes, Atalhos, os atalhos em vermelho estão em uso por outro programa.", "Selecione o atalho e pressione outra combinação com Ctrl ou Alt."] }
+        { titulo: "Atalho global sem resposta", vai: "ajustes:atalhos", botao: "Abrir Atalhos", passos: ["Em Configurações, Atalhos, os atalhos em vermelho estão em uso por outro programa.", "Selecione o atalho e pressione outra combinação com Ctrl ou Alt."] }
       ]
     }
   },
@@ -146,7 +158,7 @@ export const T = {
     dica: "Atalhos globais funcionam com o PowerLoop em segundo plano.", dicaTecla: "Pressione a tecla. Esc cancela, Delete remove.", restaurar: "Restaurar padrão",
     grupos: { loop: "Loops", bateria: "Ritmo", pedais: "Pedais", predefinicoes: "Presets", voz: "Voz", geral: "Geral" },
     acoes: { rec: n => "Gravar faixa " + n, mudo: n => "Mudo da faixa " + n, desfazer: "Desfazer", pararTudo: "Reproduzir ou parar", metronomo: "Metrônomo", contagem: "Contagem", bateria: "Bateria", virada: "Virada", tap: "Tap tempo",
-      som: n => "Preset " + n, mudoVoz: "Mudo da voz", instrumento: "Guitarra ou baixo", afinador: "Afinador", telaCheia: "Tela cheia" },
+      som: n => "Preset " + n, mudoVoz: "Mudo da voz", instrumento: "Guitarra ou baixo", afinador: "Afinador", voltar: "Voltar", avancar: "Avançar", telaCheia: "Tela cheia" },
     colunas: ["Ação", "Atalho", "Global"], pressione: "Pressione…", nenhum: "Definir", emUso: "Em uso por outro programa",
     exigeModificador: "Atalhos globais exigem Ctrl ou Alt", removido: (tecla, acao) => `${tecla} removido de "${acao}"`, restaurados: "Atalhos padrão restaurados"
   },

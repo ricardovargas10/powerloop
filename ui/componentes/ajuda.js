@@ -17,6 +17,7 @@ const html = () => `
   <section class="caixa">
     ${ajuste(H.configuracao, `<button class="bt" data-e="abrirInicio">${H.iniciar}</button>`, { detalhe: H.subConfiguracao, curto: true })}
     ${ajuste(T.ajustes.secoes.atalhos, `<button class="bt" data-e="abrirAtalhos">${T.geral.abrir}</button>`, { detalhe: H.subAtalhos, curto: true })}
+    ${ajuste(T.feedback.titulo, `<button class="bt" data-e="abrirFeedback">${T.geral.abrir}</button>`, { detalhe: T.feedback.detalhe, curto: true })}
     ${linhaDoDiagnostico}
   </section>
 </div>`;
@@ -39,6 +40,7 @@ export function ajuda() {
   }
   c.ouvir(c.$("ajudaNada").querySelector("button"), "click", busca.limpar);
   c.ouvir(c.$("abrirInicio"), "click", () => abrir("inicio")); c.ouvir(c.$("abrirAtalhos"), "click", () => ir("ajustes", "atalhos"));
+  c.ouvir(c.$("abrirFeedback"), "click", () => abrir("feedback"));
   ligarDiagnostico(c);
   mostrar();
   return c;

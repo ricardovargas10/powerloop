@@ -343,8 +343,13 @@ inline void rodar (const juce::File& folder)
         const WORD teclas[4] = { VK_CONTROL, VK_MENU, VK_SHIFT, VK_F9 };
         for (int i = 0; i < 4; ++i) { in[i].type = INPUT_KEYBOARD; in[i].ki.wVk = teclas[i]; }
         for (int i = 0; i < 4; ++i) { in[4 + i].type = INPUT_KEYBOARD; in[4 + i].ki.wVk = teclas[3 - i]; in[4 + i].ki.dwFlags = KEYEVENTF_KEYUP; }
-        SendInput (8, in, sizeof (INPUT));
-        bombear (600);
+        // com um programa de administrador ou um jogo na frente, o Windows não aceita teclas simuladas: aí o teste não vale, em vez de falhar
+        const bool aceitas = SendInput (4, in, sizeof (INPUT)) == 4;
+        juce::Thread::sleep (30);
+        const bool vistas = aceitas && (GetAsyncKeyState (VK_F9) & 0x8000) != 0;
+        SendInput (4, in + 4, sizeof (INPUT));
+        for (int i = 0; i < 30 && disparou.isEmpty(); ++i) bombear (100);
+        if (disparou.isEmpty() && ! vistas) disparou = "teclas simuladas bloqueadas";
         txt << "registro respondeu: " << (respondeu ? "sim" : "nao") << " | recusadas: " << falhou << " | disparou: " << (disparou.isEmpty() ? "nada" : disparou) << "\n";
         folder.getChildFile ("16-atalhos.txt").replaceWithText (txt);
     }

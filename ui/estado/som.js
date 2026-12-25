@@ -8,7 +8,8 @@ import { PARAMETROS, ESTILOS, PEDAIS } from "./parametros.js";
 import { ler, mudar } from "./estado.js";
 import { VERSAO, casa } from "./guardar.js";
 
-const FORA = /^(voz\.|bateria)/, SALVOS = Object.values(PARAMETROS).filter(p => p.salvo), DO_INSTRUMENTO = SALVOS.filter(p => !FORA.test(p.id)), DA_VOZ_E_BATERIA = SALVOS.filter(p => FORA.test(p.id));
+// lidos na hora: um plugin põe e tira valores
+const FORA = /^(voz\.|bateria)/, salvos = fora => Object.values(PARAMETROS).filter(p => p.salvo && FORA.test(p.id) === fora), doInstrumento = () => salvos(false), daVozEBateria = () => salvos(true);
 const juntar = (st, quais) => quais.forEach(({ id, salvo }) => { st[salvo][id] = salvo === "knobs" ? casa(ler(id)) : salvo === "pedais" ? !!ler(id) : ler(id); });
 
 export const somDaBateria = () => ({
@@ -17,14 +18,14 @@ export const somDaBateria = () => ({
 });
 export function somDoInstrumento() {
   const st = { versao: VERSAO, knobs: {}, grupos: {}, pedais: {} };
-  juntar(st, DO_INSTRUMENTO);
+  juntar(st, doInstrumento());
   st.grupos.instrumento = ler("instrumento");
   st.cadeia = [...ler("cadeia")];
   return st;
 }
 export function som() {
   const st = somDoInstrumento(), b = somDaBateria();
-  juntar(st, DA_VOZ_E_BATERIA);
+  juntar(st, daVozEBateria());
   Object.assign(st.grupos, b.grupos);
   return { ...st, padrao: b.padrao, bpm: b.bpm };
 }
@@ -45,14 +46,14 @@ export function aplicarInstrumento(guardado) {
   if (!valido(guardado)) return;
   const st = atualizar(guardado), i = (st.grupos || {}).instrumento;
   if (st.pedais) mudar("cadeia", cadeiaDe(st));
-  por(st, DO_INSTRUMENTO);
+  por(st, doInstrumento());
   if (i >= 0 && i <= 2) mudar("instrumento", i);
 }
 export function aplicar(guardado) {
   if (!valido(guardado)) return;
   aplicarInstrumento(guardado);
   const st = atualizar(guardado), g = st.grupos || {};
-  por(st, DA_VOZ_E_BATERIA);
+  por(st, daVozEBateria());
   if (g.bateriaModo !== undefined) mudar("bateria.modo", g.bateriaModo);
   if (g.bateriaEstilo !== undefined) escolherEstilo(g.bateriaEstilo);
   if (st.padrao) mudar("bateria.padrao", st.padrao);
@@ -63,9 +64,9 @@ export function igualAo(guardado) {
   if (!valido(guardado)) return true;
   const st = atualizar(guardado), i = (st.grupos || {}).instrumento;
   const igual = (id, v) => { const quer = PARAMETROS[id].ajusta(v), tem = ler(id); return typeof quer !== "number" ? JSON.stringify(quer) === JSON.stringify(tem) : Number.isNaN(quer) || Math.abs(quer - tem) < .06; };      // salvo com uma casa
-  return DO_INSTRUMENTO.every(p => { const v = guardadoEm(st, p); return v === undefined || igual(p.id, v); }) && !(i >= 0 && i <= 2 && i !== ler("instrumento")) && (!st.pedais || igual("cadeia", cadeiaDe(st)));
+  return doInstrumento().every(p => { const v = guardadoEm(st, p); return v === undefined || igual(p.id, v); }) && !(i >= 0 && i <= 2 && i !== ler("instrumento")) && (!st.pedais || igual("cadeia", cadeiaDe(st)));
 }
-export const deFabrica = () => [...DO_INSTRUMENTO.map(p => p.id), "cadeia", "instrumento"].every(id => JSON.stringify(ler(id)) === JSON.stringify(PARAMETROS[id].fabrica));
+export const deFabrica = () => [...doInstrumento().map(p => p.id), "cadeia", "instrumento"].every(id => JSON.stringify(ler(id)) === JSON.stringify(PARAMETROS[id].fabrica));
 
 export function escolherEstilo(i) {
   mudar("bateria.estilo", i);

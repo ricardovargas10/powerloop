@@ -1,0 +1,33 @@
+{
+ "powerloop": "plugin",
+ "versao": 1,
+ "id": "vibrato",
+ "nome": "Vibrato",
+ "texto": "Afinação que balança, sem o som direto.",
+ "avulso": true,
+ "pedais": [
+  {
+   "id": "av-vibrato",
+   "nome": "Vibrato",
+   "sub": "Somente o som modulado",
+   "grupo": "Modulação",
+   "depois": "tremolo",
+   "controles": [
+    ["vel", "Velocidade", 55],
+    ["prof", "Profundidade", 45],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#c9577f", "#4d1229", "#ffd6e4"],
+   "receita": {
+    "tipo": "chorus",
+    "modo": 1,
+    "faixas": {
+     "vel": [30, 95],
+     "prof": [10, 90],
+     "nivel": [20, 80]
+    }
+   }
+  }
+ ],
+ "presets": []
+}

@@ -138,6 +138,10 @@ private:
 
         const auto value = v["valor"];
 
+        if (action == "pedais.receitas")    { engine.definirReceitas (value); return; }
+        if (action == "voz.ganho")          { engine.setGanhoDoMicrofone ((float) (double) value); return; }
+        if (action == "plugins.ler")        { lerPlugin (value.toString()); return; }
+        if (action == "link.abrir")         { if (const auto u = value.toString(); u.startsWith ("https://github.com/ricardovargas10/powerloop/")) juce::URL (u).launchInDefaultBrowser(); return; }
         if (action == "entrada.ganho")      { engine.setGanhoDeEntrada ((float) (double) value); return; }
         if (action == "volume")             engine.setMasterVolume (teste.isEmpty() ? (float) (double) value / 100.0f : 0.0f);
         else if (action == "guitarra")      engine.chooseGuitarInput (value.toString());
@@ -481,6 +485,26 @@ private:
                 sendLoopList();
             });
         }
+    }
+
+    // catálogo ou plugin, pelo GitHub: só texto, só deste endereço e só quando a pessoa abre a página ou clica em Baixar
+    void lerPlugin (const juce::String& nome)
+    {
+        if (nome.isEmpty() || nome.length() > 40 || ! nome.containsOnly ("abcdefghijklmnopqrstuvwxyz0123456789-")) return;
+        fila.addJob ([eu = juce::Component::SafePointer<MainComponent> (this), nome]
+        {
+            juce::MemoryOutputStream texto;
+            if (auto in = juce::URL ("https://raw.githubusercontent.com/ricardovargas10/powerloop/main/plugins/" + nome + ".json")
+                              .createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress).withConnectionTimeoutMs (10000)))
+                texto.writeFromInputStream (*in, 1 << 20);
+            juce::MessageManager::callAsync ([eu, nome, t = texto.toUTF8()]
+            {
+                if (eu == nullptr) return;
+                auto* o = new juce::DynamicObject();
+                o->setProperty ("arquivo", nome); o->setProperty ("texto", t);
+                eu->browser.emitEventIfBrowserIsVisible ("plugin", juce::var (o));
+            });
+        });
     }
 
     // trabalho devolve "" ou o código do aviso; feito roda na thread da tela, se deu certo

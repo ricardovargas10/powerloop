@@ -47,6 +47,7 @@
       M.log.push({ acao, valor });
       if (acao === "param") M.param[valor.id] = valor.v; else M.ultimo[acao] = valor;
       if (acao === "pronto") setTimeout(responder, 0);
+      if (acao === "plugins.ler") fetch(`/plugins/${valor}.json`).then(r => r.ok ? r.text() : "").then(texto => M.emitir("plugin", { arquivo: valor, texto: M.semRede ? "" : texto }));
       if (acao === "sincronia.pedir") M.emitir("sincronia", M.sincronia());
     },
     addEventListener: (nome, f) => { (ouvintes[nome] = ouvintes[nome] || []).push(f); }

@@ -13,6 +13,25 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.5.1] - 2026-12-25
+
+### Novo
+- **Plugins**: pacotes de pedais e pedais avulsos, para baixar e remover sem atualizar o programa.
+- **Pacotes** Blues Elétrico, Funk Rock, Hard Rock 80, Thrash Metal e Clássicos, com pedais e presets próprios.
+- **Pedais avulsos** Vibrato e Eco Reverso.
+- **Voltar e Avançar** entre páginas, na barra superior, com Alt + setas e os botões laterais do mouse.
+- **3 pedais**: Boost, Blues (overdrive leve) e Hard Rock (distorção aberta).
+- **Reverb da voz** com chave própria, ligado de fábrica.
+- **Microfone** na página Voz: dispositivo e ganho.
+- **Enviar feedback**: relato de problemas e sugestões, no menu e na Ajuda.
+
+### Alterado
+- **Menu** recolhido, aberto pelo botão da barra superior. A página ocupa a janela inteira.
+- **Configurações**: novo nome da página Ajustes.
+- Presets de fábrica **Blues**, com overdrive leve, e **Solo**, com distorção aberta e sem delay. Presets editados não mudam.
+- Voz de fábrica com reverb, sem harmonia e sem efeito.
+- **Pedais base**: novas instalações recebem 14 pedais. Saturação, Distorção Solo, Flanger, Eco e Reverb de Mola passam para o pacote Clássicos. Quem já usa o PowerLoop mantém todos.
+
 ## [0.4.14] - 2026-12-25
 
 ### Novo

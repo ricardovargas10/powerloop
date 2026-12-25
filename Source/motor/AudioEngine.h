@@ -36,6 +36,7 @@ public:
     void semAparelho (int amostras);   // só nos testes: anda com o motor sem placa de som, com a entrada em silêncio
 
     void setMasterVolume (float zeroToOne)   { master.store (juce::jlimit (0.0f, 1.0f, zeroToOne)); }
+    void setGanhoDoMicrofone (float db)      { ganhoMic.store (juce::Decibels::decibelsToGain (juce::jlimit (-20.0f, 20.0f, db))); }
     void setGanhoDeEntrada (float db)        { ganhoEntrada.store (juce::Decibels::decibelsToGain (juce::jlimit (-20.0f, 20.0f, db))); }      // do instrumento, antes dos pedais e do afinador
     float takeGuitarPeak()                   { return guitarPeak.exchange (0.0f); }
     float takeOutputPeak()                   { return outputPeak.exchange (0.0f); }
@@ -45,7 +46,12 @@ public:
     {
         if (id == "voz.fone") { ouvirVoz.store (value > 0.5f); return; }
         if (id.startsWith ("voz.")) { voz.setParam (VozChain::paramIndex (id), value); return; }
-        chain.setParam (GuitarChain::paramIndex (id), value);
+        if (const int i = GuitarChain::paramIndex (id); i >= 0) chain.setParam (i, value); else chain.setReceita (id, value);
+    }
+    void definirReceitas (const juce::var& lista)
+    {
+        const juce::ScopedLock sl (deviceManager.getAudioCallbackLock());
+        chain.definirReceitas (lista);
     }
     float takeMicPeak()                      { return micPeak.exchange (0.0f); }
 
@@ -150,7 +156,7 @@ private:
 
     juce::File audioFile;
     std::unique_ptr<juce::PropertiesFile> props;
-    std::atomic<float> ganhoEntrada { 1.0f }, master { 0.6f }, guitarPeak { 0.0f }, outputPeak { 0.0f };
+    std::atomic<float> ganhoEntrada { 1.0f }, ganhoMic { 1.0f }, master { 0.6f }, guitarPeak { 0.0f }, outputPeak { 0.0f };
 
     // microfone e chamada
     Ponte ponteMic, ponteChamada;
@@ -169,7 +175,7 @@ private:
     std::vector<float> micRawL, micRawR, micMono, micL, micR, vivoL, vivoR, tocaL, tocaR, callL, callR;
     float micEnv[2] {};
     std::vector<float> comGanho;
-    float ganhoAgora = 1.0f;
+    float ganhoAgora = 1.0f, ganhoMicAgora = 1.0f;
     int instVisto = -1;
     float gain = 0.0f;
     efx::Limitador limite;

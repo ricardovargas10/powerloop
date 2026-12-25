@@ -1,6 +1,9 @@
 // Tudo o que tem valor no PowerLoop: nome, valor de fábrica, limites, como o motor recebe e onde é salvo.
 // Pedal novo: uma entrada em PEDAIS, as cores dele na aparência e o som no motor.
+// Pedal de receita (pedais-de-receita.js ou plugin): entra por registrarPedal, sem mudar nada aqui.
 // Os valores vão de 0 a 100; min, max e sufixo dizem só como o número aparece.
+
+import { PEDAIS_DE_RECEITA } from "./pedais-de-receita.js";
 
 export const PEDAIS = [
   { id: "gate", nome: "Noise Gate", sub: "Redução de ruído", ligado: 1,
@@ -49,7 +52,7 @@ export const GRUPOS_DE_PEDAIS = [["Dinâmica", "gate", "comp"], ["Pitch", "oitav
 export const AMPLIFICADOR = [["ganho", "Ganho", 62], ["grave", "Grave", 55], ["medio", "Médio", 48], ["agudo", "Agudo", 60], ["presenca", "Presença", 40], ["volume", "Volume", 70]];
 
 export const VOZ = {
-  controles: [["limpeza", "Redução de ruído", 50], ["compressor", "Compressão", 45], ["grave", "Grave", 50], ["médio", "Médio", 50], ["agudo", "Agudo", 55], ["reverb", "Reverb", 20], ["eco", "Eco", 10], ["volume", "Volume", 75]],
+  controles: [["limpeza", "Redução de ruído", 50], ["compressor", "Compressão", 45], ["grave", "Grave", 50], ["médio", "Médio", 50], ["agudo", "Agudo", 55], ["reverb", "Reverb", 30], ["eco", "Eco", 10], ["volume", "Volume", 75]],
   dobra: ["dobra", "Quantidade", 35],
   harmonia: ["Desativada", "3ª", "5ª", "Oitava"],
   zoeira: ["Nenhum", "Rádio", "Megafone", "Robô", "Grave", "Agudo"]
@@ -84,11 +87,30 @@ function numero(id, fabrica, op = {}) {
 const opcao = (id, fabrica, quantas, op = {}) => { PARAMETROS[id] = { id, fabrica, ajusta: v => entre(Math.round(+v), 0, quantas - 1), ...op }; };
 const liga = (id, fabrica, op = {}) => { PARAMETROS[id] = { id, fabrica, ajusta: v => (v ? 1 : 0), ...op }; };
 
-PEDAIS.forEach(p => {
+function criarPedal(p) {
   liga(p.id + ".on", p.ligado || 0, { salvo: "pedais", pedal: true });
   if (p.modo) opcao(p.id + ".modo", 0, p.modo.opcoes.length, { salvo: "grupos" });
   p.controles.forEach(([c, , v, op]) => numero(`${p.id}.${c}`, v, { ...op, salvo: "knobs" }));
-});
+}
+PEDAIS.forEach(criarPedal);
+// Entra na lista, na cadeia (depois do pedal que ela indica) e no grupo de Adicionar pedal. Devolve os nomes dos valores criados
+export function registrarPedal(p) {
+  const drive = p.receita.tipo === "drive", antes = PEDAIS.findIndex(x => x.id === p.depois), fim = PEDAIS.findIndex(x => x.id === (drive ? PRIMEIRO_DEPOIS_DO_AMP : "eco"));
+  const lugar = antes >= 0 && (drive ? antes < fim : antes >= PEDAIS.findIndex(x => x.id === PRIMEIRO_DEPOIS_DO_AMP) && antes < fim) ? antes + 1 : fim, grupo = GRUPOS_DE_PEDAIS.find(g => g[0] === p.grupo);
+  PEDAIS.splice(lugar, 0, p);
+  if (grupo) grupo.push(p.id); else GRUPOS_DE_PEDAIS.push([p.grupo, p.id]);
+  criarPedal(p);
+  return Object.keys(PARAMETROS).filter(id => id.startsWith(p.id + "."));
+}
+PEDAIS_DE_RECEITA.forEach(registrarPedal);
+// o plugin saiu: o pedal e os valores dele deixam de existir
+export function esquecerPedal(id) {
+  const i = PEDAIS.findIndex(p => p.id === id);
+  if (i < 0) return;
+  PEDAIS.splice(i, 1);
+  GRUPOS_DE_PEDAIS.forEach(g => { const j = g.indexOf(id, 1); if (j > 0) g.splice(j, 1); });
+  Object.keys(PARAMETROS).filter(x => x.startsWith(id + ".")).forEach(x => { delete PARAMETROS[x]; });
+}
 // os pedais que estão na pedaleira (o motor não precisa saber: fora dela, o pedal fica desligado)
 PARAMETROS.cadeia = { id: "cadeia", fabrica: ["gate", "comp", "dist", "chorus", "delay", "rev"], ajusta: v => Array.isArray(v) ? PEDAIS.map(p => p.id).filter(id => v.includes(id)) : NaN, comando: null };
 liga("amp.on", 1, { salvo: "pedais" });
@@ -97,6 +119,8 @@ AMPLIFICADOR.forEach(([c, , v]) => numero("amp." + c, v, { salvo: "knobs" }));
 
 liga("voz.on", 1, { salvo: "pedais" });
 [...VOZ.controles, VOZ.dobra].forEach(([c, , v]) => numero("voz." + c, v, { salvo: "knobs" }));
+liga("voz.reverbLigado", 1, { salvo: "pedais", comando: null });
+PARAMETROS["voz.reverb"].comando = null;                                 // quem manda é o voz-reverb.js: desligado, vai 0
 opcao("voz.harmonia", 0, VOZ.harmonia.length, { salvo: "grupos" });
 opcao("voz.zoeira", 0, VOZ.zoeira.length, { salvo: "grupos" });
 liga("voz.mudo", 0);
@@ -118,6 +142,7 @@ const enviar = qual => v => ["transmissao", { qual, v }];
 const escolha = (id, fabrica, serve, op) => { PARAMETROS[id] = { id, fabrica, ajusta: v => serve(v) ? v : NaN, comando: null, ...op }; };
 export const PAGINAS_INICIAIS = ["palco", "timbre", "loops", "ritmo", "voz", "presets", "biblioteca"], TAMANHOS_DA_INTERFACE = [80, 90, 100, 110, 125, 150];
 numero("geral.ganho", 50, { min: -20, max: 20, sufixo: " dB", ajuste: "ganho", comando: v => ["entrada.ganho", Math.round((v * .4 - 20) * 10) / 10] });      // do instrumento, antes dos pedais
+numero("geral.ganhoVoz", 50, { min: -20, max: 20, sufixo: " dB", ajuste: "ganhoVoz", comando: v => ["voz.ganho", Math.round((v * .4 - 20) * 10) / 10] });
 numero("geral.volume", 60, { ajuste: "volume", comando: direto("volume") });
 liga("geral.volumeAoIniciar", 1, { ajuste: "volumeAoIniciar", comando: null });
 numero("metronomo.volume", 80, { ajuste: "metronomo", comando: direto("metronomo.volume") });

@@ -1,0 +1,154 @@
+{
+ "powerloop": "plugin",
+ "versao": 1,
+ "id": "hard-rock-80",
+ "nome": "Hard Rock 80",
+ "texto": "Válvula no limite, solos com médios e chorus de estúdio.",
+ "pedais": [
+  {
+   "id": "h8-valvula",
+   "nome": "Válvula Quente",
+   "sub": "Amplificador no limite",
+   "grupo": "Drive",
+   "depois": "hard",
+   "controles": [
+    ["ganho", "Drive", 58],
+    ["medios", "Médios", 60],
+    ["tom", "Tom", 62],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#9b1f1f", "#35070a", "#ffe0a0"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 2,
+    "estagios": 2,
+    "bias": 0.1,
+    "grave": 115,
+    "preF": 750,
+    "preQ": 0.5,
+    "preDb": 6,
+    "ganhoMin": 12,
+    "ganhoMax": 40,
+    "posF": 650,
+    "posQ": 0.6,
+    "posDb": 3,
+    "corpoDb": 2,
+    "brilhoDb": 3.5,
+    "tomMin": 3000,
+    "tomMax": 9500,
+    "desconto": 5,
+    "saida": -13.1
+   }
+  },
+  {
+   "id": "h8-boost",
+   "nome": "Boost de Solo",
+   "sub": "Médios em destaque",
+   "grupo": "Drive",
+   "depois": "boost",
+   "controles": [
+    ["ganho", "Volume", 50],
+    ["tom", "Tom", 66],
+    ["medios", "Médios", 72]
+   ],
+   "cores": ["#d8b13a", "#5c4408", "#fffbd0"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 4,
+    "grave": 120,
+    "ganhoMax": 14,
+    "posF": 900,
+    "posQ": 0.7,
+    "posDb": 2,
+    "tomMin": 3500,
+    "tomMax": 9500
+   }
+  },
+  {
+   "id": "h8-chorus",
+   "nome": "Chorus de Estúdio",
+   "sub": "Limpo dos anos 80",
+   "grupo": "Modulação",
+   "depois": "tremolo",
+   "controles": [
+    ["vel", "Velocidade", 35],
+    ["prof", "Profundidade", 55],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#5b7fd6", "#1b2b66", "#dfe9ff"],
+   "receita": {
+    "tipo": "chorus",
+    "modo": 0,
+    "faixas": {
+     "vel": [20, 60],
+     "prof": [25, 80],
+     "nivel": [20, 80]
+    }
+   }
+  },
+  {
+   "id": "h8-flanger",
+   "nome": "Flanger Lento",
+   "sub": "Movimento amplo",
+   "grupo": "Modulação",
+   "depois": "tremolo",
+   "controles": [
+    ["vel", "Velocidade", 25],
+    ["prof", "Profundidade", 60],
+    ["intens", "Intensidade", 45]
+   ],
+   "cores": ["#7e4bc9", "#2a1050", "#e6d3ff"],
+   "receita": {
+    "tipo": "flanger",
+    "modo": 0,
+    "faixas": {
+     "vel": [2, 35],
+     "prof": [30, 100],
+     "intens": [0, 85]
+    }
+   }
+  }
+ ],
+ "presets": [
+  {
+   "id": "hard-rock-80-riff",
+   "nome": "Riff 80",
+   "instrumento": 0,
+   "pedais": ["gate", "h8-valvula", "rev"],
+   "valores": {
+    "h8-valvula.ganho": 55,
+    "rev.tamanho": 45,
+    "rev.mix": 12
+   }
+  },
+  {
+   "id": "hard-rock-80-solo",
+   "nome": "Solo 80",
+   "instrumento": 0,
+   "pedais": ["gate", "h8-boost", "h8-valvula", "rev"],
+   "valores": {
+    "h8-boost.ganho": 35,
+    "h8-valvula.ganho": 62,
+    "h8-valvula.medios": 66,
+    "rev.tamanho": 60,
+    "rev.mix": 24,
+    "h8-valvula.nivel": 6
+   }
+  },
+  {
+   "id": "hard-rock-80-balada",
+   "nome": "Balada 80",
+   "instrumento": 0,
+   "pedais": ["gate", "comp", "h8-chorus", "rev"],
+   "valores": {
+    "comp.sust": 50,
+    "comp.ataque": 12,
+    "rev.tamanho": 65,
+    "rev.mix": 30,
+    "amp.ganho": 45,
+    "amp.agudo": 64,
+    "comp.nivel": 28
+   }
+  }
+ ]
+}

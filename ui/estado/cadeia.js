@@ -3,6 +3,7 @@
 import { PEDAIS, AMPLIFICADOR } from "./parametros.js";
 import { ler, mudar, observar, restaurarFabrica } from "./estado.js";
 import { sinal } from "./sinal.js";
+import { cmd } from "./ponte.js";
 
 export const selecao = { id: ler("cadeia")[0] };                // o pedal (ou o amplificador) aberto na página Timbre
 export const naSelecao = sinal();
@@ -22,6 +23,16 @@ export function restaurar(id) {
   restaurarFabrica([...p.controles.map(([c]) => `${id}.${c}`), ...(p.modo ? [id + ".modo"] : [])]);
 }
 
-PEDAIS.forEach(({ id }) => observar(id + ".on", () => { if (ler(id + ".on") && !temPedal(id)) mudar("cadeia", [...ler("cadeia"), id]); }));
+// os pedais de receita, para o motor montar o som, na ordem da cadeia
+export const mandarReceitas = () => cmd("pedais.receitas", PEDAIS.filter(p => p.receita).map(({ id, receita }) => ({ id, receita })));
+
+// ligar um pedal, por onde for, põe na cadeia
+const vigiados = new Set();
+export function vigiar(id) {
+  if (vigiados.has(id)) return;
+  vigiados.add(id);
+  observar(id + ".on", () => { if (ler(id + ".on") && pedalDe(id) && !temPedal(id)) mudar("cadeia", [...ler("cadeia"), id]); });
+}
+PEDAIS.forEach(p => vigiar(p.id));
 // o que está aberto na página sai da cadeia (outro preset, por exemplo): abre o primeiro
 observar("cadeia", () => queueMicrotask(() => { if (selecao.id !== "amp" && !temPedal(selecao.id)) selecionar(ler("cadeia")[0] || "amp"); }));

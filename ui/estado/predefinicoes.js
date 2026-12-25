@@ -42,9 +42,12 @@ export function lerPresets(texto, recebidos) {
   predefinicoes.lista = (lista || []).filter(p => p && p.nome !== undefined);
   const semId = predefinicoes.lista.filter(p => !p.id), ja = abrirTexto(recebidos) || [], novos = PRESETS_DE_FABRICA.filter(p => !ja.includes(p.id) && !temId(p.id));
   semId.forEach(p => { p.id = crypto.randomUUID(); });
+  // o som de fábrica melhorou: quem nunca mexeu no preset recebe o novo
+  const velhos = predefinicoes.lista.filter(p => p.alterado - p.criado < 1000).map(p => [p, PRESETS_DE_FABRICA.find(x => x.id === p.id)]).filter(([p, x]) => x && JSON.stringify(p.estado) !== JSON.stringify(estadoDeFabrica(x)));
+  velhos.forEach(([p, x]) => { p.estado = estadoDeFabrica(x); });
   novos.forEach(incluirDeFabrica);
   if (novos.length) marcarRecebidos();
-  if (semId.length || novos.length) guardar("predefinicoes", predefinicoes.lista);
+  if (semId.length || novos.length || velhos.length) guardar("predefinicoes", predefinicoes.lista);
 }
 // ao abrir, depois de o som e os ajustes voltarem: qual preset estava em uso
 export function retomarPreset() {
@@ -69,6 +72,20 @@ export function adicionarDeFabrica() {
   novos.forEach(incluirDeFabrica);
   mudou();
   avisar(P.adicionados(predefinicoes.lista.slice(antes).map(p => p.nome)));
+}
+
+// presets que vêm com um plugin. Ao remover, saem só os que a pessoa não mudou; voltam pelo Desfazer
+export function incluirPresets(l) {
+  const novos = l.filter(p => !temId(p.id));
+  novos.forEach(p => predefinicoes.lista.push(p.estado ? p : { ...novo(nomeLivre(p.nome), estadoDeFabrica(p)), id: p.id }));
+  if (novos.length) mudou();
+}
+export function retirarPresets(l) {
+  const saem = predefinicoes.lista.filter(p => l.some(x => x.id === p.id) && p.alterado - p.criado < 1000), usando = atual();
+  if (!saem.length) return saem;
+  predefinicoes.lista = predefinicoes.lista.filter(p => !saem.includes(p)); predefinicoes.emUso = predefinicoes.lista.indexOf(usando);
+  mudou();
+  return saem;
 }
 
 // ---------- usar e salvar ----------

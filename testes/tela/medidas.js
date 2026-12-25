@@ -48,6 +48,7 @@
   }
   // janelas flutuantes: inteiras e no centro
   function confereJanela(qual) {
+    E("toast").hidden = true;                                 // um aviso de antes fica por cima dos botões
     const el = E(qual).querySelector(".modal-box"), q = caixa(el), W = innerWidth, H = innerHeight, r = confere(el).concat(confereToque(el)); el.scrollTop = 0;
     if (q.left < 0 || q.top < 0 || q.right > W || q.bottom > H) r.push("não cabe");
     if (Math.abs((q.left + q.right) / 2 - W / 2) > 1 || Math.abs((q.top + q.bottom) / 2 - H / 2) > 1) r.push("fora do centro");
@@ -72,10 +73,11 @@
       while (!MOTOR.pronto) await espera(10);
       const { ir } = await import("/estado/navegacao.js");
       await document.fonts.ready; await espera(100);
-      anota("estrutura", [".nav", ".topo", ".trans"].flatMap(s => [...confere(document.querySelector(s)), ...confereToque(document.querySelector(s))])); r.push(...confereListas(document.querySelector(".topo"), "barra"));
-      const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets:todos", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "ajuda", "mais"];
+      { const m = E("abrirMenu"), gaveta = visivel(m); if (gaveta) m.click(); await espera(gaveta ? 220 : 0); anota("menu", [...confere(document.querySelector(".nav")), ...confereToque(document.querySelector(".nav"))]); if (gaveta) E("veu").click(); await espera(gaveta ? 220 : 0); }
+      anota("estrutura", [".topo", ".trans"].flatMap(s => [...confere(document.querySelector(s)), ...confereToque(document.querySelector(s))])); r.push(...confereListas(document.querySelector(".topo"), "barra"));
+      const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets:todos", "presets:setups", "plugins", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "ajuda", "mais"];
       for (const p of PAGINAS) {
-        ir(...p.split(":")); await espera(15);
+        ir(...p.split(":")); await espera(15); if (p === "plugins") for (let i = 0; i < 300 && !document.querySelector("[data-plugin]"); i++) await espera(10);
         const pagina = document.querySelector(`.pagina:not([hidden])`);
         anota(p, [...confere(pagina), ...confereToque(pagina)]); r.push(...confereListas(pagina, p));
         const q = $$(".pagina > *", document).filter(visivel).pop(), corpo = document.querySelector(".corpo"); corpo.scrollTop = 1e6;
@@ -100,6 +102,7 @@
       E("abrirSincronia").click(); await espera(20); r.push(...confereJanela("sincronia")); E("sincronia").querySelector('[data-e="fechar"]').click();
       ir("ajuda"); await espera(15); document.querySelectorAll(".ajuda .topico-nome").forEach(b => b.click()); await espera(15); anota("ajuda aberta", confere(document.querySelector('[data-pagina="ajuda"]')));
       ir("ajustes", "sobre"); await espera(15); MOTOR.emitir("backupAberto", { nome: "x", criado: 1766000000000, presets: 12, loops: 34 }); anota("restaurar backup", confere(document.querySelector('[data-secao="sobre"]')));
+      E("abrirFeedback").click(); await espera(20); r.push(...confereJanela("feedback")); E("feedback").querySelector('[data-e="fechar"]').click();
       E("abrirInicio").click(); for (const n of [1, 2, 3]) { await espera(15); r.push(...confereJanela("inicio").map(x => `etapa ${n}, ${x}`)); if (n < 3) E("continuar").click(); } E("continuar").click();
       E("toast").hidden = true; E("verLicencas").click(); for (let i = 0; i < 300 && !E("licencas").querySelector(".topico"); i++) await espera(10); r.push(...confereJanela("licencas")); E("licencas").querySelector(".topico-nome").click(); r.push(...confereJanela("licencas")); E("licencas").querySelector('[data-e="fechar"]').click();
       MOTOR.emitir("aviso", "loop-ja-existe"); const av = caixa(E("toast")); if (av.left < 0 || av.right > innerWidth || av.bottom > caixa(document.querySelector(".trans")).top + 1) r.push("aviso por cima do transporte ou fora da janela");

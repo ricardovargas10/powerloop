@@ -1,0 +1,152 @@
+{
+ "powerloop": "plugin",
+ "versao": 1,
+ "id": "funk-rock",
+ "nome": "Funk Rock",
+ "texto": "Distorção com brilho, fuzz e limpos com movimento.",
+ "pedais": [
+  {
+   "id": "fr-crua",
+   "nome": "Distorção Crua",
+   "sub": "Brilho e ataque",
+   "grupo": "Drive",
+   "depois": "hard",
+   "controles": [
+    ["ganho", "Drive", 48],
+    ["tom", "Tom", 66],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#e08a2e", "#6b3206", "#fff0c2"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 1,
+    "grave": 140,
+    "preF": 1500,
+    "preQ": 0.6,
+    "preDb": 5,
+    "ganhoMin": 8,
+    "ganhoMax": 34,
+    "posF": 900,
+    "posDb": 1,
+    "brilhoDb": 3,
+    "tomMin": 2600,
+    "tomMax": 9500,
+    "desconto": 4,
+    "saida": -4.5
+   }
+  },
+  {
+   "id": "fr-fuzz",
+   "nome": "Fuzz Aberto",
+   "sub": "Sustentação longa",
+   "grupo": "Drive",
+   "depois": "hard",
+   "controles": [
+    ["ganho", "Drive", 60],
+    ["tom", "Tom", 55],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#8d8f96", "#33353b", "#ffb7a8"],
+   "receita": {
+    "tipo": "drive",
+    "curva": 3,
+    "estagios": 2,
+    "bias": 0.08,
+    "grave": 80,
+    "preF": 600,
+    "preQ": 0.6,
+    "preDb": 2,
+    "ganhoMin": 14,
+    "ganhoMax": 38,
+    "posF": 750,
+    "posQ": 0.6,
+    "posDb": 3,
+    "corpoDb": 2,
+    "tomMin": 1600,
+    "tomMax": 7000,
+    "desconto": 5,
+    "saida": -14.0
+   }
+  },
+  {
+   "id": "fr-chorus",
+   "nome": "Chorus Largo",
+   "sub": "Limpo com movimento",
+   "grupo": "Modulação",
+   "depois": "tremolo",
+   "controles": [
+    ["vel", "Velocidade", 45],
+    ["prof", "Profundidade", 60],
+    ["nivel", "Nível", 50]
+   ],
+   "cores": ["#2f9aa8", "#0b3c44", "#c4fbff"],
+   "receita": {
+    "tipo": "chorus",
+    "modo": 0,
+    "faixas": {
+     "vel": [15, 50],
+     "prof": [30, 85],
+     "nivel": [20, 80]
+    }
+   }
+  },
+  {
+   "id": "fr-eco",
+   "nome": "Eco Quente",
+   "sub": "Repetições escuras",
+   "grupo": "Tempo",
+   "depois": "eco",
+   "controles": [
+    ["tempo", "Tempo", 45],
+    ["rep", "Repetições", 40],
+    ["mix", "Mix", 35]
+   ],
+   "cores": ["#b0503a", "#431409", "#ffd2b8"],
+   "receita": {
+    "tipo": "eco",
+    "modo": 0,
+    "faixas": {
+     "tempo": [18, 40],
+     "rep": [0, 75],
+     "mix": [0, 70]
+    }
+   }
+  }
+ ],
+ "presets": [
+  {
+   "id": "funk-rock-riff",
+   "nome": "Riff Funk Rock",
+   "instrumento": 0,
+   "pedais": ["gate", "fr-crua", "rev"],
+   "valores": {
+    "fr-crua.ganho": 44,
+    "rev.tamanho": 30,
+    "rev.mix": 10
+   }
+  },
+  {
+   "id": "funk-rock-balada",
+   "nome": "Balada Funk Rock",
+   "instrumento": 0,
+   "pedais": ["gate", "comp", "fr-chorus", "rev"],
+   "valores": {
+    "comp.sust": 40,
+    "rev.tamanho": 55,
+    "rev.mix": 24,
+    "amp.ganho": 48,
+    "comp.nivel": 29
+   }
+  },
+  {
+   "id": "funk-rock-solo",
+   "nome": "Solo Funk Rock",
+   "instrumento": 0,
+   "pedais": ["gate", "fr-fuzz", "fr-eco", "rev"],
+   "valores": {
+    "fr-eco.mix": 22,
+    "rev.mix": 16
+   }
+  }
+ ]
+}

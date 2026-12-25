@@ -51,14 +51,23 @@ struct TestePresets
         juce::ScopedNoDenormals sem;
         const double fs = 48000;
         const auto x = frase (fs);
-        const auto lista = juce::JSON::parse (pasta.getChildFile ("presets.json").loadFileAsString());
+        const auto lista = juce::JSON::parse (pasta.getChildFile ("presets.json").loadFileAsString()), receitas = juce::JSON::parse (pasta.getChildFile ("receitas.json").loadFileAsString());
         juce::String t; int falhas = 0, feitos = 0; double base = 0;
         if (auto* presets = lista.getArray())
             for (auto& p : *presets)
             {
                 auto ch = std::make_unique<GuitarChain>();
                 juce::String faltou;
-                auto por = [&] (const juce::String& id, float v) { const int i = GuitarChain::paramIndex (id); if (i < 0) faltou << id << " "; else ch->setParam (i, v); };
+                juce::StringArray daReceita;
+                if (auto* l = receitas.getArray()) for (auto& r : *l) daReceita.add (r["id"].toString());
+                ch->prepare (fs, 480); ch->definirReceitas (receitas);
+                auto por = [&] (const juce::String& id, float v)
+                {
+                    if (const int i = GuitarChain::paramIndex (id); i >= 0) ch->setParam (i, v);
+                    else if (daReceita.contains (id.upToFirstOccurrenceOf (".", false, false))) ch->setReceita (id, v);
+                    else faltou << id << " ";
+                };
+                if (auto* l = receitas.getArray()) for (auto& r : *l) if (auto* cs = r["controles"].getArray()) for (auto& c : *cs) por (r["id"].toString() + "." + c[0].toString(), (float) (double) c[2]);
                 for (auto id : { "gate.on", "delay.on", "rev.on" }) por (id, 0);        // os ligados de fábrica; os outros já começam desligados
                 if (auto* l = p["pedais"].getArray()) for (auto& id : *l) por (id.toString() + ".on", 1);
                 if (auto* o = p["valores"].getDynamicObject()) for (auto& v : o->getProperties()) por (v.name.toString(), (float) v.value);
@@ -81,7 +90,7 @@ struct TestePresets
                 if (auto stream = std::unique_ptr<juce::OutputStream> (f.createOutputStream()))
                     if (auto w = std::unique_ptr<juce::AudioFormatWriter> (wav.createWriterFor (stream.get(), fs, 2, 32, {}, 0))) { stream.release(); w->writeFromAudioSampleBuffer (s, 0, s.getNumSamples()); }
             }
-        t << (falhas == 0 && feitos == 8 ? "TUDO CERTO" : "FALHAS: " + juce::String (falhas) + ", presets: " + juce::String (feitos));
+        t << (falhas == 0 && feitos >= 8 ? "TUDO CERTO" : "FALHAS: " + juce::String (falhas) + ", presets: " + juce::String (feitos));
         pasta.getChildFile ("23-presets.txt").replaceWithText (t);
         return t;
     }

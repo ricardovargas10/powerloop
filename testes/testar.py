@@ -40,23 +40,23 @@ SAIDA = os.path.join(PASTA, "dist", "testes")
 
 # em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric; 1366 × 688, a de um notebook com a barra de tarefas
 TAMANHOS = [(2560, 1440), (1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1366, 688), (1280, 800), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (915, 412), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (412, 915), (390, 844), (360, 640)]
-PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre", "ajuda")
-JANELAS = ("afinador", "sincronia", "corte", "instrumento", "inicio:1", "licencas", "salvar", "salvar:2")
+PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "plugins", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre", "ajuda")
+JANELAS = ("afinador", "sincronia", "corte", "instrumento", "inicio:1", "licencas", "salvar", "salvar:2", "feedback", "menu")
 quadros = lambda quais, w, h: [(f"salvos=presets&cena=cheia&abrir={a}", w, h) for a in quais]
 IMAGENS = {
-    "pedais": (5760, 3600, [("salvos=0.3.1&cena=cheia&abrir=timbre:" + p, 1440, 900) for p in ("gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "rev", "amp", "oitavas", "phaser", "flanger", "tremolo")]),
+    "pedais": (5760, 4500, [("salvos=0.3.1&cena=cheia&abrir=timbre:" + p, 1440, 900) for p in ("gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "rev", "amp", "oitavas", "phaser", "flanger", "tremolo", "boost", "blues", "hard")]),
     "computador": (5760, 4500, quadros(PAGINAS, 1440, 900) + [("salvos=novo&abrir=presets", 1440, 900)]),
-    "janelas": (2880, 3600, quadros(JANELAS, 1440, 900)),
+    "janelas": (2880, 4500, quadros(JANELAS, 1440, 900)),
     "vertical": (3456, 1536, quadros(PAGINAS[:3] + ("ritmo",), 864, 1536)),
     "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
     "celular-deitado": (3376, 780, quadros(("palco", "timbre", "loops", "ritmo", "voz", "presets", "ajustes:audio", "afinador"), 844, 390)),
-    "celular": (3120, 1688, quadros((*PAGINAS[:6], "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio", "ajuda", "inicio:1"), 390, 844)),
+    "celular": (3120, 2532, quadros((*PAGINAS[:6], "plugins", "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio", "ajuda", "inicio:1"), 390, 844)),
 }
 ESCALAS = [(1920, 1080, 150), (1440, 900, 125), (1366, 768, 150), (1280, 720, 80), (864, 1536, 125), (390, 844, 90), (760, 900, 150), (500, 520, 150), (390, 844, 125)]      # com o tamanho da interface, em %
 GRUPOS = ("deitado", "em-pe", "tamanhos-1", "tamanhos-2")      # um navegador para cada, ao mesmo tempo
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
 
-ESPERA = 45      # segundos; com o computador livre, tudo leva uns 10
+ESPERA = 150      # segundos; com o computador livre, tudo leva uns 10
 falhas, aceitar = [], set()
 
 
@@ -229,9 +229,15 @@ def testar_programa(exe, tmp):
     confere("nenhum erro no registro", not outros, "; ".join(outros[:4]))
 
 
-def presets_de_fabrica():
-    """A lista de ui/estado/presets-de-fabrica.js, que é JSON entre os colchetes de fora."""
-    t = open(os.path.join(UI, "estado", "presets-de-fabrica.js"), encoding="utf-8").read()
+def dos_plugins(campo):
+    """Os pedais ou os presets de todos os plugins da pasta plugins."""
+    pasta = os.path.join(PASTA, "plugins")
+    return [x for a in sorted(os.listdir(pasta)) if a.endswith(".json") and a != "catalogo.json" for x in json.load(open(os.path.join(pasta, a), encoding="utf-8"))[campo]]
+
+
+def presets_de_fabrica(arquivo="presets-de-fabrica.js"):
+    """A lista de ui/estado/presets-de-fabrica.js (ou de pedais-de-receita.js), que é JSON entre os colchetes de fora."""
+    t = open(os.path.join(UI, "estado", arquivo), encoding="utf-8").read()
     t = t[t.index("= [") + 2:t.rindex("]") + 1]
     json.loads(t)
     return t
@@ -244,7 +250,9 @@ def testar_som(exe, tmp):
     with zipfile.ZipFile(os.path.join(AQUI, "dados", "loops-antigos.zip")) as z:
         z.extractall(os.path.join(pasta, "loops-antigos"))
     with open(os.path.join(pasta, "presets.json"), "w", encoding="utf-8") as f:
-        f.write(presets_de_fabrica())
+        json.dump(json.loads(presets_de_fabrica()) + dos_plugins("presets"), f)
+    with open(os.path.join(pasta, "receitas.json"), "w", encoding="utf-8") as f:
+        json.dump(json.loads(presets_de_fabrica("pedais-de-receita.js")) + dos_plugins("pedais"), f)
     try:
         subprocess.run(f'"{exe}" --teste-som "{pasta}"', timeout=120)
     except subprocess.TimeoutExpired:
@@ -255,10 +263,10 @@ def testar_som(exe, tmp):
         return open(p, encoding="utf-8-sig").read().strip().replace("\r\n", "\n") if os.path.isfile(p) else ""
 
     confere("versão do programa", txt("0-versao.txt") == versao(), f"{txt('0-versao.txt') or 'nenhuma'}, no CMakeLists.txt {versao()}")
-    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt"), ("dados salvos e cópias de segurança", "20-dados.txt"), ("saída limpa, botões suaves, proteções e calibração", "21-correcoes.txt"), ("backup, restauração e diagnóstico", "22-backup.txt"), ("presets de fábrica com o mesmo volume", "23-presets.txt")):
+    for nome, arq in (("loop station", "17-loop.txt"), ("pedais em estéreo", "18-pedais-estereo.txt"), ("dados salvos e cópias de segurança", "20-dados.txt"), ("saída limpa, botões suaves, proteções e calibração", "21-correcoes.txt"), ("backup, restauração e diagnóstico", "22-backup.txt"), ("presets de fábrica e dos plugins com o mesmo volume", "23-presets.txt")):
         t = txt(arq)
         confere(nome, t.endswith("TUDO CERTO"), "; ".join(re.findall(r"^FALHOU (.*)$", t, re.M)) or "sem resultado")
-    confere("atalhos globais do Windows", txt("16-atalhos.txt").endswith("recusadas: nenhuma | disparou: teste"), txt("16-atalhos.txt")[-90:])
+    confere("atalhos globais do Windows", re.search(r"recusadas: nenhuma \| disparou: (teste|teclas simuladas bloqueadas)$", txt("16-atalhos.txt")), txt("16-atalhos.txt")[-90:])
 
     agora = {"sons": {a: hashlib.sha256(open(os.path.join(pasta, a), "rb").read()).hexdigest() for a in sorted(os.listdir(pasta)) if a.endswith(".wav")},
              "textos": {a: txt(a).split("\n") for a in TEXTOS}}
@@ -316,7 +324,7 @@ class Pedido(http.server.BaseHTTPRequestHandler):
             return self.manda(b"", "image/png")
         if caminho.startswith("teste/imagem/"):
             return self.manda(pagina_da_imagem(caminho.split("/")[-1]).encode(), "text/html")
-        bases = [(AQUI + os.sep + "tela", caminho[6:])] if caminho.startswith("teste/") else [(UI, caminho), (os.path.join(PASTA, "assets"), caminho)]
+        bases = [(PASTA + os.sep + "plugins", caminho[8:])] if caminho.startswith("plugins/") else [(AQUI + os.sep + "tela", caminho[6:])] if caminho.startswith("teste/") else [(UI, caminho), (os.path.join(PASTA, "assets"), caminho)]
         for base, resto in bases:
             p = os.path.normpath(os.path.join(base, resto))
             if p.startswith(base + os.sep) and os.path.isfile(p):

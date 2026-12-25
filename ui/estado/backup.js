@@ -5,6 +5,7 @@ import { avisar } from "./janelas.js";
 import { guardarAgora, lerSalvos } from "./salvos.js";
 import { marcarRecebidos } from "./predefinicoes.js";
 import { lerAtalhos } from "./atalhos.js";
+import { lerPlugins } from "./plugins.js";
 import { T } from "../aparencia/textos.js";
 
 const B = T.backup;
@@ -26,6 +27,6 @@ ouvir("backupExportado", nome => avisar(B.exportado(nome)));
 ouvir("dadosRestaurados", d => {
   d = { atalhos: "{}", atalhosGlobais: "{}", predefinicoes: "[]", ...d };
   if (!d.fabrica) d.fabrica = marcarRecebidos();             // backup de antes da 0.4.13: a lista fica como ele guardou, sem os presets de fábrica
-  lerAtalhos(d); lerSalvos(d);
+  lerPlugins(d.plugins); lerAtalhos(d); lerSalvos(d);
   avisar(B.restaurado);
 });

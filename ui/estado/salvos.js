@@ -6,9 +6,10 @@ import { som, somDaBateria, aplicar } from "./som.js";
 import { VERSAO, guardar, abrirTexto, casa } from "./guardar.js";
 import { lerPresets, retomarPreset, nasPredefinicoes } from "./predefinicoes.js";
 import { avisar, abrir } from "./janelas.js";
-import { ir, nav } from "./navegacao.js";
+import { ir, nav, comecarEm } from "./navegacao.js";
 import { PARAMETROS } from "./parametros.js";
 import { sinal } from "./sinal.js";
+import { vozDaVersaoAnterior } from "./voz-reverb.js";
 import { T } from "../aparencia/textos.js";
 
 // ---------- loops ----------
@@ -95,12 +96,12 @@ export function guardarAgora() {
 export function lerSalvos(d) {
   const app = abrirTexto(d.app) || {}, novo = !Object.keys(d).length;       // novo: a primeira vez neste computador
   lerPresets(d.predefinicoes, d.fabrica);
-  aplicar(abrirTexto(d.atual));
+  aplicar(abrirTexto(d.atual)); vozDaVersaoAnterior(abrirTexto(d.atual));
   AJUSTES.forEach(({ id, ajuste }) => { if (app[ajuste] !== undefined && !(ajuste === "volume" && app.volumeAoIniciar === 0)) mudar(id, app[ajuste]); });
   if (app.preset === undefined) mudar("geral.preset", "");
   retomarPreset();
   if (!novo && app.configurado === undefined) mudar("geral.configurado", 1);      // quem já usava uma versão anterior
-  if (!lido && ler("interface.inicio") !== nav.pagina) ir(ler("interface.inicio"));
+  if (!lido) comecarEm(ler("interface.inicio"));
   if (!lido && !ler("geral.configurado")) abrir("inicio");
   guardado.atual = JSON.stringify(som());
   guardado.app = JSON.stringify(ajustes());

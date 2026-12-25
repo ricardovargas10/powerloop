@@ -34,6 +34,11 @@
 .sv-box .ajuste { margin-top: 18px; }
 .sv-novo { display: flex; gap: 10px; margin-top: 18px; }
 .sv-box .ajuste:not([hidden]) + .sv-novo { margin-top: 0; padding-top: 18px; border-top: 1px solid var(--linha); }
+/* enviar feedback */
+.fb-box textarea { display: block; width: 100%; margin: 16px 0 0; padding: 12px 14px; line-height: 1.45; resize: none; font-family: inherit; }
+.fb-box .ajuste { border: 0; }
+.fb-pe { gap: 20px; }
+.fb-pe .bt { flex: none; }
 /* licenças */
 .li-box { width: 720px; }
 .li-box pre { font: 400 var(--letra-dica)/1.5 var(--letra); color: var(--texto-2); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

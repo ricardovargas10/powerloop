@@ -1,11 +1,14 @@
 /* Estrutura do app: menu, barra superior, página e transporte. As medidas de "app" valem também para as janelas flutuantes e os avisos */
 body { container: app / size; }
 .app { height: 100%; min-height: 320px; overflow: hidden; }
-.casca { height: 100%; display: grid; grid-template: "nav topo" 64px "nav corpo" minmax(0,1fr) "nav trans" 76px / 212px minmax(0,1fr); }
+.casca { position: relative; height: 100%; display: grid; grid-template: "topo" 64px "corpo" minmax(0,1fr) "trans" 76px / minmax(0,1fr); }
 .corpo, .nav { scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 
 /* menu */
-.nav { grid-area: nav; background: var(--menu); display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; overflow: auto; }
+.nav { position: absolute; z-index: 21; left: 0; top: 0; bottom: 0; width: 264px; background: var(--menu); display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; overflow: auto; transform: translateX(-100%); visibility: hidden; transition: transform .18s, visibility .18s; }
+.aberto > .nav { transform: none; visibility: visible; box-shadow: 0 0 60px rgba(0,0,0,.7); }
+.nav-veu { position: absolute; inset: 0; z-index: 20; background: var(--veu); }
+.caminho { display: flex; flex: none; margin-left: -10px; }
 .logo { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font-weight: 700; font-size: var(--letra-secao); }
 .simbolo { width: 28px; height: 28px; flex: none; fill: none; stroke-width: 11; stroke-linecap: round; }
 .simbolo .aro { stroke: var(--destaque); }
@@ -61,13 +64,8 @@ body { container: app / size; }
 @container app (max-width: 1240px) { .trans .so-largo { display: none; } }
 /* tablet, celular deitado e monitor vertical estreito: menu em ícones */
 @container app (max-width: 1007px) {
-  .casca { grid-template-columns: 84px minmax(0,1fr); }
   .so-medio { display: none; }
   .so-compacto { display: inline-flex; }
-  .logo { justify-content: center; padding: 2px 0 12px; }
-  .logo span, .nav small { display: none; }
-  .nav { padding: 14px 8px; }
-  .nav button { flex-direction: column; gap: 4px; justify-content: center; min-height: 56px; padding: 6px 2px; font-size: var(--letra-tecla); }
   .topo, .trans { padding: 0 16px; }
   .corpo { padding: 8px 16px 16px; }
   .topo .so-largo { display: none; }
@@ -76,10 +74,13 @@ body { container: app / size; }
 /* celular e janela estreita: menu embaixo */
 @container app (max-width: 640px) {
   .casca { grid-template: "topo" 60px "corpo" minmax(0,1fr) "trans" 68px "nav" 64px / minmax(0,1fr); }
-  .nav { flex-direction: row; padding: 4px 6px; gap: 0; overflow: hidden; }
+  .lateral { grid-area: nav; min-width: 0; }
+  .nav-veu { display: none; }
+  .nav { position: static; width: auto; height: 100%; transform: none; visibility: visible; flex-direction: row; padding: 4px 6px; gap: 0; overflow: hidden; }
+  .caminho { margin: 0; }
   .logo, .nav .extra { display: none; }
   .nav .so-telefone, .corpo .so-telefone { display: flex; }
-  .nav button { flex: 1; min-height: 52px; border-radius: 8px; }
+  .nav button { flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 4px 2px; border-radius: 8px; font-size: var(--letra-tecla); }
   .topo { padding: 0 12px; gap: 8px; }
   .trans { padding: 0 12px; }
   .corpo { padding: 4px 12px 16px; }
@@ -91,10 +92,5 @@ body { container: app / size; }
 /* janela baixa */
 @container app (max-height: 520px) and (min-width: 641px) {
   .casca { grid-template-rows: 52px minmax(0,1fr) 60px; }
-  .nav { padding: 6px 8px; gap: 0; }
-  .logo { display: none; }
-  .nav button { min-height: 40px; }
   .grava { width: 44px; height: 44px; }
 }
-@container app (max-height: 520px) and (min-width: 641px) and (max-width: 1007px) { .nav button { font-size: 0; gap: 0; } }
-@container app (max-height: 420px) and (min-width: 641px) { .nav button { min-height: 36px; } }      /* celular deitado: o menu inteiro à vista */

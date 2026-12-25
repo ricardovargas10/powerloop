@@ -589,7 +589,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
 
     const bool fone = ouvirVoz.load(), chamada = chamadaLigada.load();
     const bool afinando = afinador.ligado.load (std::memory_order_relaxed);
-    const float target = master.load() * master.load(), ganho = ganhoEntrada.load();
+    const float target = master.load() * master.load(), ganho = ganhoEntrada.load(), ganhoDoMic = ganhoMic.load();
     if (inPeak < 0.99f) inPeak *= ganho;        // no limite da placa, o aviso de sinal alto continua: o ganho não corrige
     float outPeak = 0.0f, mPeak = 0.0f;
 
@@ -626,6 +626,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext (const float* const* inputs, 
 
         // microfone: usa o canal que tiver sinal
         ponteMic.ler (micRawL.data(), micRawR.data(), n);
+        for (int i = 0; i < n; ++i) { ganhoMicAgora += (ganhoDoMic - ganhoMicAgora) * 0.002f; micRawL[(size_t) i] *= ganhoMicAgora; micRawR[(size_t) i] *= ganhoMicAgora; }
         for (int c = 0; c < 2; ++c)
         {
             const float* m = c == 0 ? micRawL.data() : micRawR.data();
