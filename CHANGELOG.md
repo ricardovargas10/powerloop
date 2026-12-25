@@ -13,6 +13,28 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.6.1] - 2026-12-25
+
+### Novo
+- **Página Pedais**: todos os pedais instalados, separados por pacote, com busca.
+- **Ativar e desativar** pedais ou pacotes inteiros, sem remover do computador.
+- **Recuperar gravação** na página Loops: a cópia automática da última sessão e da anterior.
+- **Aviso de loop não salvo** no Palco e na página Loops.
+
+### Alterado
+- **Palco** reorganizado: presets, pedais em uso e gravação, nesta ordem. As faixas aparecem conforme você grava.
+- **Transporte** reduzido a Gravar e aos controles de ritmo até a primeira gravação.
+- **Primeira abertura** com um preset carregado.
+- **Menu** em nova ordem, com a Biblioteca no fim.
+- **Catálogo** de pacotes e pedais avulsos dentro da página Pedais, no lugar de Plugins.
+- **Salvar loop** em uma janela, com nome obrigatório. Presets também exigem nome.
+- **Novo loop** e **Abrir** oferecem salvar as gravações atuais antes de continuar.
+- **Salvar preset** e a latência aparecem na barra superior somente quando exigem atenção.
+
+### Corrigido
+- **Biblioteca** exibe somente os loops salvos por você.
+- **Atalhos** de pedais não instalados não aparecem mais na lista.
+
 ## [0.5.2-1] - 2026-12-25
 
 ### Corrigido

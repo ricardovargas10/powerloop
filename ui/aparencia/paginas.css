@@ -57,7 +57,16 @@
 .bt.favorito.on { background: none; color: var(--destaque); }
 .favorito.on .ic { fill: currentColor; }
 
-/* Plugins */
+/* Pedais */
+.colecao { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 4px 28px; margin-top: 14px; }
+.da-colecao { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.da-colecao .peca { flex: 0 0 30px; }
+.da-colecao.off .peca, .da-colecao.off .m-name { opacity: .5; }
+.pacote > .linha > .linha { flex: none; }
+.por-salvar { color: var(--destaque); }
+.por-salvar::before { content: ", "; color: var(--texto-2); }
+
+/* Catálogo de pedais */
 .plugin-texto { margin: 8px 0; color: var(--texto); }
 .tem-plugin .ic { width: 18px; height: 18px; color: var(--certo); }
 [data-plugin] .corpinho { flex: 1; }

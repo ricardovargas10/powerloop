@@ -1,4 +1,4 @@
-// Página Plugins: pacotes de pedais e pedais avulsos, para baixar, atualizar e remover.
+// Catálogo, dentro da página Pedais: pacotes e pedais avulsos para baixar, atualizar e remover.
 import { componente, esc } from "./componente.js";
 import { peca } from "./pedal.js";
 import { icone } from "./icones.js";
@@ -10,7 +10,6 @@ import { T } from "../aparencia/textos.js";
 const X = T.plugins;
 const html = () => `
 <div class="pilha">
-  <div class="cabeca"><h1 class="t1">${T.paginas.plugins}</h1><p class="s">${X.sub}</p></div>
   <div data-e="pluginsAviso"></div>
   ${["pacotes", "avulsos"].map(g => `<section class="pilha" data-grupo-de-plugins="${g}" hidden><h2 class="t2">${X[g]}</h2><div class="cartoes"></div></section>`).join("")}
 </div>`;
@@ -43,8 +42,9 @@ export function lojaDePlugins() {
     if (b) b.addEventListener("click", pedirCatalogo);
   }
   c.aoRemover(() => cartoes.forEach(x => x.remover()));
-  let antes = nav.pagina;
-  c.quando(naNavegacao, () => { if (nav.pagina === "plugins" && antes !== "plugins") pedirCatalogo(); antes = nav.pagina; });
+  const aberto = () => nav.pagina === "pedais" && nav.secoes.pedais === "catalogo";
+  let antes = aberto();
+  c.quando(naNavegacao, () => { const agora = aberto(); if (agora && !antes) pedirCatalogo(); antes = agora; });
   c.quando(nosPlugins, desenhar);
   desenhar();
   return c;

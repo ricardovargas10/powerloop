@@ -15,11 +15,11 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       ok("atalho antigo convertido", $(".track .b-mute").title === "Mudo (Q)", $(".track .b-mute").title);
       ok("som de fábrica", valor("gate.limite") === "-44 dB", valor("gate.limite"));
       $(".tablado .p-fuzz .pisa").click(); $('[data-pedal="comp"]').click(); E("pedalTirar").click(); E("bpmUp").click(); E("volGeral").value = 35; E("volGeral").dispatchEvent(new Event("input"));
-      ok("presets de fábrica", $$('[data-e="presetList"] .cartao').length === 8, $$('[data-e="presetList"] .cartao').length); E("presetSalvar").click(); ok("janela de salvar", !E("salvar").hidden); E("presetName").value = "Do teste"; E("presetAdd").click();
+      ok("presets de fábrica", $$('[data-e="presetList"] .cartao').length === 8, $$('[data-e="presetList"] .cartao').length); E("presetSalvar").click(); ok("janela de salvar", !E("salvar").hidden); E("presetName").value = "Do teste"; E("presetName").dispatchEvent(new Event("input")); E("presetAdd").click();
       const avisou = texto => ate(() => texto.test(E("toast").textContent)), menu = $('[data-e="presetList"] .cartao:last-child .mais-acoes'); menu.querySelector(".dd-btn").click(); [...menu.querySelectorAll(".dd-opt")].find(o => o.textContent === "Exportar").click();
       ok("exporta um preset, na janela do Windows", await avisou(/Exportado: Do teste\.powerpreset/), E("toast").textContent); E("presetImportar").click(); ok("importa o mesmo arquivo", await avisou(/"Do teste 2" importado/) && $$('[data-e="presetList"] .cartao').length === 10, E("toast").textContent);
       E("btnSaveLoop").click();
-      ok("lista de loops", await ate(() => $$('[data-e="loopList"] .m-row').length === 5), $$('[data-e="loopList"] .m-row').length);
+      $('[data-ir="biblioteca"]').click(); ok("lista de loops", await ate(() => $$('[data-e="loopList"] .m-row').length === 5), $$('[data-e="loopList"] .m-row').length);
       $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("0.2.12 aparado")).querySelector('[data-a="abrir"]').click();
       ok("abriu o loop com 3 faixas e a onda", await ate(() => $$(".track").length === 3 && $$(".track .wave > svg").length === 3), $$(".track .wave > svg").length);
       const exportar = async (qual, aviso) => { E("loopExportar").querySelector(".dd-btn").click(); E("loopExportar").querySelectorAll(".dd-opt")[qual].click(); return ate(() => aviso.test(document.body.textContent)); };
@@ -41,18 +41,18 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       ok("Master", +E("volGeral").value === 35, E("volGeral").value); ok("preset", E("presetList").textContent.includes("Do teste"), E("presetList").textContent);
       const cadeia = $$('[data-e="cadeia"] .mini-nome').map(e => e.textContent).join(", "); ok("cadeia salva", cadeia === "Noise Gate, Fuzz, Distorção, Chorus, Delay, Reverb", cadeia);
       ok("começa sem loop", $$(".track").length === 4);
-      E("btnSaveLoop").click(); await ate(() => $$('[data-e="loopList"] .m-row').length === 6);
-      const sessao = $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("Última sessão")); ok("última sessão na lista", sessao && sessao.textContent.includes("3 faixas"), $$('[data-e="loopList"] .m-row').length);
+      $('[data-ir="biblioteca"]').click(); ok("a cópia da sessão fica fora da Biblioteca", await ate(() => $$('[data-e="loopList"] .m-row').length === 5 && $$('[data-e="sessoesList"] .m-row').length >= 1), $$('[data-e="loopList"] .m-row').length);
+      const sessao = $$('[data-e="sessoesList"] .m-row').find(l => l.textContent.includes("Última sessão")); ok("última sessão na lista", sessao && sessao.textContent.includes("3 faixas"), $$('[data-e="loopList"] .m-row').length);
       if (sessao) {
         $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("0.2.11 loop")).querySelector('[data-a="abrir"]').click(); await ate(() => $$(".track").length === 2); await new Promise(r => setTimeout(r, 2600)); $$(".track .b-mute")[0].click(); await new Promise(r => setTimeout(r, 3200));
-        E("btnNovo").click(); E("novoSim").click(); ok("loop novo", await ate(() => $$(".track").length === 4 && $$(".track").every(t => t.dataset.estado === "vazia") && E("loopResumo").textContent === "Sem gravações"), E("loopResumo").textContent);
-        await new Promise(r => setTimeout(r, 2600)); E("btnSaveLoop").click();
-        ok("loop novo mantém a última sessão", await ate(() => $$('[data-e="loopList"] .m-row').some(l => l.textContent.includes("Última sessão") && l.textContent.includes("2 faixas"))), $$('[data-e="loopList"] .m-row').map(l => l.textContent.trim().slice(0, 40)).join(" | "));
+        E("btnNovo").click(); ok("pergunta antes de fechar", !E("salvarLoop").hidden); E("loopNao").click(); ok("loop novo", await ate(() => $$(".track").length === 4 && $$(".track").every(t => t.dataset.estado === "vazia") && E("loopResumo").textContent === "Sem gravações"), E("loopResumo").textContent);
+        await new Promise(r => setTimeout(r, 2600)); $('[data-ir="biblioteca"]').click();
+        ok("loop novo mantém a última sessão", await ate(() => $$('[data-e="sessoesList"] .m-row').some(l => l.textContent.includes("Última sessão") && l.textContent.includes("2 faixas"))), $$('[data-e="sessoesList"] .m-row').map(l => l.textContent.trim().slice(0, 40)).join(" | "));
       }
       const diz = texto => ate(() => texto.test(E("toast").textContent)), nomes = () => $$('[data-e="presetList"] .cartao').map(e => e.getAttribute("aria-label")).join("|"), eram = nomes(), quantos = $$('[data-e="loopList"] .m-row').length, naAba = s => $('[data-secao="sobre"] ' + s);
       E("salvarDiagnostico").click(); ok("salva o diagnóstico, na janela do Windows", await diz(/Exportado: PowerLoop diagnóstico .*\.txt/), E("toast").textContent);
       E("exportarBackup").click(); ok("exporta o backup, na janela do Windows", await diz(/Exportado: PowerLoop \d{4}-\d\d-\d\d\.powerbackup/), E("toast").textContent);
-      E("presetSalvar").click(); E("presetName").value = "Depois do backup"; E("presetAdd").click(); ok("mudou", nomes() !== eram); await new Promise(r => setTimeout(r, 1200));
+      E("presetSalvar").click(); E("presetName").value = "Depois do backup"; E("presetName").dispatchEvent(new Event("input")); E("presetAdd").click(); ok("mudou", nomes() !== eram); await new Promise(r => setTimeout(r, 1200));
       E("restaurarBackup").click(); ok("mostra o que o arquivo tem", await ate(() => /Restaurar o backup de .*com 10 presets e \d+ loops/.test($('[data-secao="sobre"]').textContent)), $('[data-secao="sobre"]').textContent); naAba('[data-a="sim"]').click();
       ok("restaura", await diz(/Backup restaurado/), E("toast").textContent); ok("presets do backup", nomes() === eram, nomes()); ok("os loops não se repetem", $$('[data-e="loopList"] .m-row').length === quantos, $$('[data-e="loopList"] .m-row').length + " de " + quantos);
       ok("a configuração inicial não abre", E("inicio").hidden); E("verLicencas").click(); ok("licenças dentro do programa", await ate(() => $$('[data-e="licencasLista"] .topico').length > 15), $$('[data-e="licencasLista"] .topico').length);

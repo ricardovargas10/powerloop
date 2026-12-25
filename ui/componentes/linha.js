@@ -1,5 +1,4 @@
-// Linhas da Biblioteca (loops e gravações) e o que elas têm em comum com os cartões de preset:
-// confirmar e renomear no próprio lugar, e o campo do nome para salvar.
+// Linhas da Biblioteca (loops e gravações) e o que elas têm em comum com os cartões de preset: confirmar e renomear no próprio lugar, busca e filtros.
 import { componente, esc } from "./componente.js";
 import { maisAcoes, ligarAcoes } from "./lista.js";
 import { icone } from "./icones.js";
@@ -37,19 +36,16 @@ export function linha({ nome, detalhe, lado, capa, marcada, acao, acoes }) {
   return c;
 }
 
-export const vazio = (texto, botao) => `<div class="m-empty"><p class="t2">${texto}</p>${botao ? `<button class="bt" data-a="limpar">${botao}</button>` : ""}</div>`;
+export const vazio = (texto, botao, sub) => `<div class="m-empty"><p class="t2">${texto}</p>${sub ? `<p class="s">${sub}</p>` : ""}${botao ? `<button class="bt" data-a="limpar">${botao}</button>` : ""}</div>`;
 
-// o campo do nome: aparece no botão de salvar da página e some ao salvar, cancelar ou sair
-export const campoNovo = (campo, exemplo, botao) => `<div class="m-new" hidden><input class="escreve" data-e="${campo}" placeholder="${exemplo}" aria-label="${exemplo}" maxlength="60" spellcheck="false"><button class="bt forte" data-e="${botao}">${G.salvar}</button><button class="bt" data-a="cancelar">${G.cancelar}</button></div>`;
-export function ligarCampo(c, nome, botao, salvar) {
-  const campo = c.$(nome), caixa = campo.parentElement;
-  const abrir = () => { caixa.hidden = false; setTimeout(() => campo.focus()); };
-  const fechar = () => { campo.value = ""; campo.blur(); caixa.hidden = true; };
-  c.ouvir(c.$(botao), "click", () => salvar(campo.value));
-  c.ouvir(caixa.querySelector('[data-a="cancelar"]'), "click", fechar);
-  c.ouvir(campo, "keydown", e => { if (e.key === "Enter") salvar(campo.value); if (e.key === "Escape") { e.stopPropagation(); fechar(); } });
-  return { abrir, fechar };
+// data e duração de um item salvo
+const hora = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+export function quando(ms) {
+  const d = new Date(ms), hoje = new Date(), dias = Math.round((new Date(hoje).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  if (dias === 0 || dias === 1) return `${dias ? T.biblioteca.ontem : T.biblioteca.hoje}, ${hora(d)}`;
+  return d.getFullYear() === hoje.getFullYear() ? d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", " + hora(d) : d.toLocaleDateString("pt-BR");
 }
+export const segundos = s => s > 0 ? s.toFixed(1).replace(".", ",").replace(",0", "") + " s" : "";
 
 // ---------- filtros e busca ----------
 export const campoDeBusca = (e, rotulo) => `<label class="busca" data-e="${e}">${icone("buscar")}<input type="search" placeholder="${T.geral.buscar}" aria-label="${rotulo}" spellcheck="false"></label>`;

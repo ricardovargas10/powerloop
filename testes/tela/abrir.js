@@ -19,7 +19,7 @@
     else if (qual === "corte") { ir("loops"); document.querySelector(".track .b-cut").click(); document.querySelector(".track .b-aparar").click(); }
     else if (qual === "instrumento") E("ddInst").querySelector(".dd-btn").click();
     else if (qual === "timbre") { ir("timbre"); if (secao) (secao === "amp" ? document.querySelector(".elo-amp") : document.querySelector(`[data-pedal="${secao}"]`)).click(); }
-    else if (qual === "plugins") { ir("plugins"); for (let i = 0; i < 300 && !document.querySelector("[data-plugin]"); i++) await new Promise(r => setTimeout(r, 10)); }
+    else if (qual === "pedais" && secao === "catalogo") { ir("pedais", "catalogo"); for (let i = 0; i < 300 && !document.querySelector("[data-plugin]"); i++) await new Promise(r => setTimeout(r, 10)); }
     else if (qual) ir(qual, secao);
     if (document.activeElement) document.activeElement.blur();
     await document.fonts.ready; await new Promise(r => setTimeout(r, 400));

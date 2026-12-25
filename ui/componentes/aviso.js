@@ -9,9 +9,9 @@ export function aviso() {
   const c = componente(HTML), botao = c.$("toastBtn");
   let relogio = null, desfazer = null, aoSumir = null;
   const encerrar = () => { const f = aoSumir; aoSumir = desfazer = null; if (f) f(); };
-  c.quando(nosAvisos, (texto, voltar, sumir) => {
+  c.quando(nosAvisos, (texto, voltar, sumir, nome) => {
     encerrar();                                              // o aviso anterior deixa de poder ser desfeito
-    c.$("toastMsg").textContent = texto;
+    c.$("toastMsg").textContent = texto; botao.textContent = nome || T.geral.desfazer;
     desfazer = voltar || null; aoSumir = sumir || null;
     c.el.classList.toggle("sem-botao", !voltar); c.el.hidden = false;
     clearTimeout(relogio);

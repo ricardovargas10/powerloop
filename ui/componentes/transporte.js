@@ -49,7 +49,7 @@ export function transporte() {
   ligarMaster(c, c.$("volGeral"));
 
   const [compasso, ...tempos] = c.$("tBatidas").children;
-  let antes = "";
+  let antes = "", gravou = false;                            // até a primeira gravação, só o Gravar e o ritmo ficam à vista
   function mostrar() {
     const ativa = loop.faixas.find(armada), posicao = ativa && ativa.estado === "contagem" ? String(ativa.contagem)
       : loop.existe ? tempo(loop.seg) + " / " + tempo(loop.dur) : tempo(ativa ? ativa.gravado : 0);
@@ -58,6 +58,8 @@ export function transporte() {
     // compasso e tempo: gravando, tocando ou com o metrônomo ligado
     const marcando = !!(loop.compasso && (ativa ? ativa.estado !== "contagem" : loop.faixas.some(f => f.estado === "tocando") || ler("loop.metronomo")));
     compasso.textContent = marcando ? loop.compasso : "–"; tempos.forEach((p, i) => p.classList.toggle("on", marcando && loop.batida === i + 1));
+    gravou = gravou || loop.existe || !!ativa;
+    c.el.classList.toggle("sem-loop", !gravou); c.$("tBatidas").classList.toggle("marca", marcando);
     const agora = [!!ativa, loop.tocando, loop.bateria].join();
     if (agora === antes) return;
     antes = agora;

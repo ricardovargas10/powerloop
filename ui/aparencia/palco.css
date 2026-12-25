@@ -1,57 +1,57 @@
-/* Palco: tudo grande, para tocar sem procurar */
-.palco { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 28px; min-height: min(100cqh - 172px, 900px); }      /* em monitor grande os cartões param de crescer */
-.palco > div { display: flex; flex-direction: column; gap: 28px; }
-.bloco { display: flex; flex-direction: column; gap: 14px; }
-.palco > :first-child > :first-child, .palco > :last-child > .bloco { flex: 1; }
+/* Palco: na ordem de uso, de cima para baixo: escolher o preset, ver os pedais e gravar */
+.palco { display: flex; flex-direction: column; gap: 24px; min-height: min(100cqh - 172px, 900px); }      /* em monitor grande os cartões param de crescer */
+.palco > :last-child { flex: 1; }
+.bloco { display: flex; flex-direction: column; gap: 12px; }
 .atalho-da-pagina { min-height: 32px; flex: none; display: flex; align-items: center; gap: 2px; }
 .atalho-da-pagina .ic { width: 16px; height: 16px; }
+.atalho-da-pagina.salva { color: var(--destaque); font-weight: 600; }
 @media (hover: hover) { .atalho-da-pagina:hover { color: var(--texto); } }
-.timbres { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; flex: 1; }
-.preset { background: var(--painel); border-radius: 12px; padding: 16px; min-height: 148px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-.preset .pecas { flex: 1; display: flex; align-items: center; gap: 7px; overflow: hidden; }
-.preset .peca { flex: 0 1 40px; }
-@container app (min-width: 1241px) and (min-height: 860px) { .preset .peca { flex-basis: 48px; } }
-@container app (min-width: 1561px) and (min-height: 1000px) { .preset .peca { flex-basis: 60px; } }
-.preset .linha { width: 100%; }
+.bloco .linha > .linha { flex: none; gap: 18px; }
+.timbres { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+.preset { background: var(--painel); border-radius: 12px; padding: 0 16px; min-height: 56px; display: flex; align-items: center; gap: 10px; }
+.preset .corta { flex: 1; text-align: left; }
 @media (hover: hover) { .preset:hover { background: var(--painel-2); } }
 .preset.on { background: var(--destaque); color: var(--sobre-destaque); }
-.preset.on .xs { color: var(--sobre-destaque-fraco); }
 .preset.on .key { border-color: var(--sobre-destaque-fraco); }
 .preset.vago, .pista.vago { background: none; align-items: center; justify-content: center; }
-.pista > :last-child { margin-bottom: -8px; min-height: 44px; }
-.pista > :last-child > .linha { flex: none; gap: 4px; }
-.efeitos { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
-.pistas { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; flex: 1; }
+.efeitos { display: flex; flex-wrap: wrap; gap: 12px; }
+.efeitos .mini { flex: 1 1 150px; max-width: 190px; }
+/* as faixas gravadas e a próxima vazia */
+.pistas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; flex: 1; }
 .pista { background: var(--painel); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 180px; }
 .pista .onda { position: relative; flex: 1; min-height: 44px; overflow: hidden; }
 .pista .onda > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pista .baixo { margin-bottom: -8px; min-height: 44px; }
+.pista .baixo > .linha { gap: 4px; }
 .pista.muted .onda > svg { opacity: .3; }
 .pista.rec .situacao { color: var(--erro-texto); }
 .empty { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed var(--linha); }
 .agulha { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--texto); left: calc(var(--pos, 0) * 100%); display: none; }
 .com-loop .pista:not([data-estado="vazia"]) .agulha { display: block; }
+/* antes da primeira gravação: um botão só */
+.convite { display: none; }
+.primeira .pista { align-items: center; justify-content: center; text-align: center; }
+.primeira .pista > .onda, .primeira .pista > .baixo, .primeira .pista .nome-da-pista { display: none; }
+.primeira .convite { display: flex; flex-direction: column; gap: 4px; }
+.primeira .grava { width: 72px; height: 72px; }
+.primeira .grava::before { width: 24px; height: 24px; }
 /* janela baixa, como a de um notebook: presets, 8 pedais e 4 faixas sem rolar a página */
-@container app (max-height: 1000px) and (min-width: 1240px) {
-  .palco { gap: 20px; min-height: calc(100cqh - 172px); }
-  .palco > div { gap: 16px; }
+@container app (max-height: 1000px) and (min-width: 1008px) {
+  .palco { gap: 16px; min-height: calc(100cqh - 172px); }
   .bloco { gap: 8px; }
-  .timbres { gap: 10px; }
-  .preset { min-height: 82px; padding: 12px 14px; container: cartao / size; }
-  .preset .pecas { display: none; }
-  .efeitos { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
-  .efeitos .mini { min-height: 98px; padding: 10px 6px 10px; }
+  .preset { min-height: 48px; padding: 0 14px; }
+  .efeitos { gap: 10px; }
+  .efeitos .mini { min-height: 98px; padding: 10px 6px 10px; flex-basis: 116px; max-width: 170px; }
   .efeitos .mini .led { right: 10px; bottom: 24px; }
   .pistas { gap: 10px; }
   .pista { min-height: 160px; padding: 12px 14px; gap: 8px; }
 }
-@container cartao (min-height: 104px) { .preset .pecas.pecas { display: flex; } }
-@container corpo (max-width: 860px) { .palco { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; min-height: min(100cqh - 172px, 1680px); } }
+@container corpo (max-width: 860px) { .timbres { grid-template-columns: repeat(2, minmax(0,1fr)); } .pistas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); } .palco { min-height: min(100cqh - 172px, 1680px); } }
 /* monitor em pé: uma faixa por linha, com a onda na largura toda */
 @container app (min-height: 1300px) { @container corpo (max-width: 860px) { .pistas { grid-template-columns: minmax(0,1fr); } .pista { min-height: 168px; } } }
 @container corpo (max-width: 460px) {
-  .efeitos { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .preset { padding: 12px; min-height: 88px; }
-  .preset .pecas { display: none; }
+  .efeitos .mini { flex-basis: 130px; }
+  .preset { padding: 0 12px; min-height: 48px; }
   .preset .key, .pista .key { display: none; }
   .pistas { gap: 10px; }
   .pista { padding: 12px; min-height: 160px; }

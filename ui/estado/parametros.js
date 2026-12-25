@@ -150,6 +150,7 @@ numero("metronomo.volume", 80, { ajuste: "metronomo", comando: direto("metronomo
 numero("transmissao.nivel", 80, { ajuste: "transmissao.nivel", comando: enviar("nivel") });
 escolha("transmissao.aparelho", "", v => typeof v === "string", { ajuste: "transmissao.aparelho" });      // o último usado, para religar
 escolha("geral.preset", "", v => typeof v === "string", { ajuste: "preset" });      // o preset em uso, pela identificação
+escolha("pedais.inativos", [], v => Array.isArray(v) && v.every(x => typeof x === "string"), { ajuste: "pedaisInativos" });      // pedais e pacotes desativados (colecao.js)
 escolha("interface.inicio", "palco", v => PAGINAS_INICIAIS.includes(v), { ajuste: "inicio" });
 escolha("interface.tamanho", 100, v => TAMANHOS_DA_INTERFACE.includes(v), { ajuste: "tamanho" });
 liga("geral.configurado", 0, { ajuste: "configurado", comando: null });      // a configuração inicial já foi concluída ou dispensada

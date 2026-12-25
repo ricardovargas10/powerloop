@@ -46,8 +46,9 @@ export function barra() {
     nome.textContent = l[emUso] ? l[emUso].nome : B.nenhum;
     c.$("presetAnterior").disabled = c.$("presetProximo").disabled = !l.length;
   }
-  const marcar = () => { c.$("alterado").hidden = !predefinicoes.alterado; };
-  c.quando(nasPredefinicoes, preset); c.quando(naAlteracao, marcar);
+  // Salvar preset só aparece quando há o que salvar
+  const marcar = () => { c.$("alterado").hidden = !predefinicoes.alterado; c.$("presetSalvar").hidden = !!predefinicoes.lista[predefinicoes.emUso] && !predefinicoes.alterado; };
+  c.quando(nasPredefinicoes, () => { preset(); marcar(); }); c.quando(naAlteracao, marcar);
   preset(); marcar();
   c.ouvir(c.$("presetAnterior"), "click", () => usarVizinho(-1));
   c.ouvir(c.$("presetProximo"), "click", () => usarVizinho(1));
@@ -57,7 +58,7 @@ export function barra() {
   function mostrarAtraso() {
     const { texto, cor, nivel } = latencia();
     atraso.textContent = texto; atraso.title = nivel ? `${A.latencia} ${nivel}` : A.latencia;
-    atraso.className = "bt num so-tablet" + (cor ? " " + cor : "");
+    atraso.className = "bt num so-tablet" + (cor ? " " + cor : ""); atraso.hidden = cor === "certo";      // latência baixa não precisa de atenção
   }
   c.quando(naSituacao, mostrarAtraso); c.quando(nosAparelhos, mostrarAtraso);
   mostrarAtraso();

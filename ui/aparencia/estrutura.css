@@ -16,6 +16,7 @@ body { container: app / size; }
 @media (hover: hover) { .nav button:hover { background: var(--painel); } }
 .nav button.on { background: var(--painel-2); color: var(--texto); }
 .nav button.on .ic { color: var(--destaque); }
+.nav .abre-grupo { margin-top: 8px; }
 .nav .fim { margin-top: auto; }
 .nav small { margin-left: auto; font-size: var(--letra-tecla); color: var(--texto-3); font-weight: 400; }
 .nav .so-telefone { display: none; }
@@ -52,6 +53,7 @@ body { container: app / size; }
 .batidas b { min-width: 18px; margin-right: 3px; text-align: right; font-weight: 600; color: var(--texto-2); }
 .batidas i { width: 8px; height: 8px; border-radius: 50%; background: var(--linha); }
 .batidas i.on { background: var(--destaque); }
+.sem-loop :is([data-e="tTocar"], [data-e="tDesfazer"], .posicao, .trilho, .batidas:not(.marca)) { visibility: hidden; }      /* o lugar delas fica guardado */
 .andamento { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .andamento .num { min-width: 66px; text-align: center; }
 .master { display: flex; align-items: center; gap: 10px; width: 200px; }
@@ -83,6 +85,7 @@ body { container: app / size; }
   .nav, .nav.aberto { width: auto; background: var(--menu); visibility: visible; flex-direction: row; padding: 4px 6px; gap: 0; overflow: hidden; }
   .caminho { margin: 0; }
   .nav .extra { display: none; }
+  .nav .abre-grupo { margin-top: 0; }
   .nav .so-telefone, .corpo .so-telefone { display: flex; }
   .nav button { flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 4px 2px; border-radius: 8px; font-size: var(--letra-tecla); }
   .topo { padding: 0 12px; gap: 8px; }

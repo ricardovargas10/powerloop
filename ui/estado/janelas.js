@@ -1,4 +1,4 @@
-// Qual janela flutuante está aberta ("afinador", "sincronia", "inicio", "licencas", "salvar" ou "feedback", uma por vez) e os avisos do rodapé.
+// Qual janela flutuante está aberta ("afinador", "sincronia", "inicio", "licencas", "salvar", "salvarLoop" ou "feedback", uma por vez) e os avisos do rodapé.
 import { sinal } from "./sinal.js";
 import { cmd, ouvir } from "./ponte.js";
 import { T } from "../aparencia/textos.js";
@@ -21,6 +21,6 @@ export function fechar() {
 }
 window.addEventListener("beforeunload", () => cmd("afinador", false));
 
-// aviso com ou sem Desfazer; aoSumir roda se a pessoa não desfizer
-export const avisar = (texto, desfazer, aoSumir) => nosAvisos.avisa(texto, desfazer, aoSumir);
+// aviso com ou sem Desfazer; aoSumir roda se a pessoa não desfizer. botao: outro nome para o botão, quando ele não desfaz
+export const avisar = (texto, desfazer, aoSumir, botao) => nosAvisos.avisa(texto, desfazer, aoSumir, botao);
 ouvir("aviso", codigo => avisar(T.programa[codigo] || codigo));

@@ -14,6 +14,7 @@ const TRACOS = {
   anterior: "M14 6l-6 6 6 6", proximo: "M10 6l6 6-6 6", subir: "M6 15l6-6 6 6", descer: "M6 9l6 6 6-6",
   tocar: "M8 5.5v13l10.5-6.5z", pausar: "M8 6.7v10.6M16 6.7v10.6", desfazer: "M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3",
   metronomo: "M9.5 3.5h5L19 20.5H5zM6.4 15.5h11.2M12 15.5l5.5-9", afinador: "M8 3.5V9a4 4 0 0 0 8 0V3.5M12 13v7.5",
+  pedais: "M6 3.5h12v17H6zM9.5 7.6h.01M14.5 7.6h.01M12 17.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z",
   plugins: "M9 4.5a2 2 0 0 1 4 0V6h4.5v4.5H19a2 2 0 0 1 0 4h-1.5V19H13v-1.5a2 2 0 0 0-4 0V19H4.5v-4.5H6a2 2 0 0 0 0-4H4.5V6H9z",
   menu: "M4 7h16M4 12h16M4 17h16", voltar: "M10.5 5.5L4 12l6.5 6.5M4 12h16", avancar: "M13.5 5.5L20 12l-6.5 6.5M20 12H4", feedback: "M4 5h16v11.5h-9L6.5 20v-3.5H4zM12 8v3.2M12 13.6h.01",
   contagem: "M12 20.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 10v3.7M10 3.5h4M12 3.5v3M17.6 7.4l1.6-1.6",

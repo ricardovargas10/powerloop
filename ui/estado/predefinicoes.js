@@ -5,6 +5,8 @@ import { ler, mudar, aoMudar } from "./estado.js";
 import { PRESETS_DE_FABRICA } from "./presets-de-fabrica.js";
 import { VERSAO, guardar, abrirTexto, salvarArquivo, abrirArquivos } from "./guardar.js";
 import { INSTRUMENTOS, PEDAIS, PARAMETROS } from "./parametros.js";
+import { pedalAtivo } from "./colecao.js";
+import { ir } from "./navegacao.js";
 import { avisar } from "./janelas.js";
 import { ouvir } from "./ponte.js";
 import { sinal } from "./sinal.js";
@@ -56,6 +58,9 @@ export function retomarPreset() {
   emUsoAgora(i);
 }
 
+// um pedal foi ativado ou desativado: o preset em uso toca de novo, com o que está ativo
+export function reaplicarPreset() { if (!atual()) return; trocarSom(atual().estado); base = foto(); emUsoAgora(predefinicoes.emUso); }
+
 // ---------- de fábrica ----------
 const temId = id => predefinicoes.lista.some(p => p.id === id);
 export function marcarRecebidos() { const ids = PRESETS_DE_FABRICA.map(p => p.id); guardar("fabrica", ids); return JSON.stringify(ids); }
@@ -97,16 +102,18 @@ export function usar(i) {
   trocarSom(novoEmUso.estado); base = foto();
   emUsoAgora(i);
   nasPredefinicoes.avisa();
+  const faltam = pedaisDo(novoEmUso).filter(x => !pedalAtivo(x.id)).map(x => x.nome);
+  if (faltam.length && !perde) avisar(P.comDesativados(faltam), () => ir("pedais", "meus"), null, T.paginas.pedais);
   if (perde) avisar(saindo ? P.descartadas(saindo.nome) : P.somDescartado, () => { trocarSom(antes); base = baseAntes; emUsoAgora(p.lista.indexOf(saindo)); nasPredefinicoes.avisa(); });
 }
 // dois presets nunca têm o mesmo nome, nem mudando só as maiúsculas. menos: a posição do próprio, ao renomear
 const jaTem = (nome, menos) => predefinicoes.lista.some((p, i) => i !== menos && String(p.nome).toLowerCase() === nome.toLowerCase());
-function proximoSemNome() { let n = predefinicoes.lista.length + 1; while (jaTem(P.semNome(n))) n++; return P.semNome(n); }
 
 // devolve se salvou
 export function salvarSom(nome) {
   const p = predefinicoes;
-  nome = (nome || "").trim() || proximoSemNome();
+  nome = (nome || "").trim();
+  if (!nome) return false;
   if (jaTem(nome)) { avisar(P.jaExiste); return false; }
   p.lista.push(novo(nome, somDoInstrumento()));
   p.emUso = p.lista.length - 1; base = foto();

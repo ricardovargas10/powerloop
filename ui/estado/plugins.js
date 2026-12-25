@@ -2,10 +2,11 @@
 // O arquivo de cada um é só texto (JSON) com a descrição do som: nenhum código é baixado. Nada é baixado sem o clique da pessoa.
 import { cmd, ouvir } from "./ponte.js";
 import { PEDAIS, PARAMETROS, GRUPOS_DE_PEDAIS, registrarPedal, esquecerPedal } from "./parametros.js";
-import { mudar, nascer } from "./estado.js";
-import { mandarReceitas, vigiar, tirar } from "./cadeia.js";
+import { ler, mudar, nascer } from "./estado.js";
+import { mandarReceitas, vigiar, tirar, temPedal } from "./cadeia.js";
+import { DO_PROGRAMA, CLASSICOS as ID_CLASSICOS, pacoteDe, marcaDoPacote, pacoteAtivo, pedalAtivo } from "./colecao.js";
 import { acaoDePedal } from "./atalhos.js";
-import { incluirPresets, retirarPresets } from "./predefinicoes.js";
+import { predefinicoes, incluirPresets, retirarPresets, reaplicarPreset } from "./predefinicoes.js";
 import { guardar, abrirTexto } from "./guardar.js";
 import { avisar } from "./janelas.js";
 import { sinal } from "./sinal.js";
@@ -16,9 +17,9 @@ export const plugins = { catalogo: null, situacao: "", baixando: "", instalados:
 export const nosPlugins = sinal();
 
 // ---------- pedais que já estão no programa, mas só aparecem com o plugin ----------
-const DO_PROGRAMA = ["sat", "solo", "flanger", "eco", "mola"];
-const CLASSICOS = { id: "classicos", nome: P.classicos, versao: 1, nativos: DO_PROGRAMA, pedais: [], presets: [] };
-export const naLista = id => !DO_PROGRAMA.includes(id) || plugins.instalados.some(p => (p.nativos || []).includes(id));
+const CLASSICOS = { id: ID_CLASSICOS, nome: P.classicos, versao: 1, nativos: DO_PROGRAMA, pedais: [], presets: [] };
+export const pedalInstalado = id => !DO_PROGRAMA.includes(id) || plugins.instalados.some(p => (p.nativos || []).includes(id));
+export const naLista = id => pedalInstalado(id) && pedalAtivo(id);       // pode entrar na cadeia
 
 // ---------- conferir o arquivo ----------
 const TIPOS = { drive: ["ganho", "tom", "nivel", "medios"], chorus: ["vel", "prof", "nivel"], phaser: ["vel", "prof", "res"], flanger: ["vel", "prof", "intens"], tremolo: ["vel", "prof", "nivel"], eco: ["tempo", "rep", "mix"] };
@@ -63,15 +64,31 @@ function chegou(id, d) {
   const p = limpo(d);
   plugins.baixando = "";
   if (!p || p.id !== id) { if (velho) ativar(velho); nosPlugins.avisa(); return avisar(P.falhou); }
-  ativar(p); incluirPresets(p.presets); salvar();
+  ativar(p); if (pacoteAtivo(id)) incluirPresets(p.presets); salvar();
   avisar(velho ? P.atualizado(p.nome) : P.instalado(p.nome));
 }
 export function desinstalar(id) {
   const p = instalado(id);
   if (!p) return;
-  const presets = retirarPresets(p.presets);
-  desativar(p); salvar();
-  avisar(P.removido(p.nome), () => { ativar(p); incluirPresets(presets); salvar(); });
+  const presets = retirarPresets(p.presets), inativos = ler("pedais.inativos"), eram = PEDAIS.filter(x => pacoteDe(x.id) === id).map(x => x.id);
+  desativar(p); mudar("pedais.inativos", inativos.filter(x => x !== marcaDoPacote(id) && !eram.includes(x))); salvar();
+  avisar(P.removido(p.nome), () => { mudar("pedais.inativos", inativos); ativar(p); incluirPresets(presets); salvar(); });
+}
+
+// ---------- ativar e desativar, sem desinstalar ----------
+function trocarInativos(marca, v, saem) {
+  const igual = predefinicoes.emUso >= 0 && !predefinicoes.alterado, outras = ler("pedais.inativos").filter(x => x !== marca);
+  mudar("pedais.inativos", v ? outras : [...outras, marca]);
+  if (!v) saem.filter(temPedal).forEach(tirar);
+  if (igual) reaplicarPreset();
+}
+export const ativarPedal = (id, v) => trocarInativos(id, v, [id]);
+// os presets do pacote saem e voltam com ele
+export function ativarPacote(id, v) {
+  const p = instalado(id);
+  if (!v && p) retirarPresets(p.presets);
+  trocarInativos(marcaDoPacote(id), v, PEDAIS.filter(x => pacoteDe(x.id) === id).map(x => x.id));
+  if (v && p) incluirPresets(p.presets);
 }
 
 export function pedirCatalogo() {

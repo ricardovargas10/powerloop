@@ -33,6 +33,7 @@
 /* salvar preset */
 .sv-box .ajuste { margin-top: 18px; }
 .sv-novo { display: flex; gap: 10px; margin-top: 18px; }
+.sv-nao { margin-top: 10px; width: 100%; }
 .sv-box .ajuste:not([hidden]) + .sv-novo { margin-top: 0; padding-top: 18px; border-top: 1px solid var(--linha); }
 /* enviar feedback */
 .fb-box textarea { display: block; width: 100%; margin: 16px 0 0; padding: 12px 14px; line-height: 1.45; resize: none; font-family: inherit; }

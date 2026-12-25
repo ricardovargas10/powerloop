@@ -61,8 +61,9 @@ export function pedaleira() {
     if (atual) fila.scrollLeft = atual.offsetLeft - fila.offsetLeft - (fila.clientWidth - atual.offsetWidth) / 2;      // na tela estreita, a cadeia anda até ele
   }
   c.aoRemover(() => elos.forEach(m => m.remover()));
-  c.quando(nosPlugins, () => { completar(); c.$("grupos").innerHTML = opcoes(); montar(); });
-  c.ouvir(c.$("maisPedais"), "click", () => ir("plugins"));
+  const listar = () => { completar(); c.$("grupos").innerHTML = opcoes(); montar(); };
+  c.quando(nosPlugins, listar); c.observar("pedais.inativos", listar);
+  c.ouvir(c.$("maisPedais"), "click", () => ir("pedais", "catalogo"));
   c.observar("cadeia", montar); c.quando(naSelecao, mostrar);
   c.ouvir(c.$("grupos"), "click", e => { const b = e.target.closest("[data-pedal]"); if (b) temPedal(b.dataset.pedal) ? selecionar(b.dataset.pedal) : adicionar(b.dataset.pedal); });
   c.ouvir(c.$("pedalRestaurar"), "click", () => restaurar(selecao.id));

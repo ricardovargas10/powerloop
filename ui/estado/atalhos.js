@@ -4,6 +4,7 @@ import { PEDAIS } from "./parametros.js";
 import { ler, mudar, alternar } from "./estado.js";
 import { loop, gravar, mudarMudo, desfazer, tocarOuParar, tocarBateria, virada } from "./loop.js";
 import { usar } from "./predefinicoes.js";
+import { naLista } from "./plugins.js";
 import { guardar, abrirTexto } from "./guardar.js";
 import { janelas, abrir, fechar, avisar } from "./janelas.js";
 import { voltar, avancar } from "./navegacao.js";
@@ -126,7 +127,7 @@ export function executar(acao, e) {
     if (m[1] === "som") usar(+m[2] - 1);
     else if (f) m[1] === "rec" ? gravar(f, e) : mudarMudo(f, !f.mudo);
   }
-  else if (acao.startsWith("pedal.")) { if (PEDAIS.some(p => p.id === acao.slice(6))) alternar(acao.slice(6) + ".on"); }
+  else if (acao.startsWith("pedal.")) { if (PEDAIS.some(p => p.id === acao.slice(6)) && naLista(acao.slice(6))) alternar(acao.slice(6) + ".on"); }
   else if (FAZ[acao]) FAZ[acao]();
 }
 

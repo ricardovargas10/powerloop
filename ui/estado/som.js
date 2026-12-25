@@ -7,6 +7,7 @@
 import { PARAMETROS, ESTILOS, PEDAIS } from "./parametros.js";
 import { ler, mudar } from "./estado.js";
 import { VERSAO, casa } from "./guardar.js";
+import { pedalAtivo } from "./colecao.js";
 
 // lidos na hora: um plugin põe e tira valores
 const FORA = /^(voz\.|bateria)/, salvos = fora => Object.values(PARAMETROS).filter(p => p.salvo && FORA.test(p.id) === fora), doInstrumento = () => salvos(false), daVozEBateria = () => salvos(true);
@@ -37,9 +38,9 @@ export function soDoInstrumento(st) {
 
 const atualizar = st => st;      // só existe a versão 1 (e a de antes, sem número, que é igual)
 const valido = st => st && typeof st === "object";
-const cadeiaDe = st => PEDAIS.map(p => p.id).filter(id => (Array.isArray(st.cadeia) && st.cadeia.includes(id)) || st.pedais[id + ".on"]);      // os ligados estão sempre na cadeia
-// o valor guardado; sem ele, um pedal que ainda não existia fica desligado, e o resto fica como está (undefined)
-const guardadoEm = (st, { id, salvo, pedal }) => { const v = st[salvo] ? st[salvo][id] : undefined; return v === undefined && pedal && st.pedais ? 0 : v; };
+const cadeiaDe = st => PEDAIS.map(p => p.id).filter(pedalAtivo).filter(id => (Array.isArray(st.cadeia) && st.cadeia.includes(id)) || st.pedais[id + ".on"]);      // os ligados estão sempre na cadeia
+// o valor guardado; sem ele, um pedal que ainda não existia fica desligado, e o resto fica como está (undefined). Um pedal desativado nunca liga
+const guardadoEm = (st, { id, salvo, pedal }) => { if (pedal && st.pedais && !pedalAtivo(id.slice(0, -3))) return 0; const v = st[salvo] ? st[salvo][id] : undefined; return v === undefined && pedal && st.pedais ? 0 : v; };
 const por = (st, quais) => quais.forEach(p => { const v = guardadoEm(st, p); if (v !== undefined) mudar(p.id, v); });
 
 export function aplicarInstrumento(guardado) {

@@ -2,6 +2,7 @@
 import { componente, elemento, esc } from "./componente.js";
 import { nav, naNavegacao } from "../estado/navegacao.js";
 import { ACOES, atalhos, nosAtalhos, nomeDaTecla, esperarTecla, cancelarEspera, restaurarPadrao } from "../estado/atalhos.js";
+import { naLista } from "../estado/plugins.js";
 import { T } from "../aparencia/textos.js";
 
 const A = T.atalhos;
@@ -11,7 +12,7 @@ export function mapaDeAtalhos() {
   function desenhar() {
     c.$("keysHint").textContent = atalhos.esperando ? A.dicaTecla : A.dica;
     caixa.innerHTML = A.colunas.map(x => `<span class="m-col">${x}</span>`).join("");
-    ACOES.forEach(a => {
+    ACOES.filter(a => !a.id || !a.id.startsWith("pedal.") || naLista(a.id.slice(6))).forEach(a => {
       if (a.grupo) { caixa.insertAdjacentHTML("beforeend", `<h2 class="grupo">${a.grupo}</h2>`); return; }
       const l = elemento(`<div class="m-key"><span>${esc(a.nome)}</span><button class="bt" data-tipo="local"></button><button class="bt" data-tipo="global"></button></div>`);
       l.querySelectorAll("button").forEach(b => {
@@ -23,7 +24,7 @@ export function mapaDeAtalhos() {
       caixa.appendChild(l);
     });
   }
-  c.quando(nosAtalhos, desenhar);
+  c.quando(nosAtalhos, desenhar); c.observar("pedais.inativos", desenhar);
   c.quando(naNavegacao, () => { if (nav.pagina !== "ajustes" || nav.secoes.ajustes !== "atalhos") cancelarEspera(); });
   c.ouvir(c.$("keysReset"), "click", restaurarPadrao);
   desenhar();

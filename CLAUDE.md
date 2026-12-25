@@ -36,6 +36,15 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
 - Botão hambúrguer liga e desliga: um clique abre, o menu **fica aberto** ao lado da página, e outro clique no mesmo botão fecha. Nunca cobre a página, nunca fecha sozinho
   e o botão não sai do lugar.
 
+## Abertura, Pedais e Biblioteca (0.6, regra do Ric)
+
+- **Palco:** um assunto por vez, na ordem de uso: preset, pedais, gravar. Antes da primeira gravação, um botão de gravar na página e um no transporte. Nada novo entra
+  no Palco sem outra coisa sair.
+- **Pedais:** `estado/colecao.js` diz de qual pacote é cada pedal e se está ativo; `ativarPedal` e `ativarPacote`, em `estado/plugins.js`, mudam. Desativado, o pedal sai da
+  cadeia, da lista Adicionar pedal e dos atalhos, e continua instalado.
+- **Biblioteca:** só entra o que a pessoa salvou com nome. A cópia automática ("Última sessão") fica em Recuperar gravação, na página Loops.
+- **Menu:** Palco; Timbre, Pedais, Presets; Loops, Ritmo, Voz; Estúdio, Biblioteca.
+
 ## Janelas flutuantes (regra fixa do Ric)
 
 - Toda janela flutuante (afinador, compensação de gravação e as próximas) abre **no centro da tela**, na horizontal e na vertical.

@@ -40,7 +40,7 @@ SAIDA = os.path.join(PASTA, "dist", "testes")
 
 # em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric; 1366 × 688, a de um notebook com a barra de tarefas
 TAMANHOS = [(2560, 1440), (1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1366, 688), (1280, 800), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (915, 412), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (412, 915), (390, 844), (360, 640)]
-PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "plugins", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre", "ajuda")
+PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "pedais:meus", "pedais:catalogo", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre", "ajuda")
 JANELAS = ("afinador", "sincronia", "corte", "instrumento", "inicio:1", "licencas", "salvar", "salvar:2", "feedback", "menu")
 quadros = lambda quais, w, h: [(f"salvos=presets&cena=cheia&abrir={a}", w, h) for a in quais]
 IMAGENS = {
@@ -50,7 +50,7 @@ IMAGENS = {
     "vertical": (3456, 1536, quadros(PAGINAS[:3] + ("ritmo",), 864, 1536)),
     "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
     "celular-deitado": (3376, 780, quadros(("palco", "timbre", "loops", "ritmo", "voz", "presets", "ajustes:audio", "afinador"), 844, 390)),
-    "celular": (3120, 2532, quadros((*PAGINAS[:6], "plugins", "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio", "ajuda", "inicio:1"), 390, 844)),
+    "celular": (3120, 2532, quadros((*PAGINAS[:6], "pedais:meus", "pedais:catalogo", "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio", "ajuda", "inicio:1"), 390, 844)),
 }
 ESCALAS = [(1920, 1080, 150), (1440, 900, 125), (1366, 768, 150), (1280, 720, 80), (864, 1536, 125), (390, 844, 90), (760, 900, 150), (500, 520, 150), (390, 844, 125)]      # com o tamanho da interface, em %
 GRUPOS = ("deitado", "em-pe", "tamanhos-1", "tamanhos-2")      # um navegador para cada, ao mesmo tempo

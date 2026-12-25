@@ -76,9 +76,9 @@
       if (visivel(E("abrirMenu"))) E("abrirMenu").click();      // aberto do começo ao fim: é quando as páginas têm menos espaço
       anota("menu", [...confere(document.querySelector(".nav")), ...confereToque(document.querySelector(".nav"))]);
       anota("estrutura", [".topo", ".trans"].flatMap(s => [...confere(document.querySelector(s)), ...confereToque(document.querySelector(s))])); r.push(...confereListas(document.querySelector(".topo"), "barra"));
-      const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets:todos", "presets:setups", "plugins", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "ajuda", "mais"];
+      const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets:todos", "presets:setups", "pedais:meus", "pedais:catalogo", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "ajuda", "mais"];
       for (const p of PAGINAS) {
-        ir(...p.split(":")); await espera(15); if (p === "plugins") for (let i = 0; i < 300 && !document.querySelector("[data-plugin]"); i++) await espera(10);
+        ir(...p.split(":")); await espera(15); if (p === "pedais:catalogo") for (let i = 0; i < 300 && !document.querySelector("[data-plugin]"); i++) await espera(10);
         const pagina = document.querySelector(`.pagina:not([hidden])`);
         anota(p, [...confere(pagina), ...confereToque(pagina)]); r.push(...confereListas(pagina, p));
         const q = $$(".pagina > *", document).filter(visivel).pop(), corpo = document.querySelector(".corpo"); corpo.scrollTop = 1e6;
@@ -86,7 +86,7 @@
       }
       ir("loops"); await espera(15); E("tracks").querySelector(".b-cut").click(); E("tracks").querySelector(".b-aparar").click(); await espera(40); anota("editando", confere(E("tracks").firstElementChild));
       document.documentElement.classList.add("toque"); anota("editando com o dedo", [...confere(E("tracks").firstElementChild), ...confereToque(E("tracks").firstElementChild)]); document.documentElement.classList.remove("toque");
-      E("btnNovo").click(); anota("loop novo", confere(document.querySelector(".cabeca"))); E("novoNao").click();
+      E("btnNovo").click(); await espera(15); r.push(...confereJanela("salvarLoop")); E("salvarLoop").querySelector('[data-e="fechar"]').click();
       { const { mudar, ler } = await import("/estado/estado.js"), antes = ler("cadeia"); mudar("cadeia", ["gate", "wah", "comp", "dist", "sat", "chorus", "delay", "rev"]); ir("palco"); await espera(15); const c = document.querySelector(".corpo");
         if (TAMANHO === 100 && innerWidth >= 1280 && innerHeight >= 688 && innerWidth > innerHeight && c.scrollHeight > c.clientHeight + 1) r.push(`palco com 8 pedais não cabe (${c.scrollHeight} em ${c.clientHeight})`);
         anota("palco com 8 pedais", confere(document.querySelector(".palco"))); mudar("cadeia", antes); }
