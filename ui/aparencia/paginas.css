@@ -8,7 +8,7 @@
 .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .abas button, .lado button { min-height: 44px; padding: 0 14px; border-radius: var(--canto-botao); color: var(--texto-2); font-weight: 500; white-space: nowrap; flex: none; }
-.abas button:hover, .lado button:hover { background: var(--painel); }
+@media (hover: hover) { .abas button:hover, .lado button:hover { background: var(--painel); } }
 .abas button.on { background: var(--texto); color: var(--sobre-claro); }
 .busca { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; min-height: 44px; padding: 0 14px; background: var(--painel); border-radius: var(--canto-botao); color: var(--texto-3); }
 .busca input { width: 100%; background: none; border: 0; outline: 0; color: var(--texto); font-size: var(--letra-campo); }
@@ -18,7 +18,8 @@
 /* listas */
 .m-list { display: flex; flex-direction: column; gap: 4px; }
 .m-row { display: flex; align-items: center; gap: 10px 14px; padding: 10px 12px; border-radius: var(--canto-cartao); min-height: 72px; }
-.m-list .m-row:hover, .m-list .m-row.on { background: var(--painel); }
+.m-list .m-row.on { background: var(--painel); }
+@media (hover: hover) { .m-list .m-row:hover { background: var(--painel); } }
 .m-name { flex: 1.4; font-weight: 600; }
 .m-name small { display: block; font-weight: 400; font-size: var(--letra-dica); color: var(--texto-3); }
 .m-name.ask { overflow-wrap: anywhere; }

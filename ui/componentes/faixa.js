@@ -5,6 +5,7 @@ import { editorDeCorte, naOnda } from "./editor-de-corte.js";
 import { desenharOnda } from "./onda.js";
 import { icone } from "./icones.js";
 import { pressionado } from "./controles.js";
+import { arrastavel } from "./arrastar.js";
 import { loop, armada, naLista, naFaixa, noTransporte, numeroDa, gravar, apagarFaixa, removerFaixa, renomearFaixa, mudarMudo, mudarVolume, mudarInstrumento, irPara } from "../estado/loop.js";
 import { nosAtalhos, teclaDe } from "../estado/atalhos.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
@@ -26,7 +27,7 @@ const HTML = id => `
     <div class="w-aparos"></div><i class="playhead"></i></div>
   <label class="t-vol"><span class="s">${F.volume}</span><input type="range" min="0" max="100" aria-label="${F.volume}"></label>
   <div class="t-actions"><button class="bt b-mute">${F.mudo}</button><button class="bt b-cut" title="${C.dicaCortar}">${C.cortar}</button>${maisAcoes}<button class="grava"></button></div>
-  <div class="w-tools"><button class="bt b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="bt b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><button class="bt q b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("tirar")}</button><button class="bt q b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("somar")}</button><button class="bt b-ztudo" title="${C.dicaTudo}">${C.tudo}</button><button class="bt forte b-ok">${C.pronto}</button></div>
+  <div class="w-tools"><button class="bt b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="bt b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><span class="linha"><button class="bt q b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("tirar")}</button><button class="bt q b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("somar")}</button><button class="bt b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><button class="bt forte b-ok">${C.pronto}</button></div>
   <p class="w-info s num"></p>
 </article>`;
 
@@ -45,21 +46,14 @@ export function faixa(f) {
   c.ouvir(volume, "input", () => mudarVolume(f, +volume.value));
   c.ouvir(nome, "input", () => renomearFaixa(f, nome.value));
 
-  // marcador de tempo: clicar ou arrastar na onda; no corte, só o próprio marcador
-  c.ouvir(onda, "pointerdown", e => {
-    if (e.target.closest(".w-alca, .w-aparo-x") || (corte.aberto() && !e.target.closest(".playhead")) || !loop.existe || loop.gravando || e.button !== 0) return;
-    const levar = (ev, enviar) => corte.aberto() ? corte.levarMarcador(naOnda(onda, ev), enviar) : irPara(naOnda(onda, ev), enviar);
-    e.preventDefault(); onda.setPointerCapture(e.pointerId); loop.segurando = true;
-    const move = ev => levar(ev, false);
-    const solta = ev => {
-      ["pointerup", "pointercancel"].forEach(n => onda.removeEventListener(n, solta));
-      onda.removeEventListener("pointermove", move); loop.segurando = false;
-      if (ev.type === "pointerup") levar(ev, true);
-    };
-    move(e);
-    onda.addEventListener("pointermove", move);
-    ["pointerup", "pointercancel"].forEach(n => onda.addEventListener(n, solta));
-  });
+  // marcador de tempo: clicar ou arrastar na onda; no corte, só o próprio marcador. Com o dedo, ele só anda depois do primeiro movimento: pode ser a página rolando
+  c.aoRemover(arrastavel(onda, e => {
+    if (e.target.closest(".w-alca, .w-aparo-x") || (corte.aberto() && !e.target.closest(".playhead")) || !loop.existe || loop.gravando) return;
+    const levar = (ev, enviar) => corte.aberto() ? corte.levarMarcador(naOnda(onda, ev), enviar) : irPara(naOnda(onda, ev), enviar), mover = ev => { loop.segurando = true; levar(ev, false); };
+    e.preventDefault();
+    if (e.pointerType !== "touch") mover(e);
+    return { mover, soltar(ev, concluido) { loop.segurando = false; if (concluido) levar(ev, true); } };
+  }));
 
   // ---------- o que aparece ----------
   function numero() {

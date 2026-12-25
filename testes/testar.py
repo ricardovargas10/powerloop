@@ -11,7 +11,7 @@ O que confere:
     pacote   a versão do programa é a do CMakeLists.txt e a tela embutida é a da pasta ui
     som      pedais, voz, afinador, bateria, loop e atalhos do Windows; os sons precisam sair idênticos aos da referência
     salvos   loops e sons guardados por versões anteriores abrem igual
-    tela     cliques, teclas e comandos; encaixe em 12 tamanhos de janela, em pé e deitada
+    tela     cliques, teclas e comandos; encaixe e área de toque em 24 tamanhos de janela, em pé e deitada
     imagem   a tela principal e as janelas, comparadas com a referência
 
 Usa o Edge sem janela e o Pillow (pip install pillow). Nada do que está salvo no PC é lido ou alterado.
@@ -39,7 +39,7 @@ REF = os.path.join(AQUI, "referencia")
 SAIDA = os.path.join(PASTA, "dist", "testes")
 
 # em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric
-TAMANHOS = [(1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (390, 844), (360, 640)]
+TAMANHOS = [(2560, 1440), (1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 800), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (915, 412), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (412, 915), (390, 844), (360, 640)]
 PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre", "ajuda")
 JANELAS = ("afinador", "sincronia", "corte", "instrumento", "inicio:1", "licencas")
 quadros = lambda quais, w, h: [(f"salvos=presets&cena=cheia&abrir={a}", w, h) for a in quais]
@@ -49,10 +49,11 @@ IMAGENS = {
     "janelas": (2880, 2700, quadros(JANELAS, 1440, 900)),
     "vertical": (3456, 1536, quadros(PAGINAS[:3] + ("ritmo",), 864, 1536)),
     "tablet": (3280, 1180, quadros(("timbre", "presets", "ajustes:audio", "corte"), 820, 1180)),
+    "celular-deitado": (3376, 780, quadros(("palco", "timbre", "loops", "ritmo", "voz", "presets", "ajustes:audio", "afinador"), 844, 390)),
     "celular": (3120, 1688, quadros((*PAGINAS[:6], "biblioteca:loops", "estudio", "mais", *JANELAS[:3], "ajustes:atalhos", "ajustes:audio", "ajuda", "inicio:1"), 390, 844)),
 }
 ESCALAS = [(1920, 1080, 150), (1440, 900, 125), (1366, 768, 150), (1280, 720, 80), (864, 1536, 125), (390, 844, 90), (760, 900, 150), (500, 520, 150), (390, 844, 125)]      # com o tamanho da interface, em %
-GRUPOS = ("deitado", "em-pe", "tamanhos")      # um navegador para cada, ao mesmo tempo
+GRUPOS = ("deitado", "em-pe", "tamanhos-1", "tamanhos-2")      # um navegador para cada, ao mesmo tempo
 TEXTOS = ["10-voz.txt", "11-ponte.txt", "12-faixa-voz.txt", "13-pedais.txt", "14-afinador.txt", "15-tom.txt", "19-loops-antigos.txt"]
 
 ESPERA = 45      # segundos; com o computador livre, tudo leva uns 10
@@ -110,6 +111,8 @@ def testar_organizacao():
                 if not re.match(r"rgba\((0, ?0, ?0|255, ?255, ?255),", c):
                     soltas.append(f"{os.path.relpath(a, UI)}:{i} {c}")
     confere("toda cor está em aparencia/cores.css", not soltas, "; ".join(soltas[:5]))
+    presos = [f"{os.path.basename(a)}:{i}" for a in arqs if a.endswith(".css") for i, linha in enumerate(open(a, encoding="utf-8"), 1) if ":hover" in linha and "@media (hover: hover)" not in linha]
+    confere("a cor ao passar o mouse não fica presa no toque", not presos, ", ".join(presos[:8]))
     css = "".join(open(a, encoding="utf-8").read() for a in arqs if a.endswith((".css", ".js", ".html")))
     criadas, usadas = set(re.findall(r"(--[\w-]+)\s*:", css)) | set(re.findall(r'setProperty\("(--[\w-]+)"', css)), set(re.findall(r"var\((--[\w-]+)", css))
     confere("toda cor e medida usada existe", not usadas - criadas, ", ".join(sorted(usadas - criadas)))
@@ -263,7 +266,7 @@ def testar_som(exe, tmp):
 # ---------- tela ----------
 class Servidor(http.server.ThreadingHTTPServer):
     daemon_threads = True
-    request_queue_size = 128      # três Edges pedindo arquivos ao mesmo tempo
+    request_queue_size = 128      # quatro Edges pedindo arquivos ao mesmo tempo
 
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Pedido)
@@ -319,7 +322,7 @@ def pagina_dos_testes(qual):
     return """<!DOCTYPE html><meta charset="utf-8"><style>iframe{border:0;display:block}</style><script src="/teste/casos.js"></script><body><script>
 const QUAL = "%s", TAM = %s, r = {};
 // 4 páginas por vez, sem animação: leve o bastante para rodar com o computador ocupado. Cada caso roda deitado e em pé
-const fila = QUAL !== "tamanhos" ? CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, ...(QUAL === "deitado" ? [1600, 960] : [864, 1536])]) : TAM.map(([w, h, z]) => [`/index.html?parado=1&medir=1&salvos=presets&cena=cheia${z ? "&tamanho=" + z : ""}`, w, h]);
+const fila = !QUAL.startsWith("tamanhos") ? CASOS.map((c, i) => [`/index.html?parado=1&caso=${i}&${c[1]}`, ...(QUAL === "deitado" ? [1600, 960] : [864, 1536])]) : TAM.map(([w, h, z]) => [`/index.html?parado=1&medir=1&salvos=presets&cena=cheia${z ? "&tamanho=" + z : ""}`, w, h]);
 let faltam = fila.length;
 const proximo = () => { const q = fila.shift(); if (!q) return; const f = document.createElement("iframe"); [f.src, f.width, f.height] = q; document.body.appendChild(f); };
 addEventListener("message", e => {
@@ -329,7 +332,7 @@ addEventListener("message", e => {
   if (--faltam === 0) fetch("/resultado", { method: "POST", body: JSON.stringify({ nome: QUAL, dado: r }) });
 });
 for (let i = 0; i < 4; i++) proximo();
-</script></body>""" % (qual, json.dumps(TAMANHOS + ESCALAS))
+</script></body>""" % (qual, json.dumps((TAMANHOS + ESCALAS)[qual.endswith("1")::2]))
 
 
 def pagina_da_imagem(nome):
@@ -372,8 +375,9 @@ def testar_tela(srv, ps):
         deitado, em_pe = r["deitado"][i], r["em-pe"][i]
         f = deitado["falhas"] + ["em pé: " + x for x in em_pe["falhas"]]
         confere(deitado["nome"], not f and deitado["feitos"] > 0 and em_pe["feitos"] > 0, "; ".join(f))
+    medidos = {**r["tamanhos-1"], **r["tamanhos-2"]}
     for w, h, z in [(*x, 100)[:3] for x in TAMANHOS + ESCALAS]:
-        prob = r["tamanhos"].get(f"{w}x{h}x{z}", ["não mediu"])
+        prob = medidos.get(f"{w}x{h}x{z}", ["não mediu"])
         confere(f"encaixe em {w} × {h}" + (f", interface em {z}%" if z != 100 else ""), not prob, f"{len(prob)}: " + "; ".join(prob[:14]))
 
 

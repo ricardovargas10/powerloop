@@ -1,19 +1,19 @@
 /* Peças usadas em vários componentes: botões, listas, chaves, visor, botão giratório, luz, parafuso, pedal de pisar e aviso */
 .bt { min-height: 44px; padding: 0 16px; border-radius: var(--canto-botao); background: var(--painel-2); font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
-.bt:not(:disabled):hover { background: var(--linha); }
+@media (hover: hover) { .bt:not(:disabled):hover { background: var(--linha); } }
 .bt.forte { background: var(--destaque); color: var(--sobre-destaque); font-weight: 600; }
-.bt.forte:not(:disabled):hover { background: var(--destaque); filter: brightness(1.08); }
+@media (hover: hover) { .bt.forte:not(:disabled):hover { background: var(--destaque); filter: brightness(1.08); } }
 .bt.liso { background: none; }
 .bt.on { background: var(--texto); color: var(--sobre-claro); }
 .bt.q { width: 44px; padding: 0; flex: none; }
 .bt.perigo { color: var(--erro-texto); }
 .campo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: var(--canto-botao); background: var(--painel-2); width: 100%; }
-.campo:hover { background: var(--linha); }
+@media (hover: hover) { .campo:hover { background: var(--linha); } }
 .chave { width: 44px; height: 26px; border-radius: 13px; background: var(--linha); position: relative; flex: none; }
 .chave::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--texto); }
 .chave.on { background: var(--destaque); }
 .chave.on::after { left: 21px; background: var(--sobre-destaque); }
-input[type="range"] { accent-color: var(--destaque); width: 100%; height: 28px; cursor: pointer; }
+input[type="range"] { accent-color: var(--destaque); width: 100%; height: 40px; cursor: pointer; }
 .nivel { display: inline-block; width: 72px; height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; }
 .nivel i { display: block; height: 100%; background: var(--certo); transform: scaleX(0); transform-origin: left; }
 .nivel.alto i { background: var(--destaque); }
@@ -47,17 +47,17 @@ input[type="range"] { accent-color: var(--destaque); width: 100%; height: 28px; 
 /* aviso com desfazer, acima do transporte */
 .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 200; width: max-content; max-width: calc(100% - 24px); min-height: 48px; background: var(--texto); color: var(--sobre-claro); border-radius: var(--canto-cartao); padding: 6px 8px 6px 18px; display: flex; gap: 16px; align-items: center; font-weight: 500; box-shadow: 0 14px 30px rgba(0,0,0,.6); }
 .toast button { font-weight: 700; min-height: 36px; padding: 0 10px; border-radius: var(--canto-interno); }
-.toast button:hover { background: rgba(0,0,0,.1); }
+@media (hover: hover) { .toast button:hover { background: rgba(0,0,0,.1); } }
 .toast.sem-botao { padding-right: 18px; }
 .toast.sem-botao button { display: none; }
 @container app (max-width: 640px) { .toast { bottom: 144px; } }
 
 /* opções, uma por vez */
-.seg { display: inline-flex; flex-wrap: wrap; background: var(--painel-2); border-radius: var(--canto-botao); padding: 4px; gap: 2px; }
+.seg { display: inline-flex; flex-wrap: wrap; background: var(--painel-2); border-radius: var(--canto-botao); padding: 4px; gap: 4px 2px; }
 .seg button { white-space: nowrap; min-height: 36px; padding: 0 14px; border-radius: var(--canto-interno); color: var(--texto-2); font-weight: 500; }
 .seg button.on { background: var(--texto); color: var(--sobre-claro); }
 .pedal .seg { background: rgba(0,0,0,.5); box-shadow: inset 0 1px 3px rgba(0,0,0,.7); }
-.pedal .seg button { min-height: 32px; padding: 0 12px; font-size: var(--letra-botao); font-weight: 600; color: rgba(255,255,255,.9); }
+.pedal .seg button { min-height: 36px; padding: 0 12px; font-size: var(--letra-botao); font-weight: 600; color: rgba(255,255,255,.9); }
 /* régua: nome, controle e valor */
 .regua { display: grid; grid-template-columns: 150px minmax(0,1fr) 36px; gap: 14px; align-items: center; min-height: 44px; }
 .regua .num { text-align: right; }
@@ -67,6 +67,15 @@ input[type="range"] { accent-color: var(--destaque); width: 100%; height: 28px; 
 .quebra { flex-wrap: wrap; }
 .colunas { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; align-items: start; }
 .vago { border: 2px dashed var(--linha); color: var(--texto-2); font-weight: 600; }
-.vago:hover { border-color: var(--texto-3); color: var(--texto); }
+@media (hover: hover) { .vago:hover { border-color: var(--texto-3); color: var(--texto); } }
 @container corpo (max-width: 860px) { .colunas { grid-template-columns: minmax(0,1fr); } }
 @container corpo (max-width: 620px) { .regua { grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; } .regua input { grid-column: 1 / -1; grid-row: 2; } }
+/* área de toque: 40 px ou mais em volta do que é desenhado menor, sem mudar a aparência */
+.troca > button:not(.nome), .chave, .atalho-da-pagina, .seg button, .toast button, .t-inst .dd-btn, .t-campo, .w-aparo-x { --alem: -4px; }
+.seg button { --alem: -4px 0; }
+.troca > button:not(.nome), .chave, .atalho-da-pagina, .seg button, .toast button, .t-inst .dd-btn, .t-campo { position: relative; }
+:is(.troca > button:not(.nome), .chave, .atalho-da-pagina, .seg button, .toast button, .t-inst .dd-btn, .t-campo, .w-aparo-x)::before { content: ""; position: absolute; inset: var(--alem); }
+.chave { --alem: -9px -2px; }
+.atalho-da-pagina { --alem: -6px 0; }
+.t-campo { --alem: -14px 0 0; }
+.t-inst .dd-btn { --alem: 0 -8px -14px; }

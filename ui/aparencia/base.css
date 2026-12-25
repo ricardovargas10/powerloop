@@ -1,7 +1,8 @@
 /* Página e letras */
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
 html, body { height: 100%; }
-body { background: var(--fundo); color: var(--texto); font: 400 var(--letra-texto)/1.4 var(--letra); overflow: hidden; }
+html { touch-action: pan-x pan-y; overscroll-behavior: none; }      /* sem zoom com dois dedos nem com toque duplo: o tamanho da interface está nos Ajustes */
+body { background: var(--fundo); color: var(--texto); font: 400 var(--letra-texto)/1.4 var(--letra); overflow: hidden; user-select: none; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; text-align: left; }
 button:disabled { opacity: .4; cursor: default; }

@@ -11,7 +11,7 @@ body { container: app / size; }
 .simbolo .aro { stroke: var(--destaque); }
 .simbolo .haste { stroke: var(--texto); }
 .nav button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--canto-botao); color: var(--texto-2); font-weight: 500; width: 100%; flex: none; }
-.nav button:hover { background: var(--painel); }
+@media (hover: hover) { .nav button:hover { background: var(--painel); } }
 .nav button.on { background: var(--painel-2); color: var(--texto); }
 .nav button.on .ic { color: var(--destaque); }
 .nav .fim { margin-top: auto; }
@@ -23,8 +23,8 @@ body { container: app / size; }
 .vao { flex: 1; }
 .troca { display: flex; align-items: center; gap: 2px; background: var(--painel); border-radius: var(--canto-botao); height: 44px; padding: 0 4px; flex: 0 1 auto; }
 .troca > button { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 8px; }
-.troca > button:not(:disabled):hover { background: var(--painel-2); }
-.troca .nome { display: flex; justify-content: center; width: auto; max-width: 260px; flex: 1 1 auto; padding: 0 10px; font-weight: 600; }
+@media (hover: hover) { .troca > button:not(:disabled):hover { background: var(--painel-2); } }
+.troca .nome { display: flex; align-items: center; justify-content: center; align-self: stretch; height: auto; width: auto; max-width: 260px; flex: 1 1 auto; padding: 0 10px; font-weight: 600; }
 .topo .bt, .topo .dd { flex: none; }
 .topo .dd-btn { gap: 6px; }
 .sinal { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: var(--canto-botao); }
@@ -32,13 +32,13 @@ body { container: app / size; }
 .topo .alto { color: var(--erro-texto); }
 
 /* página */
-.corpo { grid-area: corpo; overflow: auto; container: corpo / inline-size; padding: 8px 24px 24px; }
+.corpo { grid-area: corpo; overflow: auto; overscroll-behavior: contain; container: corpo / inline-size; padding: 8px 24px 24px; }
 .pagina { display: flex; flex-direction: column; gap: 14px; }
 
 /* transporte */
 .trans { grid-area: trans; background: var(--painel); display: flex; align-items: center; gap: 18px; padding: 0 24px; }
 .trans > * { flex: none; }
-.grava { width: 52px; height: 52px; border-radius: 50%; background: var(--gravar); display: grid; place-items: center; touch-action: manipulation; }
+.grava { width: 52px; height: 52px; border-radius: 50%; background: var(--gravar); display: grid; place-items: center; touch-action: none; }
 .grava::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--branco); }
 .grava.on { box-shadow: 0 0 0 4px var(--gravar-aro); }
 .grava.on::before { border-radius: 4px; }

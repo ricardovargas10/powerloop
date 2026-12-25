@@ -73,7 +73,7 @@ export function lista(base, cfg) {
       if (i >= 0) ativar((ativa + 1 + i) % n);
     }
   });
-  c.ouvir(document, "mousedown", e => { if (!raiz.contains(e.target)) fechar(false); });
+  c.ouvir(document, "pointerdown", e => { if (!raiz.contains(e.target)) fechar(false); });
   c.aoRemover(() => abertas.delete(fechar));
   (cfg.sinais || []).forEach(s => c.quando(s, atualizar));
   atualizar();

@@ -9,12 +9,14 @@
 .t-campo { display: flex; align-items: center; gap: 6px; cursor: text; }
 .t-input { width: 100%; font-weight: 600; background: none; border: 0; border-bottom: 1px solid transparent; padding: 2px 0; outline: none; text-overflow: ellipsis; }
 .t-campo .ic { width: 14px; height: 14px; color: var(--texto-3); opacity: 0; }
-.t-campo:hover .ic, .t-input:focus + .ic { opacity: 1; }
+.t-input:focus + .ic { opacity: 1; }
+@media (hover: hover) { .t-campo:hover .ic { opacity: 1; } }
+@media (hover: none) { .t-campo .ic { opacity: 1; } }
 .t-input:focus { border-color: var(--destaque); }
 .t-state { display: flex; align-items: center; gap: 8px; font-size: var(--letra-dica); color: var(--texto-3); }
 .t-inst { flex: none; }
 .t-inst .dd-btn { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; color: var(--texto-2); }
-.t-inst .dd-btn:hover { color: var(--texto); }
+@media (hover: hover) { .t-inst .dd-btn:hover { color: var(--texto); } }
 .t-inst .dd-btn .ic { width: 14px; height: 14px; }
 .t-inst .dd-panel { width: 170px; color: var(--texto); font-size: var(--letra-texto); }
 .track.rec .t-label { color: var(--erro-texto); }
@@ -25,7 +27,7 @@
 .playhead { display: none; position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--texto); left: calc(var(--pos, 0) * 100%); cursor: ew-resize; touch-action: none; }
 .playhead::before { content: ""; position: absolute; top: 0; bottom: 0; left: -7px; right: -7px; }
 .com-loop .playhead { display: block; }
-.com-loop .wave { cursor: pointer; touch-action: none; }
+.com-loop .wave { cursor: pointer; touch-action: pan-y; }      /* com o dedo: para os lados anda no loop, para cima e para baixo rola a página */
 .com-loop.gravando .wave { cursor: default; }
 .t-vol { display: flex; align-items: center; gap: 10px; }
 .t-vol .s { flex: none; }
@@ -48,10 +50,18 @@
 .track.cortando .w-alca { display: block; position: absolute; top: 0; bottom: 0; width: 24px; margin-left: -12px; cursor: ew-resize; z-index: 2; touch-action: none; }
 .w-alca::before { content: ""; position: absolute; left: 5px; right: 5px; top: 0; bottom: 0; background: var(--destaque); border-radius: var(--canto-tecla); }
 .w-alca.w-tr::before { left: 10px; right: 10px; background: var(--erro); border-radius: var(--canto-fino); }
+.toque .track.cortando .w-alca { width: 44px; margin-left: -22px; }
+.toque .w-alca::before { left: 15px; right: 15px; }
+/* as duas de um trecho crescem para fora dele: juntas, uma não cobre a outra */
+.toque .track.cortando .w-tr[data-q^="a"] { margin-left: -33px; }
+.toque .track.cortando .w-tr[data-q^="b"] { margin-left: -11px; }
+.toque .w-tr[data-q^="a"]::before { left: 31px; right: 9px; }
+.toque .w-tr[data-q^="b"]::before { left: 9px; right: 31px; }
 .w-alca:focus-visible { outline: 2px solid var(--texto); outline-offset: 0; border-radius: var(--canto-tecla); }
 .track.cortando .w-aparo { display: block; position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; background: repeating-linear-gradient(135deg, var(--onda-fundo-88) 0 6px, var(--onda-fundo-70) 6px 12px); }
+.toque .track.cortando .w-aparo { z-index: 3; }      /* o Restaurar de um trecho estreito fica por cima das alças */
 .w-aparo-x { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); pointer-events: auto; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--painel-2); }
-.w-aparo-x:hover { background: var(--erro); }
+@media (hover: hover) { .w-aparo-x:hover { background: var(--erro); } }
 .w-aparo-x .ic { width: 16px; height: 16px; }
 
 @container corpo (max-width: 1080px) {

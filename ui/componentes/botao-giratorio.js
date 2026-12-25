@@ -1,4 +1,6 @@
 // Botão giratório. valor = { id, ler, mudar, observar, texto } (veja valorDe em estado/estado.js)
+import { arrastavel } from "./arrastar.js";
+
 const NS = "http://www.w3.org/2000/svg";
 
 export function botaoGiratorio({ rotulo, valor, classes = "knob" }) {
@@ -39,13 +41,6 @@ export function botaoGiratorio({ rotulo, valor, classes = "knob" }) {
   });
 
   const parar = valor.observar(() => { const v = valor.ler(), texto = valor.texto(v); mostrar(v); leitura.textContent = texto; dial.setAttribute("aria-valuenow", Math.round(v)); dial.setAttribute("aria-valuetext", texto); });
-  dial.addEventListener("pointerdown", e => {
-    const y0 = e.clientY, v0 = valor.ler();
-    dial.setPointerCapture(e.pointerId);
-    const move = ev => valor.mudar(Math.max(0, Math.min(100, v0 + (y0 - ev.clientY) * .6)));
-    const solta = () => { dial.removeEventListener("pointermove", move); dial.removeEventListener("pointerup", solta); dial.removeEventListener("pointercancel", solta); };
-    dial.addEventListener("pointermove", move);
-    dial.addEventListener("pointerup", solta); dial.addEventListener("pointercancel", solta);
-  });
+  arrastavel(dial, e => { const y0 = e.clientY, v0 = valor.ler(); return { mover: ev => valor.mudar(Math.max(0, Math.min(100, v0 + (y0 - ev.clientY) * .6))) }; });
   return { el, remover() { parar(); el.remove(); } };
 }

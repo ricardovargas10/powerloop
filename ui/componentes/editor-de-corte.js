@@ -3,6 +3,7 @@ import { loop, naFaixa, noMarcador, enviarCorte, corteAutomatico, pedirDetalhe, 
 import { MAX_APAROS, moverAlca, valorDaAlca, novoAparo, aparado, duracao } from "../estado/corte.js";
 import { avisar } from "../estado/janelas.js";
 import { desenharOndaDeCorte } from "./onda.js";
+import { arrastavel } from "./arrastar.js";
 import { icone } from "./icones.js";
 import { T } from "../aparencia/textos.js";
 
@@ -10,7 +11,7 @@ export const naOnda = (w, e) => { const r = w.getBoundingClientRect(); return Ma
 
 export function editorDeCorte(c, f) {
   const t = c.el, q = s => t.querySelector(s), w = q(".wave"), trechos = q(".w-aparos"), agulha = q(".playhead");
-  let vista = { a: 0, b: 1 }, alvo = null, ultimoFim = null, arrastando = null, espera = null;
+  let vista = { a: 0, b: 1 }, alvo = null, ultimoFim = null, espera = null;
   const aberto = () => t.classList.contains("cortando");
   const mudou = () => naFaixa.avisa(f, "corte");
 
@@ -90,14 +91,11 @@ export function editorDeCorte(c, f) {
   }
   function ligarAlca(h) {
     const qual = h.dataset.q;
-    h.addEventListener("pointerdown", e => { e.preventDefault(); h.focus(); h.setPointerCapture(e.pointerId); arrastando = qual; f.ajustando = true; });
-    h.addEventListener("pointermove", e => {
-      if (arrastando !== qual) return;
+    arrastavel(h, e => {
+      e.preventDefault(); h.focus(); f.ajustando = true;
       const r = w.getBoundingClientRect();
-      mover(qual, vista.a + (e.clientX - r.left) / r.width * (vista.b - vista.a)); enviarCorte(f, false);
+      return { mover: ev => { mover(qual, vista.a + (ev.clientX - r.left) / r.width * (vista.b - vista.a)); enviarCorte(f, false); }, soltar: () => { f.ajustando = false; enviarCorte(f, true); } };
     });
-    const soltar = () => { if (arrastando !== qual) return; arrastando = null; f.ajustando = false; enviarCorte(f, true); };
-    h.addEventListener("pointerup", soltar); h.addEventListener("pointercancel", soltar);
     h.addEventListener("keydown", e => {
       if ((e.key === "Delete" || e.key === "Backspace") && qual !== "ini" && qual !== "fim") { e.preventDefault(); e.stopPropagation(); return restaurar(+qual.slice(1)); }
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -131,19 +129,15 @@ export function editorDeCorte(c, f) {
     } else zoom(e.deltaY < 0 ? 0.75 : 1.33, naOnda(w, e));
   }, { passive: false });
   // arrastar o fundo anda pela gravação; clicar sem arrastar leva o marcador até ali
-  c.ouvir(w, "pointerdown", e => {
+  c.aoRemover(arrastavel(w, e => {
     if (!aberto() || e.target.closest(".w-alca, .w-aparo-x, .playhead")) return;
-    e.preventDefault(); w.setPointerCapture(e.pointerId); w.classList.add("andando");
+    e.preventDefault(); w.classList.add("andando");
     const r = w.getBoundingClientRect(), x0 = e.clientX, v0 = { ...vista };
-    const move = ev => { const d = (x0 - ev.clientX) / r.width * (v0.b - v0.a); ver(v0.a + d, v0.b + d); };
-    const solta = ev => {
-      ["pointerup", "pointercancel"].forEach(n => w.removeEventListener(n, solta));
-      w.removeEventListener("pointermove", move); w.classList.remove("andando");
-      if (ev.type === "pointerup" && Math.abs(ev.clientX - x0) < 4 && loop.existe && !loop.gravando) levarMarcador(naOnda(w, ev), true);
+    return {
+      mover(ev) { const d = (x0 - ev.clientX) / r.width * (v0.b - v0.a); ver(v0.a + d, v0.b + d); },
+      soltar(ev, concluido) { w.classList.remove("andando"); if (concluido && Math.abs(ev.clientX - x0) < 4 && loop.existe && !loop.gravando) levarMarcador(naOnda(w, ev), true); }
     };
-    w.addEventListener("pointermove", move);
-    ["pointerup", "pointercancel"].forEach(n => w.addEventListener(n, solta));
-  });
+  }));
   function levarMarcador(x, enviar) {
     const g = vista.a + x * (vista.b - vista.a);
     if (enviar) alvo = g;                                    // o próximo Aparar nasce aqui

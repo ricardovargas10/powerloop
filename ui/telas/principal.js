@@ -13,6 +13,9 @@ function ligarInterface() {
   const raiz = document.documentElement;
   observar("interface.tamanho", () => { raiz.style.zoom = ler("interface.tamanho") / 100; });
   observar("interface.semAnimacao", () => raiz.classList.toggle("sem-animacao", !!ler("interface.semAnimacao")));
+  // com o dedo, as alças do corte ficam mais largas. O menu do navegador só existe onde há texto para copiar
+  addEventListener("pointerdown", e => raiz.classList.toggle("toque", e.pointerType === "touch"), true);
+  addEventListener("contextmenu", e => { if (!e.target.closest("input, pre, .pasta")) e.preventDefault(); });
 }
 
 export function telaPrincipal() {

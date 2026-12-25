@@ -7,7 +7,7 @@
 .aparelho .chave.on { background: var(--destaque); }
 .giros { display: flex; flex-wrap: wrap; gap: 20px 36px; justify-content: center; margin: auto 0; }
 .sobre-cor { background: rgba(0,0,0,.32); }
-.sobre-cor:not(:disabled):hover { background: rgba(0,0,0,.5); }
+@media (hover: hover) { .sobre-cor:not(:disabled):hover { background: rgba(0,0,0,.5); } }
 /* botão em anel */
 .arco .k-dial { width: 92px; height: 92px; }
 .arco .k-dial svg { fill: none; stroke-width: 7; transform: rotate(135deg); }

@@ -32,9 +32,23 @@
     $$(".botoes, .giros", raiz).filter(visivel).forEach(g => { const l = $$(".k-label", g).map(x => { const n = document.createRange(); n.selectNodeContents(x); return [x, n.getBoundingClientRect()]; }); l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, s]) => { if (Math.min(p.right, s.right) - Math.max(p.left, s.left) > -2 && Math.min(p.bottom, s.bottom) - Math.max(p.top, s.top) > 1) r.push("rótulos encostados: " + a.textContent + " / " + b.textContent); })); });
     return r;
   }
+  // toque: em volta do meio de cada controle, 40 px que respondem a ele. O sequenciador tem 16 casas por linha, e o menu do celular deitado, 10 páginas em 390 px
+  const PARA_TOCAR = "button, .t-campo, input[type=range], .k-dial, .w-alca";
+  function confereToque(raiz) {
+    const z = TAMANHO / 100, r = [];
+    for (const e of $$(PARA_TOCAR, raiz)) {
+      if (!visivel(e) || e.disabled || e.matches(".cell, .mini-corpo") || e.closest(".previa")) continue;
+      e.scrollIntoView({ block: "center", inline: "center" });
+      const q = caixa(e), x = q.left + q.width / 2, y = q.top + q.height / 2, minimo = (e.closest(".nav") && innerHeight <= 420 ? 34 : 39) * z - 1;
+      const vai = (a, b) => { let n = 0; for (; n < 40 * z; n++) { const p = document.elementFromPoint(x + a * n, y + b * n); if (!p || !e.contains(p)) break; } return n; };      // até onde responde, a partir do meio
+      const largura = vai(-1, 0) + vai(1, 0), altura = vai(0, -1) + vai(0, 1);
+      if (largura < (e.matches(".w-tr") ? 24 : minimo) || altura < minimo) r.push(`toque estreito: ${nome(e)} (${largura} × ${altura})`);
+    }
+    return r;
+  }
   // janelas flutuantes: inteiras e no centro
   function confereJanela(qual) {
-    const el = E(qual).querySelector(".modal-box"), q = caixa(el), W = innerWidth, H = innerHeight, r = confere(el);
+    const el = E(qual).querySelector(".modal-box"), q = caixa(el), W = innerWidth, H = innerHeight, r = confere(el).concat(confereToque(el)); el.scrollTop = 0;
     if (q.left < 0 || q.top < 0 || q.right > W || q.bottom > H) r.push("não cabe");
     if (Math.abs((q.left + q.right) / 2 - W / 2) > 1 || Math.abs((q.top + q.bottom) / 2 - H / 2) > 1) r.push("fora do centro");
     return r.map(x => qual + ", " + x);
@@ -58,18 +72,19 @@
       while (!MOTOR.pronto) await espera(10);
       const { ir } = await import("/estado/navegacao.js");
       await document.fonts.ready; await espera(100);
-      anota("estrutura", [".nav", ".topo", ".trans"].flatMap(s => confere(document.querySelector(s)))); r.push(...confereListas(document.querySelector(".topo"), "barra"));
+      anota("estrutura", [".nav", ".topo", ".trans"].flatMap(s => [...confere(document.querySelector(s)), ...confereToque(document.querySelector(s))])); r.push(...confereListas(document.querySelector(".topo"), "barra"));
       const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets:todos", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "ajuda", "mais"];
       for (const p of PAGINAS) {
         ir(...p.split(":")); await espera(15);
         const pagina = document.querySelector(`.pagina:not([hidden])`);
-        anota(p, confere(pagina)); r.push(...confereListas(pagina, p));
+        anota(p, [...confere(pagina), ...confereToque(pagina)]); r.push(...confereListas(pagina, p));
         const q = $$(".pagina > *", document).filter(visivel).pop(), corpo = document.querySelector(".corpo"); corpo.scrollTop = 1e6;
         if (q && caixa(q).bottom > caixa(corpo).bottom + 1) r.push(p + ": o fim da página não aparece"); corpo.scrollTop = 0;
       }
       ir("loops"); await espera(15); E("tracks").querySelector(".b-cut").click(); E("tracks").querySelector(".b-aparar").click(); await espera(40); anota("editando", confere(E("tracks").firstElementChild));
+      document.documentElement.classList.add("toque"); anota("editando com o dedo", [...confere(E("tracks").firstElementChild), ...confereToque(E("tracks").firstElementChild)]); document.documentElement.classList.remove("toque");
       E("btnNovo").click(); anota("loop novo", confere(document.querySelector(".cabeca"))); E("novoNao").click();
-      ir("timbre"); for (const b of $$("[data-pedal]")) { b.click(); await espera(5); anota("pedal " + b.dataset.pedal, confere(E("destaque"))); } anota("todos os pedais", confere(E("cadeia").parentElement)); document.querySelector(".elo-amp").click(); await espera(5); anota("amplificador", confere(E("destaque")));
+      ir("timbre"); for (const b of $$("[data-pedal]")) { b.click(); await espera(5); anota("pedal " + b.dataset.pedal, [...confere(E("destaque")), ...confereToque(E("destaque"))]); } anota("todos os pedais", confere(E("cadeia").parentElement)); document.querySelector(".elo-amp").click(); await espera(5); anota("amplificador", confere(E("destaque")));
       ir("palco"); await espera(15); anota("palco com todos os pedais", confere(document.querySelector(".palco")));
       const pr = document.querySelector("#presetList, [data-e=presetList]"); const acao = (lugar, titulo) => { lugar.querySelector(".mais-acoes .dd-btn").click(); [...lugar.querySelectorAll(".dd-opt")].find(o => o.textContent.startsWith(titulo)).click(); };
       for (const [pagina, qual] of [["presets:todos", () => pr.children[6]], ["biblioteca:loops", () => E("loopList").firstElementChild]]) { ir(...pagina.split(":")); await espera(10); const l = qual(); for (const x of ["Excluir", "Renomear", "Substituir"]) { acao(l, x); anota(`${pagina}, ${x}`, confere(l)); l.querySelector('[data-a="nao"]').click(); } }
@@ -79,7 +94,7 @@
       ir("ajuda"); await espera(15); document.querySelectorAll(".ajuda .topico-nome").forEach(b => b.click()); await espera(15); anota("ajuda aberta", confere(document.querySelector('[data-pagina="ajuda"]')));
       ir("ajustes", "sobre"); await espera(15); MOTOR.emitir("backupAberto", { nome: "x", criado: 1766000000000, presets: 12, loops: 34 }); anota("restaurar backup", confere(document.querySelector('[data-secao="sobre"]')));
       E("abrirInicio").click(); for (const n of [1, 2, 3]) { await espera(15); r.push(...confereJanela("inicio").map(x => `etapa ${n}, ${x}`)); if (n < 3) E("continuar").click(); } E("continuar").click();
-      E("verLicencas").click(); for (let i = 0; i < 300 && !E("licencas").querySelector(".topico"); i++) await espera(10); r.push(...confereJanela("licencas")); E("licencas").querySelector(".topico-nome").click(); r.push(...confereJanela("licencas")); E("licencas").querySelector('[data-e="fechar"]').click();
+      E("toast").hidden = true; E("verLicencas").click(); for (let i = 0; i < 300 && !E("licencas").querySelector(".topico"); i++) await espera(10); r.push(...confereJanela("licencas")); E("licencas").querySelector(".topico-nome").click(); r.push(...confereJanela("licencas")); E("licencas").querySelector('[data-e="fechar"]').click();
       MOTOR.emitir("aviso", "loop-ja-existe"); const av = caixa(E("toast")); if (av.left < 0 || av.right > innerWidth || av.bottom > caixa(document.querySelector(".trans")).top + 1) r.push("aviso por cima do transporte ou fora da janela");
     } catch (e) { r.push("parou: " + e.message + " " + String(e.stack).split("\n")[1]); }
     MOTOR.erros.forEach(e => r.push("erro na página: " + e));

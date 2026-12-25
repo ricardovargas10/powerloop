@@ -13,6 +13,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.7] - 2026-12-25
+
+### Novo
+- **Controle por toque** em todas as páginas, com área de toque ampliada nos controles pequenos e nas alças de edição.
+
+### Alterado
+- Palco em monitor vertical: uma faixa por linha, com a onda na largura total.
+- Palco em monitores grandes: cartões com altura limitada.
+- Edição de loop em telas estreitas: controles de zoom agrupados.
+
+### Corrigido
+- Rolagem da página iniciada sobre a onda movia o marcador de tempo.
+- Segundo toque durante um ajuste alterava o valor.
+- Menu do navegador exibido ao clicar com o botão direito ou ao manter o toque.
+- Zoom acidental com dois dedos ou toque duplo.
+
 ## [0.4.6] - 2026-12-24
 
 ### Novo

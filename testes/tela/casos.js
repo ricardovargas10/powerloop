@@ -332,6 +332,19 @@
       t.igual("gravando: travado", MOTOR.comandos("loop.posicao"), []);
     }],
 
+    ["Toque: rolar a página não leva o marcador, e um segundo dedo não atrapalha", "cena=cheia", async t => {
+      const dedo = (el, tipo, x, y, id = 1) => el.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, button: 0, pointerId: id, pointerType: "touch", clientX: x, clientY: y }));
+      vai("loops"); MOTOR.emitir("transporte", MOTOR.transporte({ faixas: MOTOR.transporte().faixas.map(f => f.id === 3 ? { ...f, estado: "parada" } : f) }));
+      const w = faixa(1).querySelector(".wave"), r = w.getBoundingClientRect(), pos = () => +$("#tracks").style.getPropertyValue("--pos"), em = x => r.left + r.width * x, y = r.top + 10; MOTOR.limpar();
+      dedo(w, "pointerdown", em(.8), y); t.igual("encostar não move", pos(), .25); dedo(w, "pointercancel", em(.8), y + 40); t.igual("rolou: nada mudou", [pos(), MOTOR.comandos("loop.posicao")], [.25, []]);
+      dedo(w, "pointerdown", em(.8), y); dedo(w, "pointerup", em(.8), y); t.ok("tocar leva até ali", Math.abs(MOTOR.ultimo["loop.posicao"] - .8) < .01, MOTOR.ultimo["loop.posicao"]);
+      dedo(w, "pointerdown", em(.2), y); dedo(w, "pointerdown", em(.9), y, 2); dedo(w, "pointermove", em(.95), y, 2); dedo(w, "pointermove", em(.4), y); dedo(w, "pointerup", em(.95), y, 2); dedo(w, "pointerup", em(.4), y); t.ok("arrastar segue o primeiro dedo", Math.abs(MOTOR.ultimo["loop.posicao"] - .4) < .01, MOTOR.ultimo["loop.posicao"]);
+      const d = $('.knob[data-p="rev.mix"] .k-dial'), antes = MOTOR.param["rev.mix"]; dedo(d, "pointerdown", 0, 200); dedo(d, "pointerdown", 0, 400, 2); dedo(d, "pointermove", 0, 390, 2); dedo(d, "pointermove", 0, 190); dedo(d, "pointerup", 0, 190); await espera(40); t.ok("botão giratório também", Math.abs(MOTOR.param["rev.mix"] - antes - 6) < .1, MOTOR.param["rev.mix"] - antes);
+      t.ok("alças mais largas com o dedo", document.documentElement.classList.contains("toque")); aponta(d, "pointerdown"); aponta(d, "pointerup"); t.ok("e normais com o mouse", !document.documentElement.classList.contains("toque"));
+      const menu = el => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true }); el.dispatchEvent(e); return e.defaultPrevented; }; t.igual("segurar o dedo não abre o menu do navegador, só em texto", [menu(w), menu($("#presetNome")), menu(faixa(1).querySelector(".t-input"))], [true, true, false]);
+      $("#ddInst .dd-btn").click(); dedo(w, "pointerdown", em(.5), y); dedo(w, "pointercancel", em(.5), y); t.ok("tocar fora fecha a lista", $("#ddInst .dd-panel").hidden);
+    }],
+
     ["Corte: início, aparar e restaurar", "cena=cheia", async t => {
       vai("loops");
       faixa(1).querySelector(".b-cut").click(); t.ok("abriu", faixa(1).classList.contains("cortando"));
