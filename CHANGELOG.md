@@ -13,6 +13,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.13] - 2026-12-25
+
+### Novo
+- **8 presets de fábrica**: Limpo, Blues, Rock, Solo, Limpo com Chorus, Funk, Ambiente e Baixo, com volume nivelado. Em listas existentes, entram no final.
+- **Indicação de preset alterado** na barra superior, no Palco e na página Presets.
+- **Salvar preset** sem sair da página, com Substituir e Salvar como novo.
+- **Desfazer** ao trocar de preset com alterações e ao substituir um preset.
+- Preset em uso restaurado ao iniciar.
+
+### Alterado
+- **Conteúdo do preset**: pedais, amplificador e instrumento. Bateria, andamento e voz não mudam ao trocar de preset, inclusive nos presets já salvos.
+
 ## [0.4.12] - 2026-12-25
 
 ### Novo

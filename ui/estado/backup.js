@@ -3,7 +3,7 @@ import { cmd, ouvir } from "./ponte.js";
 import { sinal } from "./sinal.js";
 import { avisar } from "./janelas.js";
 import { guardarAgora, lerSalvos } from "./salvos.js";
-import { predefinicoes } from "./predefinicoes.js";
+import { marcarRecebidos } from "./predefinicoes.js";
 import { lerAtalhos } from "./atalhos.js";
 import { T } from "../aparencia/textos.js";
 
@@ -25,7 +25,7 @@ ouvir("backupExportado", nome => avisar(B.exportado(nome)));
 // o que o arquivo não traz volta ao padrão: ele substitui tudo
 ouvir("dadosRestaurados", d => {
   d = { atalhos: "{}", atalhosGlobais: "{}", predefinicoes: "[]", ...d };
-  predefinicoes.emUso = -1;
+  if (!d.fabrica) d.fabrica = marcarRecebidos();             // backup de antes da 0.4.13: a lista fica como ele guardou, sem os presets de fábrica
   lerAtalhos(d); lerSalvos(d);
   avisar(B.restaurado);
 });

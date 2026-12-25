@@ -1,12 +1,12 @@
 // Barra superior: preset em uso, nível de entrada, instrumento, latência e afinador.
-import { componente } from "./componente.js";
+import { componente, marcaDeAlterado } from "./componente.js";
 import { lista, campoLista } from "./lista.js";
 import { medidor } from "./medidor.js";
 import { icone } from "./icones.js";
 import { ler, mudar, observar } from "../estado/estado.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
 import { naSituacao, nosAparelhos, latencia } from "../estado/aparelhos.js";
-import { predefinicoes, nasPredefinicoes, usarVizinho } from "../estado/predefinicoes.js";
+import { predefinicoes, nasPredefinicoes, naAlteracao, usarVizinho } from "../estado/predefinicoes.js";
 import { abrir } from "../estado/janelas.js";
 import { ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
@@ -16,7 +16,7 @@ const html = () => `
 <header class="topo">
   <div class="troca">
     <button data-e="presetAnterior" aria-label="${B.anterior}" title="${B.anterior}">${icone("anterior")}</button>
-    <button class="nome" data-e="presetNome" title="${B.escolher}"><span class="corta"></span></button>
+    <button class="nome" data-e="presetNome" title="${B.escolher}"><span class="corta"></span>${marcaDeAlterado}</button>
     <button data-e="presetProximo" aria-label="${B.proximo}" title="${B.proximo}">${icone("proximo")}</button>
   </div>
   <button class="bt so-largo" data-e="presetSalvar" title="${B.dicaSalvar}">${B.salvar}</button>
@@ -41,12 +41,13 @@ export function barra() {
     nome.textContent = l[emUso] ? l[emUso].nome : B.nenhum;
     c.$("presetAnterior").disabled = c.$("presetProximo").disabled = !l.length;
   }
-  c.quando(nasPredefinicoes, preset);
-  preset();
+  const marcar = () => { c.$("alterado").hidden = !predefinicoes.alterado; };
+  c.quando(nasPredefinicoes, preset); c.quando(naAlteracao, marcar);
+  preset(); marcar();
   c.ouvir(c.$("presetAnterior"), "click", () => usarVizinho(-1));
   c.ouvir(c.$("presetProximo"), "click", () => usarVizinho(1));
   c.ouvir(c.$("presetNome"), "click", () => ir("presets"));
-  c.ouvir(c.$("presetSalvar"), "click", () => ir("presets", "", true));
+  c.ouvir(c.$("presetSalvar"), "click", () => abrir("salvar"));
 
   function mostrarAtraso() {
     const { texto, cor, nivel } = latencia();

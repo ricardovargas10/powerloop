@@ -23,6 +23,10 @@ input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; heigh
 .nivel.cheio i { background: var(--erro); }
 .key { font-size: var(--letra-tecla); font-weight: 500; opacity: .8; border: 1px solid rgba(255,255,255,.28); border-radius: var(--canto-tecla); padding: 0 6px; white-space: nowrap; }
 
+/* preset em uso com alterações não salvas */
+.alterado { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--destaque); }
+.preset.on .alterado { background: var(--sobre-destaque); margin-right: auto; }
+
 /* listas que abrem no campo (listbox) */
 .dd { position: relative; }
 .dd-btn .dd-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,37 +1,86 @@
-// Presets: a lista salva, o que está em uso, favoritos e arquivos para levar a outro computador.
-// Cada um: { id, nome, estado, criado, alterado, favorito }. Até a 0.4.3 só havia nome e estado.
-import { som, aplicar } from "./som.js";
+// Presets: a lista salva, o que está em uso, se o som mudou desde então, favoritos, os de fábrica e arquivos para levar a outro computador.
+// Cada um: { id, nome, estado, criado, alterado, favorito }. Até a 0.4.3 só havia nome e estado. O estado é só o som do instrumento (veja som.js).
+import { somDoInstrumento, aplicarInstrumento, soDoInstrumento, igualAo, deFabrica } from "./som.js";
+import { ler, mudar, aoMudar } from "./estado.js";
+import { PRESETS_DE_FABRICA } from "./presets-de-fabrica.js";
 import { VERSAO, guardar, abrirTexto, salvarArquivo, abrirArquivos } from "./guardar.js";
-import { INSTRUMENTOS, PEDAIS } from "./parametros.js";
+import { INSTRUMENTOS, PEDAIS, PARAMETROS } from "./parametros.js";
 import { avisar } from "./janelas.js";
 import { ouvir } from "./ponte.js";
 import { sinal } from "./sinal.js";
 import { T } from "../aparencia/textos.js";
 
 const P = T.presets, EXTENSAO = "powerpreset";
-export const predefinicoes = { lista: [], emUso: -1 };
-export const nasPredefinicoes = sinal();
-function mudou() { guardar("predefinicoes", predefinicoes.lista); nasPredefinicoes.avisa(); }
+export const predefinicoes = { lista: [], emUso: -1, alterado: false };      // alterado: o som de agora não é mais o do preset em uso
+export const nasPredefinicoes = sinal(), naAlteracao = sinal();
+const atual = () => predefinicoes.lista[predefinicoes.emUso];
+// o som logo depois de carregar ou salvar: um preset antigo não tem o valor de todos os controles, e a mudança neles também conta
+let base = "";
+const foto = () => JSON.stringify(somDoInstrumento());
+function conferir() {
+  const agora = !!atual() && (!igualAo(atual().estado) || (!!base && base !== foto()));
+  if (agora === predefinicoes.alterado) return;
+  predefinicoes.alterado = agora;
+  naAlteracao.avisa();
+}
+let trocando = false;                                        // carregando um preset, confere uma vez só, no fim
+aoMudar.ouvir(() => { if (!trocando) conferir(); });
+function trocarSom(estado) { trocando = true; aplicarInstrumento(estado); trocando = false; }
+function emUsoAgora(i) { predefinicoes.emUso = i; mudar("geral.preset", atual() ? atual().id : ""); conferir(); }
+
+function mudou() { guardar("predefinicoes", predefinicoes.lista); emUsoAgora(predefinicoes.emUso); nasPredefinicoes.avisa(); }
 
 const novo = (nome, estado) => ({ id: crypto.randomUUID(), nome, estado, criado: Date.now(), alterado: Date.now() });
 function alterar(i, mudancas) { Object.assign(predefinicoes.lista[i], mudancas, { alterado: Date.now() }); mudou(); }
 export const pedaisDo = p => PEDAIS.filter(x => p.estado && p.estado.pedais && p.estado.pedais[x.id + ".on"]);
 export const instrumentoDo = p => { const i = p.estado && p.estado.grupos && p.estado.grupos.instrumento; return INSTRUMENTOS[i] ? i : 0; };
 
-export function lerPresets(texto) {
+// recebidos: os de fábrica que já entraram na lista deste computador. O que a pessoa excluiu não volta sozinho
+export function lerPresets(texto, recebidos) {
   const lista = abrirTexto(texto);
-  if (!Array.isArray(lista)) return;
-  predefinicoes.lista = lista.filter(p => p && p.nome !== undefined);
-  const semId = predefinicoes.lista.filter(p => !p.id);
+  if (texto && !Array.isArray(lista)) return;                // arquivo estragado: nada é gravado por cima
+  predefinicoes.lista = (lista || []).filter(p => p && p.nome !== undefined);
+  const semId = predefinicoes.lista.filter(p => !p.id), ja = abrirTexto(recebidos) || [], novos = PRESETS_DE_FABRICA.filter(p => !ja.includes(p.id) && !temId(p.id));
   semId.forEach(p => { p.id = crypto.randomUUID(); });
-  if (semId.length) guardar("predefinicoes", predefinicoes.lista);
+  novos.forEach(incluirDeFabrica);
+  if (novos.length) marcarRecebidos();
+  if (semId.length || novos.length) guardar("predefinicoes", predefinicoes.lista);
+}
+// ao abrir, depois de o som e os ajustes voltarem: qual preset estava em uso
+export function retomarPreset() {
+  const i = predefinicoes.lista.findIndex(p => p.id === ler("geral.preset"));
+  base = i >= 0 && igualAo(predefinicoes.lista[i].estado) ? foto() : "";
+  emUsoAgora(i);
 }
 
+// ---------- de fábrica ----------
+const temId = id => predefinicoes.lista.some(p => p.id === id);
+export function marcarRecebidos() { const ids = PRESETS_DE_FABRICA.map(p => p.id); guardar("fabrica", ids); return JSON.stringify(ids); }
+// o estado inteiro, no formato de um preset salvo
+function estadoDeFabrica({ instrumento, pedais, valores }) {
+  const st = { versao: VERSAO, knobs: {}, grupos: { instrumento }, pedais: { "amp.on": true }, cadeia: pedais };
+  for (const { id, salvo, pedal, fabrica } of Object.values(PARAMETROS)) if (pedal) st.pedais[id] = pedais.includes(id.slice(0, -3)); else if ((salvo === "knobs" || salvo === "grupos") && !/^(voz|bateria)/.test(id)) st[salvo][id] = valores[id] ?? fabrica;
+  return st;
+}
+const incluirDeFabrica = p => { predefinicoes.lista.push({ ...novo(nomeLivre(p.nome), estadoDeFabrica(p)), id: p.id }); };
+export const faltamDeFabrica = () => PRESETS_DE_FABRICA.filter(p => !temId(p.id));
+export function adicionarDeFabrica() {
+  const novos = faltamDeFabrica(), antes = predefinicoes.lista.length;
+  novos.forEach(incluirDeFabrica);
+  mudou();
+  avisar(P.adicionados(predefinicoes.lista.slice(antes).map(p => p.nome)));
+}
+
+// ---------- usar e salvar ----------
+// o som que sai e não está em nenhum preset pode voltar pelo Desfazer
 export function usar(i) {
-  if (!predefinicoes.lista[i]) return;
-  aplicar(predefinicoes.lista[i].estado);
-  predefinicoes.emUso = i;
+  const p = predefinicoes, novoEmUso = p.lista[i];
+  if (!novoEmUso) return;
+  const saindo = atual(), perde = saindo ? p.alterado : !deFabrica() && !p.lista.some(x => igualAo(x.estado)), antes = perde && somDoInstrumento(), baseAntes = base;
+  trocarSom(novoEmUso.estado); base = foto();
+  emUsoAgora(i);
   nasPredefinicoes.avisa();
+  if (perde) avisar(saindo ? P.descartadas(saindo.nome) : P.somDescartado, () => { trocarSom(antes); base = baseAntes; emUsoAgora(p.lista.indexOf(saindo)); nasPredefinicoes.avisa(); });
 }
 // dois presets nunca têm o mesmo nome, nem mudando só as maiúsculas. menos: a posição do próprio, ao renomear
 const jaTem = (nome, menos) => predefinicoes.lista.some((p, i) => i !== menos && String(p.nome).toLowerCase() === nome.toLowerCase());
@@ -42,16 +91,22 @@ export function salvarSom(nome) {
   const p = predefinicoes;
   nome = (nome || "").trim() || proximoSemNome();
   if (jaTem(nome)) { avisar(P.jaExiste); return false; }
-  p.lista.push(novo(nome, som()));
-  p.emUso = p.lista.length - 1;
+  p.lista.push(novo(nome, somDoInstrumento()));
+  p.emUso = p.lista.length - 1; base = foto();
   mudou();
   avisar(P.salva(nome));
   return true;
 }
 export function atualizarSom(i) {
-  predefinicoes.emUso = i;
-  alterar(i, { estado: som() });
-  avisar(P.atualizada(predefinicoes.lista[i].nome));
+  const p = predefinicoes.lista[i], { estado } = p, saindo = atual(), baseAntes = base;
+  predefinicoes.emUso = i; base = foto();
+  alterar(i, { estado: somDoInstrumento() });
+  avisar(P.atualizada(p.nome), () => {                       // Desfazer: o preset volta ao que era; o som de agora continua
+    const lugar = predefinicoes.lista.indexOf(p);
+    if (lugar < 0) return;
+    predefinicoes.emUso = predefinicoes.lista.indexOf(saindo); base = baseAntes;
+    alterar(lugar, { estado });
+  });
 }
 // o preset vizinho na lista, dando a volta; sem nenhum em uso, começa por uma das pontas
 export function usarVizinho(passo) {
@@ -81,7 +136,7 @@ export function excluirSom(i) {
 // ---------- arquivos ----------
 // { powerloop: "presets", versao, presets: [{ nome, estado }] }
 export function exportarSom(i) {
-  const { nome, estado } = predefinicoes.lista[i];
+  const nome = predefinicoes.lista[i].nome, estado = soDoInstrumento(predefinicoes.lista[i].estado || {});
   salvarArquivo(P.exportar, nome, EXTENSAO, JSON.stringify({ powerloop: "presets", versao: VERSAO, presets: [{ nome, estado }] }, null, 1));
 }
 ouvir("arquivoSalvo", nome => avisar(P.exportada(nome)));
@@ -90,8 +145,7 @@ const objeto = x => x && typeof x === "object" && !Array.isArray(x) ? x : null;
 // só o que faz parte de um som. Os valores são conferidos um a um quando ele é carregado
 function limpo(e) {
   if (!objeto(e) || !objeto(e.pedais)) return null;
-  return { versao: VERSAO, knobs: objeto(e.knobs) || {}, grupos: objeto(e.grupos) || {}, pedais: e.pedais,
-    ...(Array.isArray(e.padrao) ? { padrao: e.padrao } : {}), ...(+e.bpm ? { bpm: +e.bpm } : {}), ...(Array.isArray(e.cadeia) ? { cadeia: e.cadeia } : {}) };
+  return soDoInstrumento({ ...e, knobs: objeto(e.knobs), grupos: objeto(e.grupos) });
 }
 function nomeLivre(nome) {
   let livre = nome;

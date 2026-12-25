@@ -30,6 +30,10 @@
 .sinal-entrada .xs:empty { display: none; }
 .sinal-entrada .nivel { display: block; width: 100%; height: 12px; border-radius: 6px; }
 .sinal-entrada.tem .t3 { color: var(--certo); }
+/* salvar preset */
+.sv-box .ajuste { margin-top: 18px; }
+.sv-novo { display: flex; gap: 10px; margin-top: 18px; }
+.sv-box .ajuste:not([hidden]) + .sv-novo { margin-top: 0; padding-top: 18px; border-top: 1px solid var(--linha); }
 /* licenças */
 .li-box { width: 720px; }
 .li-box pre { font: 400 var(--letra-dica)/1.5 var(--letra); color: var(--texto-2); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
@@ -40,6 +44,6 @@
 .sc-box .m-row .bt { background: var(--linha); }
 .sc-valor { white-space: nowrap; width: 72px; flex: none; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sc-box .m-new { margin: 14px 0 0; }
-@container app (max-width: 480px) { .modal-box { padding: 18px; } .in-box .regua { grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; } .in-box .regua input { grid-column: 1 / -1; grid-row: 2; } .sc-box .m-row { gap: 8px; padding: 12px; } .sc-valor { width: 64px; } }
+@container app (max-width: 480px) { .modal-box { padding: 18px; } .sv-novo { flex-direction: column; } .sv-novo .escreve { flex: none; } .in-box .regua { grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; } .in-box .regua input { grid-column: 1 / -1; grid-row: 2; } .sc-box .m-row { gap: 8px; padding: 12px; } .sc-valor { width: 64px; } }
 @container app (max-width: 340px) { .in-box .ajuste.curto { grid-template-columns: minmax(0,1fr); } }
 @container app (max-height: 520px) { .af-nota { font-size: 72px; } .af-escala { height: 40px; margin-top: 12px; } .af-pe { margin-top: 10px; } }

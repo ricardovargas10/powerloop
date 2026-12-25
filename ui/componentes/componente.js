@@ -3,6 +3,7 @@
 import { observar, mudar, ler, valorDe } from "../estado/estado.js";
 import { teclaDe, nosAtalhos } from "../estado/atalhos.js";
 import { botaoGiratorio } from "./botao-giratorio.js";
+import { T } from "../aparencia/textos.js";
 
 export const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export function elemento(html) {
@@ -38,6 +39,9 @@ export function ligarGrupos(c) {
     c.observar(id, () => itens.forEach(b => { const on = +b.dataset.v === ler(id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }));
   });
 }
+
+// ponto ao lado do nome do preset em uso, quando o som mudou desde que ele foi carregado ou salvo
+export const marcaDeAlterado = `<i class="alterado" data-e="alterado" role="img" aria-label="${T.presets.alterado}" title="${T.presets.alterado}" hidden></i>`;
 
 // a tecla de uma ação, ao lado do nome do botão. Todas são atualizadas juntas quando um atalho muda
 export const tecla = acao => `<span class="key" data-atalho="${acao}"${teclaDe(acao) ? "" : " hidden"}>${esc(teclaDe(acao))}</span>`;

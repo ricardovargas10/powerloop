@@ -37,7 +37,7 @@ export function janelaInicio() {
   }
   const irPara = n => { etapa = n; mostrar(); c.$("continuar").focus(); };
   c.ouvir(c.$("voltar"), "click", () => irPara(etapa - 1));
-  c.ouvir(c.$("continuar"), "click", () => { if (etapa < ETAPAS.length - 1) return irPara(etapa + 1); fechar(); avisar(I.concluida); });
+  c.ouvir(c.$("continuar"), "click", () => { if (etapa < ETAPAS.length - 1) return irPara(etapa + 1); const texto = ler("geral.configurado") ? I.concluida : I.primeira; fechar(); avisar(texto); });
   c.aoMostrar((aberta, estava) => { if (aberta && !estava) irPara(0); else if (!aberta && estava) mudar("geral.configurado", 1); });
   mostrar();
   return c;

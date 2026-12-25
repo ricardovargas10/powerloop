@@ -51,12 +51,12 @@
     ["Salvar um preset, mudar tudo e voltar", "", async t => {
       gira('.knob[data-p="dist.drive"]', 40); pisa("fuzz"); $$('[data-grupo="eco.modo"] button')[2].click(); await espera(60);
       const antes = { ...MOTOR.param };
-      $("#presetSalvar").click(); await teclado("presetName"); t.igual("abre os Presets, com o campo pronto", [pagina(), document.activeElement.dataset.e], ["presets", "presetName"]); escreve($("#presetName"), "Teste"); $("#presetAdd").click();
+      $("#presetSalvar").click(); await teclado("presetName"); t.igual("abre a janela, com o campo pronto", [$("#salvar").hidden, document.activeElement.dataset.e], [false, "presetName"]); escreve($("#presetName"), "Teste"); $("#presetAdd").click();
       const salvo = MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes").pop();
       t.igual("nome salvo", JSON.parse(salvo.valor).map(p => p.nome), ["Teste"]);
       t.igual("nome na barra", $("#presetNome").textContent, "Teste"); t.ok("o campo solta o teclado", document.activeElement === document.body);
       gira('.knob[data-p="dist.drive"]', -90); regua("voz.eco", 40); pisa("fuzz"); pisa("mola"); pisa("gate"); $$('[data-grupo="eco.modo"] button')[0].click(); $("#ampPower").click(); await espera(60);
-      t.ok("mudou", JSON.stringify(antes) !== JSON.stringify(MOTOR.param));
+      t.ok("mudou", JSON.stringify(antes) !== JSON.stringify(MOTOR.param)); antes["voz.eco"] = MOTOR.param["voz.eco"];
       tecla("F1", "F1"); await espera(60);
       t.igual("voltou igual", Object.keys(antes).filter(id => Math.abs(antes[id] - MOTOR.param[id]) > 0.05).map(id => `${id}: ${antes[id]} → ${MOTOR.param[id]}`), []);
     }],
@@ -90,7 +90,7 @@
       for (const [nome, texto] of [["vazio", ""], ["texto", "oi"], ["lista", "[]"], ["outro.json", { a: 1 }], ["sem som", { powerloop: "presets", versao: 1, presets: [{ nome: "x" }, null, 3] }]]) { traz([nome, texto]); t.igual(nome, [nomes().length, aviso().includes("Arquivo de preset inválido: " + nome)], [11, true]); }
       traz(["novo.powerpreset", { ...bom("Futuro"), versao: 2 }]); t.igual("de uma versão mais nova", [nomes().length, aviso().includes("Arquivo de uma versão mais recente do PowerLoop: novo.powerpreset")], [11, true]);
       traz(["d.powerpreset", bom("<img src=x onerror=erro()>" + "a".repeat(90), { knobs: { "wah.sens": "muito", "rev.mix": 999, inventado: 5 }, grupos: { instrumento: 77, "wah.modo": -4, bateriaEstilo: "x" }, padrao: ["1"], bpm: 99999, cadeia: ["nada", "wah"] })]);
-      t.igual("texto, e não código", [nomes().length, nomes()[11].length, $$("#presetList img").length], [12, 60, 0]); $$("#presetList .cartao")[11].querySelector('[data-a="usar"]').click(); await espera(60); t.igual("valores fora da faixa são corrigidos", [MOTOR.param["rev.mix"], MOTOR.param["wah.modo"], MOTOR.ultimo["bateria.bpm"], MOTOR.param["wah.on"]], [100, 0, 240, 1]); t.igual("sem erros", MOTOR.erros, []);
+      t.igual("texto, e não código", [nomes().length, nomes()[11].length, $$("#presetList img").length], [12, 60, 0]); $$("#presetList .cartao")[11].querySelector('[data-a="usar"]').click(); await espera(60); t.igual("valores fora da faixa são corrigidos", [MOTOR.param["rev.mix"], MOTOR.param["wah.modo"], MOTOR.ultimo["bateria.bpm"], MOTOR.param["wah.on"]], [100, 0, 92, 1]); t.igual("sem erros", MOTOR.erros, []);
     }],
 
     ["Presets antigos ganham identificação, sem mudar o resto", "salvos=antigo", async t => {
@@ -153,7 +153,7 @@
       segue(); t.igual("etapa 2", titulo(), "Etapa 2 de 3: Selecione a saída"); q("#ddSaida .dd-btn").click(); [...J.querySelectorAll(alvo("#ddSaida .dd-opt"))][2].click(); t.igual("saída", MOTOR.ultimo.saida, "Alto-falantes (Placa de som)"); t.ok("a mesma nos Ajustes", $('[data-secao="audio"] #ddSaida').textContent.includes("Alto-falantes"));
       q("#testarSaida").click(); t.igual("teste de saída", MOTOR.comandos("saida.teste").length, 1); escreve(q('[data-regua="geral.volume"]'), 45); t.igual("Master", $("#volGeral").value, "45"); q("#voltar").click(); t.igual("volta", titulo().slice(0, 7), "Etapa 1"); segue(); segue();
       t.igual("etapa 3", titulo(), "Etapa 3 de 3: Conecte o microfone"); t.igual("fim", [ve("#fechar"), ve("#voltar"), q("#continuar").textContent], [false, true, "Concluir"]); MOTOR.emitir("nivel", { guitarra: 0, voz: .1, saida: 0 }); t.igual("voz", sinal(2), "Sinal detectado−20 dB");
-      segue(); t.ok("fechou", J.hidden); t.igual("aviso", $("#toastMsg").textContent, "Configuração concluída"); await espera(1100); t.igual("não abre de novo", JSON.parse(MOTOR.comandos("dados.salvar").filter(x => x.chave === "app").pop().valor).configurado, 1);
+      segue(); t.ok("fechou", J.hidden); t.igual("aviso", $("#toastMsg").textContent, "Configuração concluída. Escolha um preset no Palco."); await espera(1100); t.igual("não abre de novo", JSON.parse(MOTOR.comandos("dados.salvar").filter(x => x.chave === "app").pop().valor).configurado, 1);
     }],
 
     ["Configuração inicial: dispensada, interrompida ou de quem já usava", "salvos=novo", async t => {
@@ -180,7 +180,7 @@
       MOTOR.emitir("backupAberto", ficha); linha.querySelector('[data-a="sim"]').click(); t.igual("restaura", MOTOR.comandos("backup.restaurar").length, 1); t.ok("a linha volta", linha.contains($("#restaurarBackup"))); MOTOR.emitir("backupAndamento", { fazendo: "restaurar", andou: .5 }); t.igual("restaurando", $("#subBackup").textContent, "Restaurando, 50%"); MOTOR.emitir("backupAndamento", { fazendo: "", andou: 1 });
       const { atalhos } = await import("/estado/atalhos.js"), { predefinicoes, usar } = await import("/estado/predefinicoes.js"); usar(0); atalhos.local.tap = "KeyX";
       MOTOR.emitir("dadosRestaurados", { atual: JSON.stringify({ knobs: { "rev.mix": 12 }, grupos: {}, pedais: { "fuzz.on": true }, bpm: 140 }), predefinicoes: JSON.stringify([{ nome: "Do backup", estado: { knobs: {}, grupos: {}, pedais: {} } }]), app: JSON.stringify({ versao: 1, volume: 33, tamanho: 110 }) });
-      t.igual("som, presets, ajustes e atalhos", [ler("rev.mix"), ler("fuzz.on"), ler("bateria.bpm"), predefinicoes.lista.map(p => p.nome), predefinicoes.emUso, ler("geral.volume"), ler("interface.tamanho"), atalhos.local.tap], [12, 1, 140, ["Do backup"], -1, 33, 110, "KeyT"]); t.igual("aviso", diz(), "Backup restaurado"); t.igual("continua na página", pagina(), "ajustes");
+      t.igual("som, presets, ajustes e atalhos", [ler("rev.mix"), ler("fuzz.on"), ler("bateria.bpm"), predefinicoes.lista.map(p => p.nome), predefinicoes.emUso, ler("geral.volume"), ler("interface.tamanho"), atalhos.local.tap], [12, 1, 140, ["Do backup"], -1, 33, 110, "KeyT"]); t.igual("backup sem os de fábrica: não entram depois", JSON.parse(MOTOR.comandos("dados.salvar").filter(x => x.chave === "fabrica").pop().valor).length, 8); t.igual("aviso", diz(), "Backup restaurado"); t.igual("continua na página", pagina(), "ajustes");
       MOTOR.emitir("aviso", "backup-invalido"); t.igual("arquivo inválido", diz(), "Arquivo de backup inválido");
     }],
 
@@ -419,7 +419,7 @@
       cartoes()[0].click(); await espera(60); t.igual("carregou", [P["dist.on"], P["wah.on"], $("#presetNome").textContent, cartoes()[0].classList.contains("on")], [1, 0, "Base", true]); t.igual("pedais do preset", $$("#efeitos .mini-nome").map(e => e.textContent), ["Noise Gate", "Distorção", "Reverb"]);
       $("#efeitos .p-dist .pisa").click(); t.igual("pisou", [P["dist.on"], $("#efeitos .p-dist").classList.contains("off"), $("#cadeia .p-dist").classList.contains("off")], [0, true, true]); $("#efeitos .p-dist").click(); t.igual("clicar no corpo também liga", P["dist.on"], 1);
       t.igual("faixas", $$("#pistas .pista:not(.vago)").map(e => [e.querySelector("h3").textContent, e.querySelector(".situacao").textContent]), [["Faixa 1", "Reproduzindo"], ["Faixa 2", "Reproduzindo"], ["Faixa 3", "Gravando 0:03"], ["Faixa 4", "Vazia"]]); t.ok("onda", $("#pistas .pista .onda > svg"));
-      MOTOR.limpar(); aponta($$("#pistas .grava")[3], "pointerdown"); t.igual("gravar na 4", MOTOR.comandos("faixa.rec").map(v => v.id), [4]); cartoes()[1].click(); await teclado("presetName"); t.igual("lugar vago salva um preset", [pagina(), document.activeElement.dataset.e], ["presets", "presetName"]);
+      MOTOR.limpar(); aponta($$("#pistas .grava")[3], "pointerdown"); t.igual("gravar na 4", MOTOR.comandos("faixa.rec").map(v => v.id), [4]); cartoes()[1].click(); await teclado("presetName"); t.igual("lugar vago salva um preset", [$("#salvar").hidden, document.activeElement.dataset.e], [false, "presetName"]); tecla("Escape", "Escape");
       vai("palco"); $$('[data-pagina="palco"] [data-ir]').forEach((b, i) => { b.click(); t.igual("atalho " + i, pagina(), ["presets", "timbre", "loops"][i]); });
     }],
 
@@ -571,6 +571,49 @@
       escreve($("#presetName"), "Solo 2"); $("#presetAdd").click(); t.igual("com outro nome, salva", [nomes().length, nomes()[8], !!$("#presetName").offsetParent], [9, "Solo 2", false]); const c = $$("#presetList .cartao")[8], abre = () => { c.querySelector(".dd-btn").click(); [...c.querySelectorAll(".dd-opt")].find(x => x.querySelector("b").textContent === "Renomear").click(); return c.querySelector("input"); };
       let x = abre(); escreve(x, "Ambiente"); tecla("Enter", "Enter"); t.igual("renomear também", [diz(), nomes().filter(n => n === "Ambiente").length, x.isConnected], ["Já existe um preset com este nome", 1, true]); escreve(x, "SOLO 2"); tecla("Enter", "Enter"); t.igual("mudar só as maiúsculas do próprio nome vale", nomes()[8], "SOLO 2");
       $("#presetNovo").click(); escreve($("#presetName"), "Preset 11"); $("#presetAdd").click(); $("#presetNovo").click(); $("#presetAdd").click(); t.igual("sem nome: o próximo número livre", nomes().slice(9), ["Preset 11", "Preset 12"]);
+    }],
+
+    ["Preset: só o som do instrumento. Bateria, andamento e voz ficam como estão", "salvos=presets", async t => {
+      const P = MOTOR.param, U = MOTOR.ultimo, { mudar } = await import("/estado/estado.js"), { escolherEstilo } = await import("/estado/som.js"), guardados = () => JSON.parse(MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes").pop().valor);
+      mudar("bateria.bpm", 131); escolherEstilo(2); mudar("bateria.volume", 33); mudar("bateria.modo", 1); mudar("voz.reverb", 77); mudar("voz.harmonia", 2); mudar("voz.on", 0); await espera(40); const eram = [U["bateria.bpm"], U["bateria.padrao"], U["bateria.volume"], U["bateria.modo"], P["voz.reverb"], P["voz.harmonia"], P["voz.on"]]; MOTOR.limpar();
+      tecla("F3", "F3"); await espera(40); t.igual("carregou o som", [P["solo.on"], P["dist.on"], $("#presetNome").textContent], [1, 0, "Solo"]); t.igual("o resto não mudou", [U["bateria.bpm"], U["bateria.padrao"], U["bateria.volume"], U["bateria.modo"], P["voz.reverb"], P["voz.harmonia"], P["voz.on"]], eram); t.igual("nem um comando de bateria ou voz", MOTOR.log.filter(c => /^bateria/.test(c.acao) || /^(voz|bateria)/.test((c.valor || {}).id || "")), []);
+      $("#presetSalvar").click(); escreve($("#presetName"), "Novo"); $("#presetAdd").click(); const e = guardados().pop().estado; t.igual("campos do que foi salvo", Object.keys(e).sort(), ["cadeia", "grupos", "knobs", "pedais", "versao"]); t.igual("sem voz nem bateria", [...Object.keys(e.knobs), ...Object.keys(e.pedais), ...Object.keys(e.grupos)].filter(id => /^(voz|bateria)/.test(id)), []); t.igual("com o instrumento e o amplificador", [e.grupos.instrumento, e.pedais["amp.on"], typeof e.knobs["amp.ganho"]], [0, true, "number"]);
+      vai("presets"); const c = $$("#presetList .cartao")[0]; c.querySelector(".mais-acoes .dd-btn").click(); [...c.querySelectorAll(".dd-opt")].find(x => x.textContent.trim() === "Exportar").click(); t.ok("exportar um antigo também leva só o som", !("bpm" in JSON.parse(U["arquivo.salvar"].texto).presets[0].estado));
+    }],
+
+    ["Preset alterado: marca, Substituir, Salvar como novo e Desfazer", "salvos=presets", async t => {
+      const P = MOTOR.param, ve = s => { const e = $(s); return !!e && e.getClientRects().length > 0; }, guardados = () => JSON.parse(MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes").pop().valor), J = $("#salvar"), diz = () => $("#toastMsg").textContent, marca = () => ve('.topo [data-e="alterado"]');
+      $("#presetSalvar").click(); t.igual("sem preset em uso: só o nome", [J.hidden, ve("#presetTrocar"), pagina()], [false, false, "palco"]); await teclado("presetName"); t.igual("com o teclado no campo", document.activeElement.dataset.e, "presetName"); tecla("Escape", "Escape"); t.ok("Esc fecha", J.hidden);
+      tecla("F3", "F3"); t.ok("recém-carregado: sem marca", !marca() && !ve("#timbres .on [data-e=alterado]")); gira('.knob[data-p="solo.drive"]', 20); await espera(30); t.ok("mudou: marca na barra e no Palco", marca() && ve("#timbres .on [data-e=alterado]")); vai("presets"); t.igual("e só no cartão em uso", $$("#presetList [data-e=alterado]").map(e => e.getClientRects().length > 0), [false, false, true, false, false, false, false, false]); const { mudar } = await import("/estado/estado.js"); mudar("solo.drive", 55); t.ok("voltou ao valor: a marca sai", !marca()); mudar("bateria.bpm", 140); mudar("voz.eco", 88); t.ok("bateria e voz não contam", !marca());
+      vai("loops"); mudar("solo.drive", 80); await espera(30); $("#presetSalvar").click(); t.igual("com preset em uso: as duas opções, sem sair da página", [ve("#presetTrocar"), $("#presetEmUso").textContent, $("#presetAdd").textContent, pagina()], [true, "Solo", "Salvar como novo", "loops"]); $("#presetTrocar").click(); t.igual("substituiu", [J.hidden, guardados()[2].estado.knobs["solo.drive"], guardados().length, diz(), marca()], [true, 80, 8, '"Solo" atualizado', false]);
+      $("#toastBtn").click(); t.igual("Desfazer: o salvo volta, o som de agora fica", ["solo.drive" in guardados()[2].estado.knobs, P["solo.drive"], marca()], [false, 80, true]); mudar("solo.drive", 81);
+      $("#presetSalvar").click(); escreve($("#presetName"), "Ambiente"); tecla("Enter", "Enter"); t.igual("nome repetido: a janela fica", [J.hidden, diz()], [false, "Já existe um preset com este nome"]); escreve($("#presetName"), "Solo alto"); tecla("Enter", "Enter"); t.igual("novo, em uso", [J.hidden, guardados().length, guardados()[8].nome, $("#presetNome").textContent, marca(), pagina()], [true, 9, "Solo alto", "Solo alto", false, "loops"]);
+    }],
+
+    ["Trocar de preset com alterações: avisa, com Desfazer", "salvos=presets", async t => {
+      const P = MOTOR.param, nome = () => $("#presetNome").textContent, diz = () => $("#toast").hidden ? "" : $("#toastMsg").textContent, marca = () => $('.topo [data-e="alterado"]').getClientRects().length > 0;
+      tecla("F1", "F1"); await espera(30); t.igual("o som de antes não estava em nenhum preset", diz(), "Som anterior descartado"); $("#toastBtn").click(); await espera(30); t.igual("Desfazer", [P["dist.on"], P["comp.on"], nome()], [1, 0, "Selecionar preset"]);
+      tecla("F1", "F1"); $("#toastBtn").click(); tecla("F3", "F3"); $("#toast").hidden = true; tecla("F1", "F1"); t.igual("sem alterações, sem aviso", [diz(), nome()], ["", "Base limpa"]); gira('.knob[data-p="comp.sust"]', 30); await espera(30); const v = P["comp.sust"]; $("#presetProximo").click(); await espera(30); t.igual("com alterações, avisa", [diz(), nome(), P["comp.on"]], ['Alterações em "Base limpa" descartadas', "Base com drive", 0]);
+      $("#toastBtn").click(); await espera(30); t.igual("Desfazer volta ao som e ao preset", [P["comp.sust"], P["comp.on"], nome(), marca()], [v, 1, "Base limpa", true]); pisa("rev"); tecla("F1", "F1"); await espera(30); t.igual("carregar o mesmo volta ao salvo", [P["rev.on"], marca(), diz()], [1, false, 'Alterações em "Base limpa" descartadas']);
+    }],
+
+    ["Preset em uso: continua ao abrir de novo", "salvos=presets", async t => {
+      const { lerSalvos } = await import("/estado/salvos.js"), app = () => JSON.parse(MOTOR.comandos("dados.salvar").filter(x => x.chave === "app").pop().valor), marca = () => $('.topo [data-e="alterado"]').getClientRects().length > 0, S = EXEMPLOS.salvos.presets, solo = JSON.parse(S.predefinicoes)[2].estado; tecla("F3", "F3"); await espera(1100); t.igual("guardado nos ajustes", app().preset, "exemplo-2");
+      const abre = (atual, preset) => { lerSalvos({ ...S, atual: JSON.stringify(atual), app: JSON.stringify({ versao: 1, preset }) }); return [$("#presetNome").textContent, marca()]; }; t.igual("sem alterações", abre(solo, "exemplo-2"), ["Solo", false]); t.igual("com alterações", abre({ ...solo, pedais: { ...solo.pedais, "rev.on": false } }, "exemplo-2"), ["Solo", true]); t.igual("o preset não existe mais", abre(solo, "sumiu"), ["Selecionar preset", false]);
+    }],
+
+    ["Presets de fábrica: na primeira abertura", "salvos=novo", async t => {
+      const P = MOTOR.param, { PRESETS_DE_FABRICA: F } = await import("/estado/presets-de-fabrica.js"), { PARAMETROS, PEDAIS } = await import("/estado/parametros.js"), salvo = c => JSON.parse(MOTOR.comandos("dados.salvar").filter(v => v.chave === c).pop().valor), nomes = ["Limpo", "Blues", "Rock", "Solo", "Limpo com Chorus", "Funk", "Ambiente", "Baixo"];
+      tecla("Escape", "Escape"); vai("presets"); t.igual("os 8", $$("#presetList h2").map(e => e.textContent), nomes); t.igual("salvos na lista", salvo("predefinicoes").map(p => p.nome), nomes); t.igual("no Palco, os 4 primeiros", $$("#timbres .preset .t2").map(e => e.textContent), nomes.slice(0, 4)); t.ok("nada para adicionar", $("#presetFabrica").hidden);
+      t.igual("pedais e valores que existem, dentro da faixa", F.flatMap(p => [...p.pedais.filter(id => !PEDAIS.some(x => x.id === id)), ...Object.entries(p.valores).filter(([id, v]) => !PARAMETROS[id] || PARAMETROS[id].ajusta(v) !== v || /^(voz|bateria)/.test(id)).map(([id]) => p.nome + " " + id)]), []);
+      for (const [i, p] of F.entries()) { $$("#presetList .cartao")[i].querySelector('[data-a="usar"]').click(); await espera(25); const erra = Object.entries(p.valores).filter(([id, v]) => Math.abs(P[id] - v) > .05).map(([id]) => id); t.igual(p.nome, [PEDAIS.filter(x => P[x.id + ".on"]).map(x => x.id).sort(), MOTOR.ultimo.instrumento, P["amp.on"], erra, $('.topo [data-e="alterado"]').getClientRects().length], [[...p.pedais].sort(), p.instrumento, 1, [], 0]); }
+    }],
+
+    ["Presets de fábrica: para quem já tinha presets, no fim da lista e uma vez só", "salvos=antigo", async t => {
+      const { lerSalvos } = await import("/estado/salvos.js"), nomes = () => $$("#presetList h2").map(e => e.textContent), ultimo = c => MOTOR.comandos("dados.salvar").filter(v => v.chave === c).pop(), meus = JSON.stringify([{ id: "a", nome: "Base", estado: { knobs: {}, grupos: {}, pedais: {} } }, { id: "b", nome: "solo", estado: { knobs: {}, grupos: {}, pedais: {} } }]);
+      t.igual("quem já recebeu não recebe de novo", nomes(), ["Base"]); lerSalvos({ predefinicoes: meus }); t.igual("no fim, sem repetir nome", nomes(), ["Base", "solo", "Limpo", "Blues", "Rock", "Solo 2", "Limpo com Chorus", "Funk", "Ambiente", "Baixo"]); vai("presets"); const c = $$("#presetList .cartao")[3]; c.querySelector(".mais-acoes .dd-btn").click(); [...c.querySelectorAll(".dd-opt")].find(x => x.textContent.trim() === "Excluir").click(); c.querySelector('[data-a="sim"]').click();
+      lerSalvos({ predefinicoes: ultimo("predefinicoes").valor, fabrica: ultimo("fabrica").valor }); t.ok("o excluído não volta sozinho", nomes().length === 9 && !nomes().includes("Blues")); t.ok("mas pode ser adicionado", !$("#presetFabrica").hidden); $("#presetFabrica").click(); t.igual("adicionado no fim", [nomes()[9], nomes().length, $("#presetFabrica").hidden, $("#toastMsg").textContent], ["Blues", 10, true, '"Blues" adicionado']);
+      MOTOR.limpar(); lerSalvos({ predefinicoes: "estragado" }); t.igual("arquivo estragado: não grava por cima", MOTOR.comandos("dados.salvar").filter(v => v.chave === "predefinicoes"), []);
     }],
 
     ["Avisos do programa: o código vira texto", "", async t => {

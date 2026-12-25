@@ -7,6 +7,7 @@
 #include "../Registro.h"
 #include "TesteLoop.h"
 #include "TestePedais.h"
+#include "TestePresets.h"
 #include "TesteBackup.h"
 #include "TesteCorrecoes.h"
 
@@ -104,6 +105,8 @@ inline void rodar (const juce::File& folder)
 
     // saturação, chorus, eco e reverb de mola: medidas e limites
     folder.getChildFile ("18-pedais-estereo.txt").replaceWithText (TestePedais::rodar (dry, fs));
+
+    TestePresets::rodar (folder);
 
     // loop: gravação, camadas, marcador, corte, salvar e abrir
     folder.getChildFile ("17-loop.txt").replaceWithText (TesteLoop::rodar (folder));

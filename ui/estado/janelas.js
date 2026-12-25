@@ -1,4 +1,4 @@
-// Qual janela flutuante está aberta ("afinador", "sincronia", "inicio" ou "licencas", uma por vez) e os avisos do rodapé.
+// Qual janela flutuante está aberta ("afinador", "sincronia", "inicio", "licencas" ou "salvar", uma por vez) e os avisos do rodapé.
 import { sinal } from "./sinal.js";
 import { cmd, ouvir } from "./ponte.js";
 import { T } from "../aparencia/textos.js";

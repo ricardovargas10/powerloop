@@ -62,3 +62,5 @@ window.EXEMPLOS = {
     estragado: { atual: "{\"knobs\":", predefinicoes: "x", atalhos: "}", atalhosGlobais: "" }
   }
 };
+// os presets de fábrica entram na lista uma vez: aqui, só a primeira abertura (novo) os recebe
+Object.entries(EXEMPLOS.salvos).forEach(([nome, s]) => { if (nome !== "novo") s.fabrica = JSON.stringify(["limpo", "blues", "rock", "solo", "chorus", "funk", "ambiente", "baixo"].map(x => "fabrica-" + x)); });

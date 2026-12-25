@@ -1,5 +1,5 @@
 // Palco: presets, pedais da cadeia e as faixas do loop, em botões grandes.
-import { componente, esc, tecla } from "./componente.js";
+import { componente, esc, tecla, marcaDeAlterado } from "./componente.js";
 import { miniatura, peca } from "./pedal.js";
 import { desenharOnda } from "./onda.js";
 import { icone } from "./icones.js";
@@ -8,10 +8,11 @@ import { ler } from "../estado/estado.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
 import { pedalDe } from "../estado/cadeia.js";
 import { loop, armada, naLista, naFaixa, noTransporte, noMarcador, gravar, novaFaixa } from "../estado/loop.js";
-import { predefinicoes, nasPredefinicoes, usar, pedaisDo } from "../estado/predefinicoes.js";
+import { predefinicoes, nasPredefinicoes, naAlteracao, usar, pedaisDo } from "../estado/predefinicoes.js";
 import { loops, nosLoops } from "../estado/salvos.js";
 import { nosAtalhos, teclaDe } from "../estado/atalhos.js";
 import { ir } from "../estado/navegacao.js";
+import { abrir } from "../estado/janelas.js";
 import { T } from "../aparencia/textos.js";
 
 const P = T.palco, L = T.loop;
@@ -25,13 +26,15 @@ export function presetsDoPalco() {
     const { lista, emUso } = predefinicoes;
     caixa.innerHTML = lista.slice(0, 4).map((p, i) => {
       const pedais = pedaisDo(p), ligados = pedais.map(x => x.nome).join(", "), t = teclaDe("som" + (i + 1));
-      return `<button class="preset${i === emUso ? " on" : ""}" aria-pressed="${i === emUso}"><span class="linha entre"><span class="t2 corta">${esc(p.nome)}</span>${t ? `<span class="key">${esc(t)}</span>` : ""}</span><span class="pecas" aria-hidden="true">${pedais.map(peca).join("")}</span><span class="xs corta">${ligados || P.semPedais}</span></button>`;
+      return `<button class="preset${i === emUso ? " on" : ""}" aria-pressed="${i === emUso}"><span class="linha entre"><span class="t2 corta">${esc(p.nome)}</span>${i === emUso ? marcaDeAlterado : ""}${t ? `<span class="key">${esc(t)}</span>` : ""}</span><span class="pecas" aria-hidden="true">${pedais.map(peca).join("")}</span><span class="xs corta">${ligados || P.semPedais}</span></button>`;
     }).join("") + (lista.length < 4 ? `<button class="preset vago" data-novo>${icone("somar")}<span>${T.presets.salvar}</span></button>` : "");
     caixa.querySelectorAll(".preset:not([data-novo])").forEach((b, i) => b.addEventListener("click", () => usar(i)));
     const novo = caixa.querySelector("[data-novo]");
-    if (novo) novo.addEventListener("click", () => ir("presets", "", true));
+    if (novo) novo.addEventListener("click", () => abrir("salvar"));
+    marcar();
   }
-  c.quando(nasPredefinicoes, desenhar); c.quando(nosAtalhos, desenhar);
+  function marcar() { const m = c.$("alterado"); if (m) m.hidden = !predefinicoes.alterado; }
+  c.quando(nasPredefinicoes, desenhar); c.quando(nosAtalhos, desenhar); c.quando(naAlteracao, marcar);
   irAoClicar(c); desenhar();
   return c;
 }

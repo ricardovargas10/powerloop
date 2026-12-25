@@ -676,6 +676,13 @@ public:
             return;
         }
 
+        if (args.contains ("--teste-presets"))   // teste interno: só os presets de fábrica, para ajustar os sons
+        {
+            TestePresets::rodar (juce::File (args.fromFirstOccurrenceOf ("--teste-presets", false, false).trim().unquoted()));
+            quit();
+            return;
+        }
+
         if (args.contains ("--teste-tela"))   // teste interno: a tela no programa de verdade, com tudo salvo em uma pasta separada (que traz o roteiro.js)
         {
             const juce::File pasta (args.fromFirstOccurrenceOf ("--teste-tela", false, false).trim().unquoted());

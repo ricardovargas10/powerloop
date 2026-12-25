@@ -24,7 +24,7 @@ body { container: app / size; }
 .troca { display: flex; align-items: center; gap: 2px; background: var(--painel); border-radius: var(--canto-botao); height: 44px; padding: 0 4px; flex: 0 1 auto; }
 .troca > button { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 8px; }
 @media (hover: hover) { .troca > button:not(:disabled):hover { background: var(--painel-2); } }
-.troca .nome { display: flex; align-items: center; justify-content: center; align-self: stretch; height: auto; width: auto; max-width: 260px; flex: 1 1 auto; padding: 0 10px; font-weight: 600; }
+.troca .nome { display: flex; align-items: center; justify-content: center; gap: 8px; align-self: stretch; height: auto; width: auto; max-width: 260px; flex: 1 1 auto; padding: 0 10px; font-weight: 600; }
 .topo .bt, .topo .dd { flex: none; }
 .topo .dd-btn { gap: 6px; }
 .sinal { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: var(--canto-botao); }

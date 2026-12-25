@@ -53,10 +53,12 @@ export const T = {
   presets: {
     salvar: "Salvar preset", exemplo: "Nome do preset", importar: "Importar presets", exportar: "Exportar preset", buscar: "Buscar presets",
     abas: { todos: "Todos", favoritos: "Favoritos", guitarra: "Guitarra", baixo: "Baixo", violao: "Violão", setups: "Setups, em breve" },
+    conteudo: "Pedais, amplificador e instrumento", comoNovo: "Salvar como novo", alterado: "Alterado", deFabrica: "Presets de fábrica",
     usar: "Carregar", emUso: "Em uso", semAtalho: "Sem atalho", semPedais: "Sem pedais", pedais: n => n === 0 ? "sem pedais" : n === 1 ? "1 pedal" : `${n} pedais`,
     favoritar: "Adicionar aos favoritos", desfavoritar: "Remover dos favoritos", atualizar: "Substituir", dicaAtualizar: "Pelo som atual", antes: "Mover antes", depois: "Mover depois",
     listaVazia: "Nenhum preset salvo", nada: "Nenhum preset encontrado", limpar: "Limpar filtros", semNome: n => "Preset " + n, jaExiste: "Já existe um preset com este nome",
-    salva: nome => `"${nome}" salvo`, atualizada: nome => `"${nome}" atualizado`, excluida: nome => `"${nome}" excluído`, exportada: arquivo => "Exportado: " + arquivo,
+    salva: nome => `"${nome}" salvo`, atualizada: nome => `"${nome}" atualizado`, descartadas: nome => `Alterações em "${nome}" descartadas`, somDescartado: "Som anterior descartado", excluida: nome => `"${nome}" excluído`, exportada: arquivo => "Exportado: " + arquivo,
+    adicionados: nomes => nomes.length === 1 ? `"${nomes[0]}" adicionado` : `${nomes.length} presets adicionados`,
     importados: nomes => nomes.length === 1 ? `"${nomes[0]}" importado` : `${nomes.length} presets importados`,
     invalido: arquivo => `Arquivo de preset inválido: ${arquivo}`, versaoNova: arquivo => `Arquivo de uma versão mais recente do PowerLoop: ${arquivo}`,
     trocar: nome => `Substituir "${nome}"?`, excluir: nome => `Excluir "${nome}"?`
@@ -99,7 +101,7 @@ export const T = {
     telaCheia: "Tela cheia", versao: v => "PowerLoop " + v
   },
   inicio: {
-    titulo: "Configuração inicial", etapa: (n, total) => `Etapa ${n} de ${total}`, depois: "Configurar depois", voltar: "Voltar", continuar: "Continuar", concluir: "Concluir", concluida: "Configuração concluída",
+    titulo: "Configuração inicial", etapa: (n, total) => `Etapa ${n} de ${total}`, depois: "Configurar depois", voltar: "Voltar", continuar: "Continuar", concluir: "Concluir", concluida: "Configuração concluída", primeira: "Configuração concluída. Escolha um preset no Palco.",
     etapas: {
       instrumento: ["Conecte o instrumento", "Selecione a entrada e toque algumas notas."],
       saida: ["Selecione a saída", "Reproduza o teste e ajuste o Master."],
@@ -122,7 +124,7 @@ export const T = {
       guia: [
         { titulo: "Gravar um loop", vai: "loops", botao: "Abrir Loops", passos: ["Em Loops, selecione Gravar na faixa 1 e toque.", "Selecione Gravar novamente para encerrar. Esse ponto define a duração do loop.", "Grave as demais faixas. Todas têm a mesma duração e são reproduzidas juntas.", "Em uma faixa gravada, Gravar adiciona uma camada. Desfazer remove a última."] },
         { titulo: "Montar a pedaleira", vai: "timbre", botao: "Abrir Timbre", passos: ["Em Timbre, selecione Adicionar pedal e escolha o efeito.", "Selecione o pedal na cadeia para ajustar os controles.", "O pisante liga e desliga o efeito.", "Nos botões giratórios, clique duplo restaura o valor, Shift reduz o passo do ajuste e o número pode ser digitado."] },
-        { titulo: "Salvar e carregar presets", vai: "presets", botao: "Abrir Presets", passos: ["Selecione Salvar preset, na barra superior, e informe o nome.", "Para carregar, selecione Carregar no cartão do preset.", "Os quatro primeiros presets têm atalho, de F1 a F4 no mapa padrão."] },
+        { titulo: "Salvar e carregar presets", vai: "presets", botao: "Abrir Presets", passos: ["O preset guarda os pedais, o amplificador e o instrumento. Bateria, andamento e voz não mudam ao trocar de preset.", "Selecione Salvar preset para substituir o preset em uso ou salvar como novo. O ponto ao lado do nome indica alterações não salvas.", "Para carregar, selecione Carregar no cartão do preset.", "Os quatro primeiros presets têm atalho, de F1 a F4 no mapa padrão."] },
         { titulo: "Transmitir para Discord e OBS", vai: "ajustes:transmissao", botao: "Abrir Transmissão", passos: ["Em Ajustes, Transmissão, selecione o dispositivo de um cabo virtual e ligue a chave.", "Selecione o conteúdo: instrumento, voz, loops e bateria.", "No outro programa, selecione o mesmo dispositivo como microfone.", "O metrônomo e a contagem são reproduzidos somente no monitor."] },
         { titulo: "Afinar o instrumento", abre: "afinador", botao: "Abrir Afinador", passos: ["Abra o Afinador e toque uma corda por vez.", "Aperte ou solte a corda até a indicação Afinado.", "A saída permanece em mudo enquanto o Afinador está aberto."] },
         { titulo: "Migrar para outro computador", vai: "ajustes:sobre", botao: "Abrir Backup", passos: ["Em Ajustes, Sobre, exporte o backup.", "No outro computador, selecione Restaurar e abra o arquivo.", "Entradas, saídas e latência são configuradas em cada computador."] }
