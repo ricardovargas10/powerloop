@@ -3,7 +3,7 @@ import { componente } from "./componente.js";
 import { lista, maisAcoes, ligarAcoes } from "./lista.js";
 import { editorDeCorte, naOnda } from "./editor-de-corte.js";
 import { desenharOnda } from "./onda.js";
-import { icone } from "./icones.js";
+import { icone, trocarIcone } from "./icones.js";
 import { pressionado } from "./controles.js";
 import { arrastavel } from "./arrastar.js";
 import { loop, armada, naLista, naFaixa, noTransporte, numeroDa, gravar, apagarFaixa, removerFaixa, renomearFaixa, mudarMudo, mudarVolume, mudarInstrumento, irPara } from "../estado/loop.js";
@@ -25,9 +25,9 @@ const HTML = id => `
     <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="${C.inicio}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="${C.fim}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-aparos"></div><i class="playhead"></i></div>
-  <label class="t-vol"><span class="s">${F.volume}</span><input type="range" min="0" max="100" aria-label="${F.volume}"></label>
-  <div class="t-actions"><button class="bt b-mute">${F.mudo}</button><button class="bt b-cut" title="${C.dicaCortar}">${C.cortar}</button>${maisAcoes}<button class="grava"></button></div>
-  <div class="w-tools"><button class="bt b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="bt b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><span class="linha"><button class="bt q b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("tirar")}</button><button class="bt q b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("somar")}</button><button class="bt b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><button class="bt forte b-ok">${C.pronto}</button></div>
+  <div class="t-vol"><button class="bt q liso b-mute" aria-label="${F.mudo}">${icone("volume")}</button><input type="range" min="0" max="100" aria-label="${F.volume}" title="${F.volume}"></div>
+  <div class="t-actions"><button class="bt b-cut" title="${C.dicaCortar}" aria-label="${C.cortar}">${icone("aparar")}<span>${C.cortar}</span></button>${maisAcoes}<button class="grava"></button></div>
+  <div class="w-tools"><button class="bt b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="bt b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><span class="linha"><button class="bt q b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("afastar")}</button><button class="bt q b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("aproximar")}</button><button class="bt b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><button class="bt forte b-ok">${C.pronto}</button></div>
   <p class="w-info s num"></p>
 </article>`;
 
@@ -70,7 +70,7 @@ export function faixa(f) {
   }
   function dados() {
     if (nome.value !== f.nome) nome.value = f.nome;
-    t.classList.toggle("muted", f.mudo); pressionado(q(".b-mute"), f.mudo);
+    t.classList.toggle("muted", f.mudo); pressionado(q(".b-mute"), f.mudo); trocarIcone(q(".b-mute .ic"), f.mudo ? "mudo" : "volume");
     if (+volume.value !== Math.round(f.vol)) volume.value = f.vol;
     inst.atualizar();
   }

@@ -2,6 +2,7 @@
 import { componente } from "./componente.js";
 import { lista } from "./lista.js";
 import { medidor } from "./medidor.js";
+import { icone } from "./icones.js";
 import { ajuste, campo } from "./ajuste.js";
 import { aparelhos as ap, nosAparelhos, nosNiveis, nomeCurto, partesDoNome, escolherGuitarra, escolherMicrofone, escolherSaida } from "../estado/aparelhos.js";
 import { cmd } from "../estado/ponte.js";
@@ -39,12 +40,12 @@ export function ligarLinhaDoAparelho(c, qual) {
 }
 
 // teste de saída: esquerdo, depois direito
-export const linhaDoTeste = ajuste(A.testar, `<button class="bt" data-e="testarSaida">${A.reproduzirTeste}</button>`, { detalhe: A.subTestar, curto: true });
+export const linhaDoTeste = ajuste(A.testar, `<button class="bt" data-e="testarSaida">${icone("tocar")}<span>${A.reproduzirTeste}</span></button>`, { detalhe: A.subTestar, curto: true });
 export function ligarTeste(c) {
   const b = c.$("testarSaida");
   c.ouvir(b, "click", () => {
-    cmd("saida.teste"); b.disabled = true; b.textContent = A.reproduzindo;
-    setTimeout(() => { b.disabled = false; b.textContent = A.reproduzirTeste; }, 1500);
+    cmd("saida.teste"); b.disabled = true; b.lastElementChild.textContent = A.reproduzindo;
+    setTimeout(() => { b.disabled = false; b.lastElementChild.textContent = A.reproduzirTeste; }, 1500);
   });
 }
 

@@ -62,7 +62,7 @@
 .elo-amp.bass { background: var(--amp-baixo); }
 .elo-amp.off { background: var(--painel); color: var(--texto-3); }
 .elo-amp .estado { font-size: var(--letra-dica); }
-.duas { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 24px; align-items: start; }
+.duas { display: grid; grid-template-columns: minmax(0,1fr) 384px; gap: 24px; align-items: start; }
 .tablado { position: relative; border-radius: var(--canto-janela); padding: 30px 30px 34px; overflow: hidden; background: repeating-linear-gradient(180deg, transparent 0 84px, var(--trilho-fenda) 84px 98px), linear-gradient(180deg, var(--trilho-1), var(--trilho-2)); box-shadow: inset 0 2px 18px rgba(0,0,0,.7); }
 .cabo { position: absolute; top: 159px; height: 14px; width: calc(50% - 198px); border-radius: 7px; background: linear-gradient(var(--cabo-claro), var(--cabo) 40%, var(--trilho-fenda)); box-shadow: 0 10px 10px rgba(0,0,0,.55); }
 .cabo::after { content: ""; position: absolute; top: -5px; width: 44px; height: 24px; border-radius: 4px; background: linear-gradient(var(--pisar-2), var(--pisar-1) 28%, var(--pisar-2) 60%, var(--pisar-3)); }
@@ -70,21 +70,23 @@
 .cabo.c-e::after { right: -4px; }
 .cabo.c-d { right: 0; }
 .cabo.c-d::after { left: -4px; }
-.do-pedal { position: absolute; right: 16px; bottom: 16px; z-index: 2; display: flex; gap: 8px; }
+.do-pedal { position: absolute; right: 16px; bottom: 16px; z-index: 2; display: flex; flex-direction: column; gap: 8px; }
+.do-pedal .bt { justify-content: flex-start; }
 .lista-de-pedais .t2 { margin-bottom: 12px; }
-.grupo-de-pedais + .grupo-de-pedais { margin-top: 14px; }
+.grupos { columns: 2; column-gap: 12px; }
+.grupo-de-pedais { break-inside: avoid; padding-bottom: 12px; }
 .grupo-de-pedais h3 { margin-bottom: 2px; font-weight: 400; }
 .opcao { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; }
 @media (hover: hover) { .opcao:hover { background: var(--painel); } }
-.opcao .xs { margin-left: auto; flex: none; }
+.opcao .ic { width: 18px; height: 18px; margin-left: auto; color: var(--texto-3); }
+.opcao.tem .ic { color: var(--certo); }
 .ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--accent); }
 
 @container corpo (max-width: 1080px) {
   .duas { grid-template-columns: minmax(0,1fr); }
-  .grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 20px; }
-  .grupo-de-pedais + .grupo-de-pedais { margin-top: 0; }
+  .grupos { columns: 190px; column-gap: 20px; }
 }
-@container corpo (max-width: 760px) { .cabo { width: calc(50% - 190px); } .tablado { display: flex; flex-direction: column; } .do-pedal { order: 1; position: static; justify-content: center; margin-top: 26px; } }
+@container corpo (max-width: 760px) { .cabo { width: calc(50% - 190px); } .tablado { display: flex; flex-direction: column; } .do-pedal { order: 1; position: static; flex-direction: row; justify-content: center; margin-top: 26px; } }
 @container corpo (max-width: 480px) {
   .tablado { padding: 18px 16px; }
   .pedal { padding: 36px 14px 24px; min-height: 0; }

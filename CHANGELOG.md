@@ -13,6 +13,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.11] - 2026-12-25
+
+### Novo
+- **Ícones** em Reproduzir, Parar, Metrônomo, Bateria, Afinador, Editar, Mudo, Monitoração, Exportar, Importar, Restaurar, Remover e zoom.
+- Pedais de cada preset nos cartões do Palco.
+
+### Alterado
+- Ícones de Ritmo e Ajustes.
+- **Mudo** da faixa ao lado do volume.
+- **Adicionar pedal** em duas colunas, com indicação dos pedais que já estão na cadeia.
+- Faixas no celular: Gravar ao lado do nome, com volume e edição em uma linha.
+- Metrônomo e Bateria disponíveis no transporte em janelas menores.
+- Títulos e blocos alinhados em todas as páginas.
+
+### Corrigido
+- Botões Restaurar e Remover sobre o pedal em janelas médias.
+
 ## [0.4.10] - 2026-12-25
 
 ### Alterado

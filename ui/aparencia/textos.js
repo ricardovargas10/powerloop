@@ -37,7 +37,7 @@ export const T = {
   },
   bateria: {
     sequenciador: "Sequenciador", restaurar: "Restaurar", passo: (peca, n) => `${peca}, passo ${n}`, andamento: "Andamento", compasso: "Compasso", mixagem: "Mixagem",
-    metronomo: "Metrônomo no loop", dicaMetronomo: "Somente no monitor, fora das gravações", ativar: "Ativar", ativado: "Ativado",
+    metronomo: "Metrônomo no loop", dicaMetronomo: "Somente no monitor, fora das gravações",
     maisDevagar: "Diminuir andamento", maisRapido: "Aumentar andamento", tap: "Tap tempo", dicaTap: "Definir o andamento pelo toque",
     virada: "Virada", dicaVirada: "No próximo compasso", iniciar: "Reproduzir", parar: "Parar",
     viradaParada: "Inicie a bateria para usar a virada", seguindo: bpm => bpm + " BPM"

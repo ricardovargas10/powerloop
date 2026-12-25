@@ -24,7 +24,7 @@ const html = () => `
   <button class="sinal so-tablet" data-e="entrada" title="${B.entrada}"><span class="s so-largo">${B.entrada}</span></button>
   ${campoLista({ e: "ddInst", rotulo: A.instrumento, classes: "dd-right so-tablet", botao: "bt" })}
   <button class="bt num so-tablet" data-e="latencia" title="${A.latencia}"></button>
-  <button class="bt" data-e="btnAfinador">${B.afinador}</button>
+  <button class="bt" data-e="btnAfinador" aria-label="${B.afinador}" title="${B.afinador}">${icone("afinador")}<span class="so-tablet">${B.afinador}</span></button>
 </header>`;
 
 // o instrumento em uso: o mesmo campo da barra e dos Ajustes

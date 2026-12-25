@@ -56,10 +56,13 @@ body { container: app / size; }
 
 .so-compacto, .corpo .so-telefone { display: none; }
 @container app (max-width: 1320px) { .trans { gap: 12px; } .master { width: 130px; } }
-@container app (max-width: 1240px) { .trans .so-largo { display: none; } .so-compacto { display: inline-flex; } }
+@container app (max-width: 1560px) { .so-medio { width: 44px; padding: 0; } .so-medio span { display: none; } .so-medio > .ic.ic { width: 22px; height: 22px; margin: 0; } }      /* metrônomo e bateria: só o ícone */
+@container app (max-width: 1240px) { .trans .so-largo { display: none; } }
 /* tablet, celular deitado e monitor vertical estreito: menu em ícones */
 @container app (max-width: 1007px) {
   .casca { grid-template-columns: 84px minmax(0,1fr); }
+  .so-medio { display: none; }
+  .so-compacto { display: inline-flex; }
   .logo { justify-content: center; padding: 2px 0 12px; }
   .logo span, .nav small { display: none; }
   .nav { padding: 14px 8px; }

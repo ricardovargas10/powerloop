@@ -41,4 +41,5 @@
 .sc-valor { white-space: nowrap; width: 72px; flex: none; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sc-box .m-new { margin: 14px 0 0; }
 @container app (max-width: 480px) { .modal-box { padding: 18px; } .in-box .regua { grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; } .in-box .regua input { grid-column: 1 / -1; grid-row: 2; } .sc-box .m-row { gap: 8px; padding: 12px; } .sc-valor { width: 64px; } }
+@container app (max-width: 340px) { .in-box .ajuste.curto { grid-template-columns: minmax(0,1fr); } }
 @container app (max-height: 520px) { .af-nota { font-size: 72px; } .af-escala { height: 40px; margin-top: 12px; } .af-pe { margin-top: 10px; } }

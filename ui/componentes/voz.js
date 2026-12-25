@@ -2,6 +2,8 @@
 import { componente, ligarGrupos } from "./componente.js";
 import { opcoes, regua, ligarReguas, ligarBotao } from "./controles.js";
 import { medidor } from "./medidor.js";
+import { icone, trocarIcone } from "./icones.js";
+import { ler } from "../estado/estado.js";
 import { VOZ } from "../estado/parametros.js";
 import { aparelhos as ap, nosAparelhos, nomeCurto } from "../estado/aparelhos.js";
 import { T } from "../aparencia/textos.js";
@@ -13,7 +15,7 @@ const html = () => `
 <div class="voz">
   <div class="linha entre quebra cabeca">
     <div class="linha quebra"><h1 class="t1">${T.paginas.voz}</h1><span class="linha s" data-e="vozNivel"><span data-e="vozAparelho"></span></span></div>
-    <div class="linha quebra"><button class="bt" data-e="voiceFs">${V.efeitos}</button><button class="bt" data-e="vozOuvirFs" title="${V.dicaOuvir}">${V.ouvir}</button><button class="bt" data-e="vozMudoFs" title="${V.dicaMudo}">${V.mudo}</button></div>
+    <div class="linha quebra"><button class="bt" data-e="voiceFs">${V.efeitos}</button><button class="bt" data-e="vozOuvirFs" title="${V.dicaOuvir}">${icone("fone")}${V.ouvir}</button><button class="bt" data-e="vozMudoFs" title="${V.dicaMudo}">${icone("voz")}${V.mudo}</button></div>
   </div>
   <div class="colunas">
     ${bloco(V.tratamento, reguas(["limpeza", "compressor", "grave", "médio", "agudo"]))}${bloco(V.ambiencia, reguas(["reverb", "eco", "dobra", "volume"]))}
@@ -25,6 +27,7 @@ export function voz() {
   const c = componente(html());
   ligarReguas(c); ligarGrupos(c);
   ligarBotao(c, c.$("voiceFs"), "voz.on"); ligarBotao(c, c.$("vozMudoFs"), "voz.mudo"); ligarBotao(c, c.$("vozOuvirFs"), "voz.fone");
+  c.observar("voz.mudo", () => trocarIcone(c.$("vozMudoFs").firstElementChild, ler("voz.mudo") ? "vozMudo" : "voz"));
   c.$("vozNivel").prepend(c.usar(medidor("voz")));
   const aparelho = () => { const nome = ap.vozEscolha === "auto" ? ap.vozDetectada : ap.vozEscolha; c.$("vozAparelho").textContent = nome ? nomeCurto(nome) : T.ajustes.semMicrofone; };
   c.quando(nosAparelhos, aparelho);

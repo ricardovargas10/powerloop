@@ -2,7 +2,7 @@
 .loops, .ritmo { display: flex; flex-direction: column; gap: 14px; }
 .cabeca { min-height: 48px; }
 .tracks { display: flex; flex-direction: column; gap: 12px; }
-.track { background: var(--painel); border-radius: var(--canto-painel); padding: 14px 16px; display: grid; grid-template-columns: 220px minmax(0,1fr) 150px auto; gap: 12px 16px; align-items: center; }
+.track { background: var(--painel); border-radius: var(--canto-painel); padding: 14px 16px; display: grid; grid-template-columns: 220px minmax(0,1fr) 180px auto; gap: 12px 16px; align-items: center; }
 .t-name { display: flex; align-items: center; gap: 10px; }
 .t-num { width: 24px; flex: none; font-size: var(--letra-secao); font-weight: 600; color: var(--loop); }
 .t-name > div { flex: 1; }
@@ -29,8 +29,7 @@
 .com-loop .playhead { display: block; }
 .com-loop .wave { cursor: pointer; touch-action: pan-y; }      /* com o dedo: para os lados anda no loop, para cima e para baixo rola a página */
 .com-loop.gravando .wave { cursor: default; }
-.t-vol { display: flex; align-items: center; gap: 10px; }
-.t-vol .s { flex: none; }
+.t-vol { display: flex; align-items: center; gap: 6px; }
 .t-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 
 /* editor de corte: a onda ocupa a largura toda e fica mais alta */
@@ -75,11 +74,14 @@
   .track.cortando .w-info { grid-row: 6; }
 }
 @container corpo (max-width: 560px) {
-  .track { padding: 12px; }
-  .track .t-vol, .track.cortando .t-vol { grid-column: 1 / -1; }
-  .track .t-actions { grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; }
-  .t-actions .grava { margin-left: auto; }
-  .track.cortando .w-tools { grid-row: 5; }
-  .track.cortando .wave { grid-row: 6; }
-  .track.cortando .w-info { grid-row: 7; }
+  /* celular: Gravar ao lado do nome; volume, Editar e mais ações em uma linha só */
+  .track, .track.cortando { padding: 12px; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px 6px; }
+  .t-actions { display: contents; }
+  .t-name { grid-column: 1 / 3; }
+  .track .grava { grid-column: 3; grid-row: 1; justify-self: end; }
+  .track .t-vol, .track.cortando .t-vol { grid-column: 1; }
+  .track .b-cut { grid-column: 2; grid-row: 3; width: 44px; padding: 0; }
+  .b-cut span { display: none; }
+  .b-cut > .ic.ic { width: 22px; height: 22px; margin: 0; }
+  .track .mais-acoes { grid-column: 3; grid-row: 3; justify-self: end; }
 }

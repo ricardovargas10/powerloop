@@ -2,6 +2,7 @@
 import { componente } from "./componente.js";
 import { pedal, miniatura } from "./pedal.js";
 import { amplificador } from "./amplificador.js";
+import { icone, trocarIcone } from "./icones.js";
 import { ler, observar } from "../estado/estado.js";
 import { PEDAIS, GRUPOS_DE_PEDAIS, PRIMEIRO_DEPOIS_DO_AMP } from "../estado/parametros.js";
 import { selecao, naSelecao, selecionar, adicionar, tirar, restaurar, pedalDe, temPedal } from "../estado/cadeia.js";
@@ -14,10 +15,10 @@ const html = () => `
   <div class="duas">
     <div class="destaque" data-e="destaque">
       <div class="tablado" data-e="tablado"><i class="cabo c-e"></i><i class="cabo c-d"></i>
-        <div class="do-pedal"><button class="bt" data-e="pedalRestaurar">${B.restaurar}</button><button class="bt" data-e="pedalTirar">${B.remover}</button></div></div>
+        <div class="do-pedal"><button class="bt" data-e="pedalRestaurar">${icone("restaurar")}${B.restaurar}</button><button class="bt" data-e="pedalTirar">${icone("remover")}${B.remover}</button></div></div>
     </div>
     <aside class="lista-de-pedais" aria-label="${B.adicionar}"><h2 class="t2">${B.adicionar}</h2><div class="grupos" data-e="grupos">${GRUPOS_DE_PEDAIS.map(([nome, ...ids]) => `
-      <div class="grupo-de-pedais"><h3 class="xs">${nome}</h3>${ids.map(id => `<button class="opcao p-${id}" data-pedal="${id}"><i class="ponto"></i><span>${pedalDe(id).nome}</span><span class="xs"></span></button>`).join("")}</div>`).join("")}</div></aside>
+      <div class="grupo-de-pedais"><h3 class="xs">${nome}</h3>${ids.map(id => `<button class="opcao p-${id}" data-pedal="${id}"><i class="ponto"></i><span>${pedalDe(id).nome}</span>${icone("somar")}</button>`).join("")}</div>`).join("")}</div></aside>
   </div>
 </div>`;
 
@@ -38,7 +39,7 @@ export function pedaleira() {
     for (const [id, m] of elos) if (!lista.includes(id)) { m.remover(); elos.delete(id); }
     lista.forEach(id => { if (!elos.has(id)) elos.set(id, miniatura(pedalDe(id), selecionar)); });
     fila.append(...lista.filter(id => ordem(id) < depois).map(id => elos.get(id).el), elo.el, ...lista.filter(id => ordem(id) >= depois).map(id => elos.get(id).el));
-    c.el.querySelectorAll("[data-pedal]").forEach(b => { const tem = temPedal(b.dataset.pedal); b.classList.toggle("tem", tem); b.lastElementChild.textContent = tem ? B.naCadeia : B.incluir; });
+    c.el.querySelectorAll("[data-pedal]").forEach(b => { const tem = temPedal(b.dataset.pedal); b.classList.toggle("tem", tem); trocarIcone(b.lastElementChild, tem ? "certo" : "somar"); b.title = tem ? B.naCadeia : B.incluir; b.setAttribute("aria-label", b.children[1].textContent + ", " + b.title); });
     mostrar();
   }
   function mostrar() {

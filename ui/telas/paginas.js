@@ -17,7 +17,7 @@ import { T } from "../aparencia/textos.js";
 
 const P = T.paginas;
 const lugar = (html, ...pecas) => { const el = elemento(html); el.append(...pecas.map(p => p.el || p)); return el; };
-const titulo = (texto, n = 1) => elemento(`<h${n} class="t1">${texto}</h${n}>`);
+const titulo = texto => elemento(`<div class="cabeca linha"><h1 class="t1">${texto}</h1></div>`);
 
 function mais() {
   const c = componente(`<div class="itens">${EM_MAIS.map(id => `<button class="campo" data-ir="${id}">${icone(id)}<span class="t3">${P[id]}</span>${nota(id)}</button>`).join("")}</div>`);

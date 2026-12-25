@@ -14,7 +14,7 @@ import { T } from "../aparencia/textos.js";
 const P = T.presets, G = T.geral;
 const html = () => `
 <div class="pilha">
-  <div class="linha entre quebra cabeca"><h1 class="t1">${T.paginas.presets}</h1><div class="linha"><button class="bt" data-e="presetImportar">${P.importar}</button><button class="bt forte" data-e="presetNovo">${P.salvar}</button></div></div>
+  <div class="linha entre quebra cabeca"><h1 class="t1">${T.paginas.presets}</h1><div class="linha"><button class="bt" data-e="presetImportar">${icone("importar")}${P.importar}</button><button class="bt forte" data-e="presetNovo">${P.salvar}</button></div></div>
   ${campoNovo("presetName", P.exemplo, "presetAdd")}
   ${filtros(P.abas, "presetBusca", P.buscar)}
   <div class="cartoes" data-e="presetList"></div>

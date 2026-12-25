@@ -21,8 +21,8 @@ const html = () => `
     <span class="num t3" data-e="tBpm"></span>
     <button class="bt q liso so-tablet" data-e="tMais" aria-label="${X.aumentar}">${icone("somar")}</button>
   </div>
-  <button class="bt so-largo" data-e="tMetro">${X.metronomo}</button>
-  <button class="bt so-largo" data-e="tBateria">${X.bateria}</button>
+  <button class="bt so-medio" data-e="tMetro" aria-label="${X.metronomo}" title="${X.metronomo}">${icone("metronomo")}<span>${X.metronomo}</span></button>
+  <button class="bt so-medio" data-e="tBateria" aria-label="${X.bateria}" title="${X.bateria}">${icone("ritmo")}<span>${X.bateria}</span></button>
   <label class="master so-largo"><span class="s">${X.master}</span><input type="range" data-e="volGeral" min="0" max="100" aria-label="${X.master}"></label>
 </footer>`;
 
@@ -61,7 +61,7 @@ export function transporte() {
     antes = agora;
     pressionado(rec, !!ativa); rec.setAttribute("aria-label", ativa ? X.encerrar : X.gravar); rec.title = ativa ? X.encerrar : X.gravar;
     const rotulo = loop.tocando ? X.parar : X.reproduzir;
-    trocarIcone(c.$("tIcone"), loop.tocando ? "parar" : "tocar"); c.$("tTocarTxt").textContent = rotulo; c.$("tTocar").setAttribute("aria-label", rotulo);
+    trocarIcone(c.$("tIcone"), loop.tocando ? "pausar" : "tocar"); c.$("tTocarTxt").textContent = rotulo; c.$("tTocar").setAttribute("aria-label", rotulo);
     pressionado(c.$("tBateria"), loop.bateria);
   }
   c.quando(noTransporte, mostrar); c.quando(naLista, mostrar); c.quando(naFaixa, mostrar);

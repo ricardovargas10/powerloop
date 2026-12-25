@@ -3,10 +3,15 @@
 .palco > div { display: flex; flex-direction: column; gap: 28px; }
 .bloco { display: flex; flex-direction: column; gap: 14px; }
 .palco > :first-child > :first-child, .palco > :last-child > .bloco { flex: 1; }
-.atalho-da-pagina { min-height: 32px; flex: none; }
+.atalho-da-pagina { min-height: 32px; flex: none; display: flex; align-items: center; gap: 2px; }
+.atalho-da-pagina .ic { width: 16px; height: 16px; }
 @media (hover: hover) { .atalho-da-pagina:hover { color: var(--texto); } }
 .timbres { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; flex: 1; }
-.preset { background: var(--painel); border-radius: 12px; padding: 16px; min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.preset { background: var(--painel); border-radius: 12px; padding: 16px; min-height: 148px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.preset .pecas { flex: 1; display: flex; align-items: center; gap: 7px; overflow: hidden; }
+.preset .peca { flex: 0 1 40px; }
+@container app (min-width: 1241px) and (min-height: 860px) { .preset .peca { flex-basis: 48px; } }
+@container app (min-width: 1561px) and (min-height: 1000px) { .preset .peca { flex-basis: 60px; } }
 .preset .linha { width: 100%; }
 @media (hover: hover) { .preset:hover { background: var(--painel-2); } }
 .preset.on { background: var(--destaque); color: var(--sobre-destaque); }
@@ -25,10 +30,11 @@
 .com-loop .pista:not([data-estado="vazia"]) .agulha { display: block; }
 @container corpo (max-width: 860px) { .palco { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; min-height: min(100cqh - 172px, 1680px); } }
 /* monitor em pé: uma faixa por linha, com a onda na largura toda */
-@container app (min-height: 1300px) { @container corpo (max-width: 860px) { .pistas { grid-template-columns: minmax(0,1fr); } } }
+@container app (min-height: 1300px) { @container corpo (max-width: 860px) { .pistas { grid-template-columns: minmax(0,1fr); } .pista { min-height: 168px; } } }
 @container corpo (max-width: 460px) {
   .efeitos { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .preset { padding: 12px; min-height: 88px; }
+  .preset .pecas { display: none; }
   .preset .key, .pista .key { display: none; }
   .pistas { gap: 10px; }
   .pista { padding: 12px; min-height: 160px; }

@@ -1,6 +1,6 @@
 // Palco: presets, pedais da cadeia e as faixas do loop, em botões grandes.
 import { componente, esc, tecla } from "./componente.js";
-import { miniatura } from "./pedal.js";
+import { miniatura, peca } from "./pedal.js";
 import { desenharOnda } from "./onda.js";
 import { icone } from "./icones.js";
 import { tempo } from "./faixa.js";
@@ -15,7 +15,7 @@ import { ir } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
 const P = T.palco, L = T.loop;
-const bloco = (nome, e, texto, link, corpo) => `<section class="bloco" aria-label="${nome}"><div class="linha entre"><h2 class="t2 corta" data-e="${e}">${nome}</h2><button class="s atalho-da-pagina" data-ir="${link}">${texto}</button></div>${corpo}</section>`;
+const bloco = (nome, e, texto, link, corpo) => `<section class="bloco" aria-label="${nome}"><div class="linha entre"><h2 class="t2 corta" data-e="${e}">${nome}</h2><button class="s atalho-da-pagina" data-ir="${link}">${texto}${icone("proximo")}</button></div>${corpo}</section>`;
 const irAoClicar = c => { const b = c.el.querySelector("[data-ir]"); c.ouvir(b, "click", () => ir(b.dataset.ir)); };
 
 // os presets com atalho; faltando algum, o próximo lugar salva o som atual
@@ -24,8 +24,8 @@ export function presetsDoPalco() {
   function desenhar() {
     const { lista, emUso } = predefinicoes;
     caixa.innerHTML = lista.slice(0, 4).map((p, i) => {
-      const ligados = pedaisDo(p).map(x => x.nome).join(", "), t = teclaDe("som" + (i + 1));
-      return `<button class="preset${i === emUso ? " on" : ""}" aria-pressed="${i === emUso}"><span class="linha entre"><span class="t2 corta">${esc(p.nome)}</span>${t ? `<span class="key">${esc(t)}</span>` : ""}</span><span class="xs corta">${ligados || P.semPedais}</span></button>`;
+      const pedais = pedaisDo(p), ligados = pedais.map(x => x.nome).join(", "), t = teclaDe("som" + (i + 1));
+      return `<button class="preset${i === emUso ? " on" : ""}" aria-pressed="${i === emUso}"><span class="linha entre"><span class="t2 corta">${esc(p.nome)}</span>${t ? `<span class="key">${esc(t)}</span>` : ""}</span><span class="pecas" aria-hidden="true">${pedais.map(peca).join("")}</span><span class="xs corta">${ligados || P.semPedais}</span></button>`;
     }).join("") + (lista.length < 4 ? `<button class="preset vago" data-novo>${icone("somar")}<span>${T.presets.salvar}</span></button>` : "");
     caixa.querySelectorAll(".preset:not([data-novo])").forEach((b, i) => b.addEventListener("click", () => usar(i)));
     const novo = caixa.querySelector("[data-novo]");

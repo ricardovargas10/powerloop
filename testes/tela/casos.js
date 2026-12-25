@@ -405,7 +405,7 @@
     ["Pedaleira: adicionar, abrir, restaurar e remover", "", async t => {
       const nomes = () => $$("#cadeia > *").map(e => e.classList.contains("elo-amp") ? "amp" : e.querySelector(".mini-nome").textContent), aberto = () => $$(".tablado > .pedal").filter(e => !e.hidden).map(e => e.querySelector("h2").textContent).join() || ($(".amp").hidden ? "" : "amp"), item = id => $(`[data-pedal="${id}"]`), P = MOTOR.param;
       vai("timbre"); t.igual("começa com", nomes(), ["Noise Gate", "Compressor", "Distorção", "amp", "Chorus", "Delay", "Reverb"]); t.igual("aberto", aberto(), "Noise Gate");
-      item("wah").click(); await espera(30); t.igual("adicionou no lugar certo, ligado e aberto", [nomes().slice(0, 3), P["wah.on"], aberto(), item("wah").lastElementChild.textContent], [["Noise Gate", "Wah Wah", "Compressor"], 1, "Wah Wah", "Na cadeia"]);
+      item("wah").click(); await espera(30); t.igual("adicionou no lugar certo, ligado e aberto", [nomes().slice(0, 3), P["wah.on"], aberto(), item("wah").title], [["Noise Gate", "Wah Wah", "Compressor"], 1, "Wah Wah", "Na cadeia"]);
       gira('.knob[data-p="wah.sens"]', 50); aba("wah.modo", 1).click(); await espera(30); t.ok("mudou", P["wah.sens"] !== 60 && P["wah.modo"] === 1); $("#pedalRestaurar").click(); await espera(30); t.igual("restaurou", [P["wah.sens"], P["wah.modo"], P["wah.on"]], [60, 0, 1]);
       $("#pedalTirar").click(); await espera(30); t.igual("removeu e desligou", [nomes().includes("Wah Wah"), P["wah.on"], aberto()], [false, 0, "Compressor"]);
       $("#cadeia .p-chorus .mini-corpo").click(); t.igual("clicar abre, sem ligar", [aberto(), P["chorus.on"]], ["Chorus", 0]); $("#cadeia .p-chorus .pisa").click(); t.igual("pisar liga", P["chorus.on"], 1);
@@ -481,6 +481,15 @@
       const barrada = (key, mods = {}) => { const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }); document.body.dispatchEvent(e); return e.defaultPrevented; }, C = { ctrlKey: true };
       t.igual("barradas", [["F5"], ["F12"], ["p", C], ["R", C], ["+", C], ["0", C], ["I", { ...C, shiftKey: true }], ["ArrowLeft", { altKey: true }]].map(x => barrada(...x)), Array(8).fill(true)); t.igual("copiar, colar e desfazer continuam", ["c", "v", "x", "a", "z"].map(k => barrada(k, C)), Array(5).fill(false));
       const roda = ctrlKey => { const e = new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey }); document.body.dispatchEvent(e); return e.defaultPrevented; }; t.igual("roda do mouse: só com Ctrl", [roda(true), roda(false)], [true, false]);
+    }],
+
+    ["Ícones: mostram a situação de cada botão", "cena=cheia", async t => {
+      const ic = s => [...$(s).querySelector(".ic").classList].pop(), T = MOTOR.transporte, parado = () => MOTOR.emitir("transporte", T({ tocando: false, faixas: T().faixas.map(f => f.estado === "vazia" ? f : { ...f, estado: "parada" }) }));
+      t.igual("tocando", [ic("#tTocar"), ic("#drPlay")], ["ic-pausar", "ic-tocar"]); MOTOR.emitir("transporte", T({ bateria: true })); t.igual("bateria tocando", ic("#drPlay"), "ic-pausar"); parado(); t.igual("parado", [ic("#tTocar"), ic("#drPlay")], ["ic-tocar", "ic-tocar"]);
+      vai("loops"); const m = faixa(1).querySelector(".b-mute"), qual = () => [...m.querySelector(".ic").classList].pop(); t.igual("faixa com som", [qual(), m.getAttribute("aria-label")], ["ic-volume", "Mudo"]); m.click(); t.igual("faixa em mudo", [qual(), m.getAttribute("aria-pressed")], ["ic-mudo", "true"]);
+      $("#vozMudoFs").click(); t.igual("microfone em mudo", ic("#vozMudoFs"), "ic-vozMudo"); $("#vozMudoFs").click(); t.igual("e de volta", ic("#vozMudoFs"), "ic-voz");
+      $("#ddInst .dd-btn").click(); t.igual("a lista marca o escolhido", $$("#ddInst .dd-opt").map(o => !!o.querySelector(".ic-certo")), [true, false, false]); $("#ddInst .dd-btn").click();
+      const sozinhos = $$("button").filter(b => !b.closest("[hidden]") && !b.textContent.trim() && !b.getAttribute("aria-label")).map(b => b.className); t.igual("todo botão só com ícone tem nome para leitor de tela", sozinhos, []);
     }],
 
     ["Todos os pedais: cada um no lugar dele na cadeia, e o amplificador entre os de ganho e os de modulação", "salvos=presets", async t => {

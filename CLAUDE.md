@@ -22,7 +22,11 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
   o amplificador, os loops, a bateria e a voz. **Somente os pedais** têm aparência de equipamento real: pintura com textura, parafusos,
   jaques, botões e pisante. O pedal é o mesmo componente em todo lugar (`componentes/pedal.js`: grande no Timbre, miniatura na cadeia e no Palco).
 - Letra Geist (licença OFL, em `assets/`), sem mudar o espaçamento entre letras. Nada em maiúsculas por CSS. Texto nunca abaixo de 12 px.
-- Nada quebra de 360 × 640 a 1920 × 1080, deitado ou em pé: os tamanhos do `testar.py` são conferidos em todas as páginas.
+- Ícones: todos em `componentes/icones.js`, desenhados aqui, em traço de 1,7 na grade de 24. Botão com situação troca o ícone junto (`trocarIcone`): tocar e pausar,
+  volume e mudo. Botão só com ícone leva `aria-label` e `title`. O botão de parar usa o ícone de pausa, nunca um quadrado (pedido do Ric, 25/12/2026).
+- Toque: todo controle responde em pelo menos 40 px, mesmo quando é desenhado menor (`--alem`, em `pecas.css`). Arrastar é sempre com `arrastavel` (`componentes/arrastar.js`).
+  Cor ao passar o mouse só dentro de `@media (hover: hover)`.
+- Nada quebra de 360 × 640 a 2560 × 1440, deitado ou em pé: os tamanhos do `testar.py` são conferidos em todas as páginas.
 
 ## Janelas flutuantes (regra fixa do Ric)
 
@@ -50,6 +54,7 @@ pedais fica no `Corrente.h`. O motor não sabe nada da tela.
 ## Testes
 
 - `python testes/testar.py` antes de publicar (o `publicar.py` roda sozinho e para se algo falhar).
+- `node testes/launcher.mjs` testa o launcher; o `publicar.py --launcher` roda sozinho. O launcher usa as cores, a letra, os botões e os ícones de `ui/`.
 - Mudança visual ou de som feita de propósito: conferir e gravar a referência nova com `--aceitar`.
 
 ## Versões

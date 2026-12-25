@@ -1,6 +1,7 @@
 // Amplificador e caixa. O alto-falante mexe com o som que sai.
 import { componente, ligarBotoes } from "./componente.js";
 import { giratorio, ligarChave } from "./controles.js";
+import { icone } from "./icones.js";
 import { ler } from "../estado/estado.js";
 import { nosNiveis } from "../estado/aparelhos.js";
 import { AMPLIFICADOR } from "../estado/parametros.js";
@@ -15,7 +16,7 @@ const html = () => `
     <button class="chave" role="switch" data-e="ampPower" aria-label="${A.ligar}"></button>
   </div>
   <div class="giros">${AMPLIFICADOR.map(([c, nome]) => giratorio("amp." + c, nome, "knob arco")).join("")}</div>
-  <div class="linha entre fim"><div class="falantes" aria-hidden="true"><i class="speaker"><b></b></i><i class="speaker"><b></b></i></div><button class="bt sobre-cor" data-e="ampRestaurar">${T.timbre.restaurar}</button></div>
+  <div class="linha entre fim"><div class="falantes" aria-hidden="true"><i class="speaker"><b></b></i><i class="speaker"><b></b></i></div><button class="bt sobre-cor" data-e="ampRestaurar">${icone("restaurar")}${T.timbre.restaurar}</button></div>
 </article>`;
 
 export function amplificador() {

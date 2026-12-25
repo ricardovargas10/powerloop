@@ -14,11 +14,11 @@ const html = () => `
 <div class="loops">
   <div class="linha entre quebra cabeca">
     <div><h1 class="t1 corta" data-e="loopNome"></h1><p class="s num" data-e="loopResumo"></p></div>
-    <div class="linha quebra" data-e="loopAcoes"><button class="bt" data-e="btnCount" title="${B.contagem[1]}">${B.contagem[0]}</button><button class="bt so-compacto" data-e="btnMetro" title="${B.metronomo[1]}">${B.metronomo[0]}</button><button class="bt q so-telefone" data-e="btnUndo" title="${B.desfazer[0]}" aria-label="${B.desfazer[0]}">${icone("desfazer")}</button>${campoLista({ e: "loopExportar", rotulo: B.exportar, classes: "dd-acoes dd-right", botao: "bt" })}<button class="bt" data-e="btnNovo">${B.novo}</button><button class="bt forte" data-e="btnSaveLoop">${T.geral.salvar}</button></div>
+    <div class="linha quebra" data-e="loopAcoes"><button class="bt" data-e="btnCount" title="${B.contagem[1]}">${B.contagem[0]}</button><button class="bt q so-compacto" data-e="btnMetro" title="${B.metronomo[0]}" aria-label="${B.metronomo[0]}">${icone("metronomo")}</button><button class="bt q so-telefone" data-e="btnUndo" title="${B.desfazer[0]}" aria-label="${B.desfazer[0]}">${icone("desfazer")}</button>${campoLista({ e: "loopExportar", rotulo: B.exportar, classes: "dd-acoes dd-right", botao: "bt", simbolo: "exportar" })}<button class="bt" data-e="btnNovo">${B.novo}</button><button class="bt forte" data-e="btnSaveLoop">${T.geral.salvar}</button></div>
     <div class="linha quebra" data-e="loopConfirma" hidden><span class="t3">${L.descartar}</span><button class="bt forte" data-e="novoSim">${B.novo}</button><button class="bt" data-e="novoNao">${T.geral.cancelar}</button></div>
   </div>
   <div class="tracks" data-e="tracks"></div>
-  <div class="linha quebra"><button class="bt" data-e="addTrack">${icone("somar")}${B.adicionar}</button><button class="bt liso" data-e="btnGravadas">${B.gravadas}</button></div>
+  <div class="linha quebra"><button class="bt" data-e="addTrack">${icone("somar")}${B.adicionar}</button><button class="bt liso" data-e="btnGravadas">${icone("importar")}${B.gravadas}</button></div>
 </div>`;
 
 export function loopStation() {

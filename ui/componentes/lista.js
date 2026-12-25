@@ -6,7 +6,7 @@ import { ler } from "../estado/estado.js";
 import { T } from "../aparencia/textos.js";
 
 const abertas = new Set();
-export const campoLista = ({ e, rotulo, classes, botao }) => `<div class="dd ${classes}" data-e="${e}"><button class="${botao} dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${rotulo}"><span class="dd-value"></span>${icone("descer")}</button><div class="dd-panel" role="listbox" hidden></div></div>`;
+export const campoLista = ({ e, rotulo, classes, botao, simbolo }) => `<div class="dd ${classes}" data-e="${e}"><button class="${botao} dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${rotulo}">${simbolo ? icone(simbolo).replace("ic ", "ic simbolo-do-campo ") : ""}<span class="dd-value"></span>${icone("descer")}</button><div class="dd-panel" role="listbox" hidden></div></div>`;
 
 // o botão de mais ações, com um menu. acoes(): [{ titulo, valor: função, perigo }]
 export const maisAcoes = `<div class="dd dd-acoes dd-right mais-acoes"><button class="bt q liso dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${T.geral.maisAcoes}">${icone("mais")}</button><div class="dd-panel" role="listbox" hidden></div></div>`;
@@ -24,7 +24,7 @@ export function lista(base, cfg) {
       const el = document.createElement("div"), i = itens.length;
       el.className = "dd-opt" + (o.escolhida ? " sel" : "") + (o.perigo ? " perigo" : "");
       el.setAttribute("role", "option"); el.setAttribute("aria-selected", o.escolhida ? "true" : "false");
-      el.innerHTML = `<span class="dd-check">${o.escolhida ? "✓" : ""}</span><span class="dd-txt"><b>${esc(o.titulo)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</span>${o.etiqueta ? `<span class="dd-tag ${o.classeDaEtiqueta || ""}">${esc(o.etiqueta)}</span>` : ""}`;
+      el.innerHTML = `<span class="dd-check">${o.escolhida ? icone("certo") : ""}</span><span class="dd-txt"><b>${esc(o.titulo)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</span>${o.etiqueta ? `<span class="dd-tag ${o.classeDaEtiqueta || ""}">${esc(o.etiqueta)}</span>` : ""}`;
       el.addEventListener("mousemove", () => ativar(i));
       el.addEventListener("click", () => escolher(i));
       painel.appendChild(el); itens.push({ o, el });

@@ -1,7 +1,7 @@
 // Página Ritmo: modo, estilos, sequenciador, andamento e volume.
 import { componente, ligarGrupos } from "./componente.js";
-import { opcoes, regua, ligarReguas, ligarBotao, pressionado } from "./controles.js";
-import { icone } from "./icones.js";
+import { opcoes, regua, chave, ligarReguas, ligarChaves, pressionado } from "./controles.js";
+import { icone, trocarIcone } from "./icones.js";
 import { ler, mudar } from "../estado/estado.js";
 import { PECAS_DA_BATERIA, MODOS_DA_BATERIA, ESTILOS } from "../estado/parametros.js";
 import { escolherEstilo } from "../estado/som.js";
@@ -14,7 +14,7 @@ const html = () => `
 <div class="ritmo">
   <div class="linha entre quebra cabeca">
     <h1 class="t1">${T.paginas.ritmo}</h1>${opcoes("bateria.modo", MODOS.map(i => MODOS_DA_BATERIA[i]), { valores: MODOS })}
-    <div class="linha quebra fim-da-linha"><button class="bt" data-e="btnFill" title="${B.dicaVirada}">${B.virada}</button><button class="bt" data-e="drPlay"></button></div>
+    <div class="linha quebra fim-da-linha"><button class="bt" data-e="btnFill" title="${B.dicaVirada}">${B.virada}</button><button class="bt" data-e="drPlay">${icone("tocar")}<span></span></button></div>
   </div>
   <div class="estilos" data-e="drStyles">${ESTILOS.map(e => `<button class="estilo">${e.nome}</button>`).join("")}</div>
   <section class="caixa cheia" aria-label="${B.sequenciador}">
@@ -27,7 +27,7 @@ const html = () => `
       <div class="linha entre"><span class="s">${B.compasso} 4/4</span><button class="bt" data-e="btnTap" title="${B.dicaTap}">${B.tap}</button></div>
     </section>
     <section class="caixa cheia" aria-label="${B.mixagem}"><h2 class="t2">${B.mixagem}</h2>${regua("bateria.volume", T.transporte.bateria)}${regua("metronomo.volume", T.transporte.metronomo)}
-      <div class="ajuste curto"><div><p>${B.metronomo}</p><p class="xs">${B.dicaMetronomo}</p></div><button class="bt" data-e="ritmoMetro">${B.ativar}</button></div>
+      <div class="ajuste curto"><div><p>${B.metronomo}</p><p class="xs">${B.dicaMetronomo}</p></div>${chave("loop.metronomo", B.metronomo)}</div>
     </section>
   </div>
 </div>`;
@@ -47,8 +47,7 @@ export function bateria() {
   c.observar("bateria.padrao", () => ler("bateria.padrao").forEach((x, l) => casas[l].forEach((casa, s) => { casa.classList.toggle("hit", x[s] === "1"); casa.setAttribute("aria-pressed", String(x[s] === "1")); })));
   c.ouvir(c.$("passosPadrao"), "click", () => escolherEstilo(ler("bateria.estilo")));
 
-  ligarGrupos(c); ligarReguas(c); ligarBotao(c, c.$("ritmoMetro"), "loop.metronomo");
-  c.observar("loop.metronomo", () => { c.$("ritmoMetro").textContent = ler("loop.metronomo") ? B.ativado : B.ativar; });
+  ligarGrupos(c); ligarReguas(c); ligarChaves(c);
   const estilos = [...c.$("drStyles").children];
   estilos.forEach((e, i) => c.ouvir(e, "click", () => escolherEstilo(i)));
   c.observar("bateria.estilo", () => estilos.forEach((e, i) => pressionado(e, i === ler("bateria.estilo"))));
@@ -65,7 +64,7 @@ export function bateria() {
     if (loop.bateria !== tocando) {
       tocando = loop.bateria;
       const b = c.$("drPlay");
-      b.textContent = tocando ? B.parar : B.iniciar; b.classList.toggle("on", tocando); b.classList.toggle("forte", !tocando);
+      b.lastElementChild.textContent = tocando ? B.parar : B.iniciar; trocarIcone(b.firstElementChild, tocando ? "pausar" : "tocar"); b.classList.toggle("on", tocando); b.classList.toggle("forte", !tocando);
     }
     c.$("btnFill").classList.toggle("on", loop.virada);
     if (loop.passo === passo) return;
