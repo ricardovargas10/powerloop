@@ -11,7 +11,7 @@ O que confere:
     pacote   a versão do programa é a do CMakeLists.txt e a tela embutida é a da pasta ui
     som      pedais, voz, afinador, bateria, loop e atalhos do Windows; os sons precisam sair idênticos aos da referência
     salvos   loops e sons guardados por versões anteriores abrem igual
-    tela     cliques, teclas e comandos; encaixe e área de toque em 24 tamanhos de janela, em pé e deitada
+    tela     cliques, teclas e comandos; encaixe e área de toque em 25 tamanhos de janela, em pé e deitada
     imagem   a tela principal e as janelas, comparadas com a referência
 
 Usa o Edge sem janela e o Pillow (pip install pillow). Nada do que está salvo no PC é lido ou alterado.
@@ -38,8 +38,8 @@ UI = os.path.join(PASTA, "ui")
 REF = os.path.join(AQUI, "referencia")
 SAIDA = os.path.join(PASTA, "dist", "testes")
 
-# em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric
-TAMANHOS = [(2560, 1440), (1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1280, 800), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (915, 412), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (412, 915), (390, 844), (360, 640)]
+# em todos, nada pode ficar cortado, sobreposto ou fora da janela. 864 × 1536 é a tela vertical do Ric; 1366 × 688, a de um notebook com a barra de tarefas
+TAMANHOS = [(2560, 1440), (1920, 1080), (1600, 960), (1440, 900), (1366, 768), (1366, 688), (1280, 800), (1280, 720), (1200, 1920), (1180, 820), (1080, 1920), (1024, 768), (864, 1536), (915, 412), (844, 390), (820, 1180), (768, 1024), (760, 900), (650, 900), (640, 900), (500, 520), (430, 932), (412, 915), (390, 844), (360, 640)]
 PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setups", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", "ajustes:audio", "ajustes:transmissao", "ajustes:desempenho", "ajustes:atalhos", "ajustes:sobre", "ajuda")
 JANELAS = ("afinador", "sincronia", "corte", "instrumento", "inicio:1", "licencas")
 quadros = lambda quais, w, h: [(f"salvos=presets&cena=cheia&abrir={a}", w, h) for a in quais]

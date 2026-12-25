@@ -23,12 +23,12 @@ const html = () => `
   </div>
   <button class="bt so-medio" data-e="tMetro" aria-label="${X.metronomo}" title="${X.metronomo}">${icone("metronomo")}<span>${X.metronomo}</span></button>
   <button class="bt so-medio" data-e="tBateria" aria-label="${X.bateria}" title="${X.bateria}">${icone("ritmo")}<span>${X.bateria}</span></button>
-  <label class="master so-largo"><span class="s">${X.master}</span><input type="range" data-e="volGeral" min="0" max="100" aria-label="${X.master}"></label>
+  <label class="master so-largo"><span class="s">${X.master}</span><input type="range" data-e="volGeral" min="0" max="100" aria-label="${X.master}"><span class="num s"></span></label>
 </footer>`;
 
-// Master: o mesmo valor aqui e nos Ajustes
+// Master: o mesmo valor aqui e nos Ajustes, com o número ao lado
 export function ligarMaster(c, campo) {
-  c.observar("geral.volume", () => { if (+campo.value !== ler("geral.volume")) campo.value = ler("geral.volume"); });
+  c.observar("geral.volume", () => { if (+campo.value !== ler("geral.volume")) campo.value = ler("geral.volume"); campo.nextElementSibling.textContent = Math.round(ler("geral.volume")); });
   c.ouvir(campo, "input", () => mudar("geral.volume", +campo.value));
 }
 

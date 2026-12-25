@@ -48,7 +48,7 @@ export function presets() {
   const c = componente(html()), caixa = c.$("presetList"), nada = c.$("presetVazio"), busca = ligarBusca(c, "presetBusca", () => desenhar());
   const breve = setupsEmBreve();
   c.el.append(c.usar(breve));
-  const campo = ligarCampo(c, "presetName", "presetAdd", nome => { salvarSom(nome); campo.fechar(); });
+  const campo = ligarCampo(c, "presetName", "presetAdd", nome => { if (salvarSom(nome)) campo.fechar(); });
   let cartoes = [];
   const cabe = { todos: () => true, favoritos: p => p.favorito, guitarra: p => instrumentoDo(p) === 0, baixo: p => instrumentoDo(p) === 1, violao: p => instrumentoDo(p) === 2 };
   function desenhar() {

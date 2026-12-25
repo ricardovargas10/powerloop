@@ -33,13 +33,20 @@ export function usar(i) {
   predefinicoes.emUso = i;
   nasPredefinicoes.avisa();
 }
+// dois presets nunca têm o mesmo nome, nem mudando só as maiúsculas. menos: a posição do próprio, ao renomear
+const jaTem = (nome, menos) => predefinicoes.lista.some((p, i) => i !== menos && String(p.nome).toLowerCase() === nome.toLowerCase());
+function proximoSemNome() { let n = predefinicoes.lista.length + 1; while (jaTem(P.semNome(n))) n++; return P.semNome(n); }
+
+// devolve se salvou
 export function salvarSom(nome) {
   const p = predefinicoes;
-  nome = (nome || "").trim() || P.semNome(p.lista.length + 1);
+  nome = (nome || "").trim() || proximoSemNome();
+  if (jaTem(nome)) { avisar(P.jaExiste); return false; }
   p.lista.push(novo(nome, som()));
   p.emUso = p.lista.length - 1;
   mudou();
   avisar(P.salva(nome));
+  return true;
 }
 export function atualizarSom(i) {
   predefinicoes.emUso = i;
@@ -57,13 +64,18 @@ export function moverSom(i, d) {
   if (p.emUso === i) p.emUso = i + d; else if (p.emUso === i + d) p.emUso = i;
   mudou();
 }
-export const renomearSom = (i, nome) => alterar(i, { nome });
+export const renomearSom = (i, nome) => jaTem(nome, i) ? avisar(P.jaExiste) : alterar(i, { nome });
 export const favoritar = i => alterar(i, { favorito: !predefinicoes.lista[i].favorito });
 export function excluirSom(i) {
-  const p = predefinicoes, [x] = p.lista.splice(i, 1);
-  if (p.emUso === i) p.emUso = -1; else if (p.emUso > i) p.emUso--;
+  const p = predefinicoes, usava = p.emUso === i, [x] = p.lista.splice(i, 1);
+  if (usava) p.emUso = -1; else if (p.emUso > i) p.emUso--;
   mudou();
-  avisar(P.excluida(x.nome));
+  avisar(P.excluida(x.nome), () => {                           // Desfazer: no mesmo lugar e, se nenhum outro foi carregado, em uso
+    const lugar = Math.min(i, p.lista.length);
+    p.lista.splice(lugar, 0, x);
+    if (p.emUso >= lugar) p.emUso++; else if (usava && p.emUso < 0) p.emUso = lugar;
+    mudou();
+  });
 }
 
 // ---------- arquivos ----------
@@ -82,9 +94,8 @@ function limpo(e) {
     ...(Array.isArray(e.padrao) ? { padrao: e.padrao } : {}), ...(+e.bpm ? { bpm: +e.bpm } : {}), ...(Array.isArray(e.cadeia) ? { cadeia: e.cadeia } : {}) };
 }
 function nomeLivre(nome) {
-  const tem = n => predefinicoes.lista.some(p => p.nome === n);
   let livre = nome;
-  for (let n = 2; tem(livre); n++) livre = `${nome} ${n}`;
+  for (let n = 2; jaTem(livre); n++) livre = `${nome} ${n}`;
   return livre;
 }
 export const importarSons = () => abrirArquivos(P.importar, EXTENSAO, "presets", arquivos => {

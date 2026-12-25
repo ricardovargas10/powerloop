@@ -23,13 +23,15 @@ export function ligarTransmissao(on) {
   if (nome) escolherTransmissao(nome); else avisar(T.ajustes.escolhaTransmissao);
 }
 
-// a latência total ou, sem som, o motivo. cor: "alto" acima de 25 ms ou sem som, "medio" com a entrada desativada
+// a latência total ou, sem som, o motivo. cor: "certo" até 10 ms, "medio" até 20 ms ou com a entrada desativada, "alto" acima disso ou sem som.
+// nivel: baixa, média ou alta, só quando há um número
 export function latencia() {
   const s = situacao, S = T.ajustes.situacao, ms = Math.round(s.atrasoMs);
   if (s.atrasoMs === null) return { texto: "— ms", cor: "" };
   if (!s.ligado) return { texto: S.semSaida, cor: "alto" };
   if (!s.entrada) return aparelhos.guitarraEscolha === "" ? { texto: S.semEntrada, cor: "medio" } : { texto: S.semInstrumento, cor: "alto" };
-  return { texto: ms + " ms", cor: ms <= 25 ? "" : "alto" };
+  const cor = ms <= 10 ? "certo" : ms <= 20 ? "medio" : "alto";
+  return { texto: ms + " ms", cor, nivel: T.ajustes.niveisDeLatencia[cor] };
 }
 
 ouvir("dispositivos", d => { Object.assign(aparelhos, d); if (d.chamadaEscolha) mudar("transmissao.aparelho", d.chamadaEscolha); nosAparelhos.avisa(); });

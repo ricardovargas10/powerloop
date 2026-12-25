@@ -29,7 +29,7 @@ const html = () => `
       ${linhaDoAparelho("guitarra")}
       ${linhaDoAparelho("voz")}
       ${linhaDoAparelho("saida")}
-      ${ajuste(A.master, `<input type="range" data-e="masterAjuste" min="0" max="100" aria-label="${A.master}">`)}
+      ${ajuste(A.master, `<div class="linha"><input type="range" data-e="masterAjuste" min="0" max="100" aria-label="${A.master}"><span class="num s"></span></div>`)}
       ${linhaDoTeste}
       ${ajuste(A.volumeAoIniciar, chave("geral.volumeAoIniciar", A.volumeAoIniciar), { curto: true })}
     </section>
@@ -40,7 +40,7 @@ const html = () => `
       ${ajuste(A.nivelDeEnvio, `<div class="linha"><input type="range" min="0" max="100" step="0.1" data-regua="transmissao.nivel" aria-label="${A.nivelDeEnvio}"><span class="num s"></span></div>`, { e: "subEnvio" })}
     </section>
     <section class="caixa" data-secao="desempenho">
-      <div class="total linha entre quebra"><div><b class="num" data-e="latenciaTotal"></b><p class="s">${A.latenciaTotal}</p></div>
+      <div class="total linha entre quebra"><div><b class="num" data-e="latenciaTotal"></b><p class="s" data-e="latenciaNivel"></p></div>
         <div class="linha medidas"><div><p class="t2 num" data-e="cpu"></p><p class="xs">${A.cpu}</p></div><div><p class="t2 num" data-e="falhas"></p><p class="xs">${A.falhas}</p></div></div></div>
       ${ajuste(A.driver, campo("ddDriver", A.driver), { e: "subDriver" })}
       ${ajuste(A.buffer, campo("ddBuffer", A.buffer), { detalhe: A.subBuffer })}
@@ -84,7 +84,7 @@ export function ajustes() {
     opcoes: () => Object.entries(A.drivers).filter(([m]) => ap.tipos.includes(m)).map(([m, [titulo, texto]]) => ({ valor: m, titulo, sub: texto, escolhida: m === ap.tipo, etiqueta: m === "Windows Audio (Low Latency Mode)" ? A.padrao : "" })) });
   por("ddBuffer", { sinais: [nosAparelhos], escolher: o => escolherBuffer(o.valor), rotulo: () => ap.buffer ? ms(ap.buffer) + ", " + A.amostras(ap.buffer) : "",
     opcoes: () => ap.buffers.map((b, i) => ({ valor: b, titulo: ms(b), sub: A.amostras(b, fixo()), escolhida: b === ap.buffer, etiqueta: i === 0 && !fixo() ? A.menorLatencia : "", classeDaEtiqueta: "ok" })) });
-  const mostrarLatencia = () => { const { texto, cor } = latencia(), b = c.$("latenciaTotal"); b.textContent = texto; b.className = "num" + (cor ? " " + cor : ""); };
+  const mostrarLatencia = () => { const { texto, cor, nivel } = latencia(), b = c.$("latenciaTotal"); b.textContent = texto; sub("latenciaNivel", A.latenciaTotal + (nivel ? ": " + nivel : "")); b.className = "num" + (cor ? " " + cor : ""); };
   const cor = (e, qual) => { c.$(e).classList.toggle("medio", qual === "medio"); c.$(e).classList.toggle("alto", qual === "alto"); };
   function mostrarUso() {
     const uso = Math.min(100, Math.round((situacao.cpu || 0) * 100)), falhas = situacao.falhas || 0;

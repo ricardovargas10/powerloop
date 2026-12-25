@@ -3,8 +3,8 @@
 .aparelho.bass { background: var(--amp-baixo); --accent: var(--amp-baixo-luz); }
 .aparelho.off { background: var(--painel); --accent: var(--texto-3); }
 .amp-sub { margin-top: 4px; opacity: .85; }
-.aparelho .chave { background: rgba(0,0,0,.4); }
-.aparelho .chave.on { background: var(--destaque); }
+.aparelho .chave { background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.6); }
+.aparelho .chave.on { background: var(--destaque); box-shadow: none; }
 .giros { display: flex; flex-wrap: wrap; gap: 20px 36px; justify-content: center; margin: auto 0; }
 .sobre-cor { background: rgba(0,0,0,.32); }
 @media (hover: hover) { .sobre-cor:not(:disabled):hover { background: rgba(0,0,0,.5); } }
@@ -13,7 +13,7 @@
 .arco .k-dial svg { fill: none; stroke-width: 7; transform: rotate(135deg); }
 .arco .k-trilho { fill: rgba(0,0,0,.28); stroke: rgba(255,255,255,.16); }
 .arco .k-cheio { stroke: var(--accent); }
-.arco .k-val { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--letra-secao); font-weight: 600; }
+.arco .k-val { position: absolute; left: calc(50% - 24px); top: calc(50% - 20px); width: 48px; height: 40px; display: grid; place-items: center; font-size: var(--letra-secao); font-weight: 600; }
 .arco { gap: 6px; }
 /* alto-falantes: mexem com o som */
 .falantes { display: flex; gap: 16px; }

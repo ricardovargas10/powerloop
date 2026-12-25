@@ -7,10 +7,10 @@
 @media (hover: hover) { .estilo:hover { background: var(--painel-2); } }
 .estilo.on { background: var(--destaque); color: var(--sobre-destaque); }
 .steps { display: grid; grid-template-columns: 76px repeat(16, minmax(0,1fr)); gap: 6px; align-items: center; margin-top: 8px; }
-.cell { height: 56px; border-radius: var(--canto-interno); background: var(--passo); }
+.cell { height: 56px; border-radius: var(--canto-interno); background: var(--passo); box-shadow: inset 0 0 0 1px var(--controle); }
 .cell.q { background: var(--passo-forte); }
 @media (hover: hover) { .cell:hover { background: var(--linha); } }
-.cell.hit { background: var(--destaque); }
+.cell.hit { background: var(--destaque); box-shadow: none; }
 .cell.now { box-shadow: 0 0 0 2px var(--texto); }
 .andar { margin: 6px 0 14px; }
 .andar b { font-size: 64px; font-weight: 700; line-height: 1; margin-right: 8px; }

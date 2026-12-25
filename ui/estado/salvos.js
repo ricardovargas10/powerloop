@@ -26,12 +26,17 @@ export function salvarLoop(nome, sobrescrever) {
 export const exportarLoop = separadas => cmd("loop.exportar", { nome: loops.aberto || T.loop.atual, titulo: separadas ? T.loop.exportar.pasta : T.loop.exportar.arquivo, separadas, faixas: loop.faixas.map(f => ({ id: f.id, nome: f.nome })) });
 ouvir("loopExportado", nome => avisar(T.loop.exportar.pronto(nome)));
 export const abrirLoop = nome => cmd("loop.abrir", { nome, primeiroId: primeiroIdLivre() });
-export const excluirLoop = nome => cmd("loop.excluir", { nome });
+let excluindo = "";                                          // o aviso sai quando o loop já não está na lista
+export const excluirLoop = nome => { excluindo = nome; cmd("loop.excluir", { nome }); };
+ouvir("aviso", codigo => { if (codigo === "loop-nao-excluiu") excluindo = ""; });
 export function renomearLoop(de, para) {
   cmd("loop.renomear", { de, para });
   if (loops.aberto === de) loops.aberto = para;
 }
-ouvir("loops", d => { loops.lista = (d.lista || []).sort((a, b) => b.data - a.data); loops.pasta = d.pasta || ""; nosLoops.avisa(); });
+ouvir("loops", d => {
+  loops.lista = (d.lista || []).sort((a, b) => b.data - a.data); loops.pasta = d.pasta || ""; nosLoops.avisa();
+  if (excluindo && !loops.lista.some(x => x.nome === excluindo)) { avisar(T.loops.excluido(excluindo)); excluindo = ""; }
+});
 ouvir("loopSalvo", d => { loops.aberto = d.nome; comoEstaSalvo(); nosLoops.avisa("salvo"); avisar(T.loop.salvo(d.nome)); });
 ouvir("loopAberto", d => {
   trocarFaixas(d.faixas || []);

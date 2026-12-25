@@ -49,8 +49,8 @@ export function barra() {
   c.ouvir(c.$("presetSalvar"), "click", () => ir("presets", "", true));
 
   function mostrarAtraso() {
-    const { texto, cor } = latencia();
-    atraso.textContent = texto;
+    const { texto, cor, nivel } = latencia();
+    atraso.textContent = texto; atraso.title = nivel ? `${A.latencia} ${nivel}` : A.latencia;
     atraso.className = "bt num so-tablet" + (cor ? " " + cor : "");
   }
   c.quando(naSituacao, mostrarAtraso); c.quando(nosAparelhos, mostrarAtraso);

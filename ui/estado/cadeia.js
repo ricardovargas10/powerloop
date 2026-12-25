@@ -1,7 +1,7 @@
 // A pedaleira: só os pedais que o som usa, na ordem em que o som passa por eles. Ligar um pedal (na página Timbre, no Palco ou
 // por atalho) o coloca na cadeia; tirar da cadeia também desliga.
-import { PEDAIS, AMPLIFICADOR, PARAMETROS } from "./parametros.js";
-import { ler, mudar, observar } from "./estado.js";
+import { PEDAIS, AMPLIFICADOR } from "./parametros.js";
+import { ler, mudar, observar, restaurarFabrica } from "./estado.js";
 import { sinal } from "./sinal.js";
 
 export const selecao = { id: ler("cadeia")[0] };                // o pedal (ou o amplificador) aberto na página Timbre
@@ -18,9 +18,8 @@ export function tirar(id) {
   if (selecao.id === id) selecionar(ler("cadeia")[Math.min(i, lista.length - 2)] || "amp");
 }
 export function restaurar(id) {
-  const nomes = id === "amp" ? AMPLIFICADOR : pedalDe(id).controles;
-  nomes.forEach(([c]) => mudar(`${id}.${c}`, PARAMETROS[`${id}.${c}`].fabrica));
-  if (id !== "amp" && pedalDe(id).modo) mudar(id + ".modo", 0);
+  const p = id === "amp" ? { controles: AMPLIFICADOR } : pedalDe(id);
+  restaurarFabrica([...p.controles.map(([c]) => `${id}.${c}`), ...(p.modo ? [id + ".modo"] : [])]);
 }
 
 PEDAIS.forEach(({ id }) => observar(id + ".on", () => { if (ler(id + ".on") && !temPedal(id)) mudar("cadeia", [...ler("cadeia"), id]); }));

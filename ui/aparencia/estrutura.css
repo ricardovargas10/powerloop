@@ -28,6 +28,7 @@ body { container: app / size; }
 .topo .bt, .topo .dd { flex: none; }
 .topo .dd-btn { gap: 6px; }
 .sinal { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: var(--canto-botao); }
+.topo .certo { color: var(--certo); }
 .topo .medio { color: var(--destaque); }
 .topo .alto { color: var(--erro-texto); }
 
@@ -51,11 +52,11 @@ body { container: app / size; }
 .batidas i.on { background: var(--destaque); }
 .andamento { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .andamento .num { min-width: 66px; text-align: center; }
-.master { display: flex; align-items: center; gap: 10px; width: 170px; }
+.master { display: flex; align-items: center; gap: 10px; width: 200px; }
 .master .s { flex: none; }
 
 .so-compacto, .corpo .so-telefone { display: none; }
-@container app (max-width: 1320px) { .trans { gap: 12px; } .master { width: 130px; } }
+@container app (max-width: 1320px) { .trans { gap: 12px; } .master { width: 176px; } }
 @container app (max-width: 1560px) { .so-medio { width: 44px; padding: 0; } .so-medio span { display: none; } .so-medio > .ic.ic { width: 22px; height: 22px; margin: 0; } }      /* metrônomo e bateria: só o ícone */
 @container app (max-width: 1240px) { .trans .so-largo { display: none; } }
 /* tablet, celular deitado e monitor vertical estreito: menu em ícones */

@@ -4,7 +4,7 @@ Uso:  python decks/montar.py
 Gera: decks/PowerLoop.ulanziDeckProfile  (Ulanzi Studio, grade de 5 x 3: D200)
       decks/icones/*.png                 (196 x 196, servem para qualquer marca)
 
-Os botões usam os atalhos globais de fábrica do PowerLoop (PADRAO_GLOBAL no ui/index.html).
+Os botões usam os atalhos globais de fábrica do PowerLoop (PADRAO.global em ui/estado/atalhos.js).
 """
 import io
 import json
@@ -22,7 +22,7 @@ EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 # na ordem do icones.html: da esquerda para a direita, de cima para baixo. As teclas têm o nome que o Ulanzi grava.
 ESPACO = "空格"
 BOTOES = [
-    ("rec-1", "Ctrl+Alt+1"), ("rec-2", "Ctrl+Alt+2"), ("rec-3", "Ctrl+Alt+3"), ("rec-4", "Ctrl+Alt+4"),
+    ("rec-1", "Ctrl+Shift+F1"), ("rec-2", "Ctrl+Shift+F2"), ("rec-3", "Ctrl+Shift+F3"), ("rec-4", "Ctrl+Shift+F4"),
     ("tocar-parar", "Ctrl+Alt+" + ESPACO), ("metronomo", "Ctrl+Alt+F5"), ("bateria", "Ctrl+Alt+B"),
     ("noise-gate", "Ctrl+Alt+F6"), ("reverb", "Ctrl+Alt+F7"), ("compressor", "Ctrl+Alt+F8"),
     ("fuzz", "Ctrl+Alt+F9"), ("distortion", "Ctrl+Alt+F10"), ("guitarra-baixo", "Ctrl+Alt+F11"),

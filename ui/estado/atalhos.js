@@ -20,12 +20,12 @@ export const ACOES = [
 ];
 const PADRAO = {
   local: { desfazer: "KeyZ", pararTudo: "Space", bateria: "KeyB", virada: "KeyV", tap: "KeyT", telaCheia: "F11", mudoVoz: "KeyM" },
-  // globais precisam de Ctrl ou Alt
+  // globais precisam de Ctrl ou Alt. Ctrl+Alt com número ou letra pode ser um símbolo do teclado (é o mesmo que AltGr: no ABNT2, ¹ ² ³ £ ¢ ¬): nunca de fábrica com 1 a 6
   global: { desfazer: "Ctrl+Alt+KeyZ", pararTudo: "Ctrl+Alt+Space", bateria: "Ctrl+Alt+KeyB", mudoVoz: "Ctrl+Alt+KeyM", metronomo: "Ctrl+Alt+F5", "pedal.gate": "Ctrl+Alt+F6", "pedal.rev": "Ctrl+Alt+F7",
     "pedal.comp": "Ctrl+Alt+F8", "pedal.fuzz": "Ctrl+Alt+F9", "pedal.dist": "Ctrl+Alt+F10", instrumento: "Ctrl+Alt+F11" }
 };
 ate(9).forEach(n => { PADRAO.local["rec" + n] = "Digit" + n; PADRAO.local["mudo" + n] = "Shift+Digit" + n; });
-ate(4).forEach(n => { PADRAO.local["som" + n] = "F" + n; PADRAO.global["rec" + n] = "Ctrl+Alt+Digit" + n; PADRAO.global["mudo" + n] = "Ctrl+Alt+Shift+Digit" + n; PADRAO.global["som" + n] = "Ctrl+Alt+F" + n; });
+ate(4).forEach(n => { PADRAO.local["som" + n] = "F" + n; PADRAO.global["rec" + n] = "Ctrl+Shift+F" + n; PADRAO.global["mudo" + n] = "Ctrl+Alt+Shift+Digit" + n; PADRAO.global["som" + n] = "Ctrl+Alt+F" + n; });
 
 export const atalhos = { local: { ...PADRAO.local }, global: { ...PADRAO.global }, recusados: new Set(), esperando: null };   // esperando = { acao, tipo } enquanto a pessoa escolhe a tecla
 export const nosAtalhos = sinal();
@@ -46,7 +46,7 @@ const comboDe = e => (e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.
 export const registrarGlobais = () => cmd("atalhos.globais", Object.entries(atalhos.global).filter(([, c]) => c).map(([acao, combo]) => ({ acao, combo })));
 function salvar() {
   guardar("atalhos", atalhos.local);
-  guardar("atalhosGlobais", atalhos.global);
+  guardar("atalhosGlobais", { ...atalhos.global, versao: 2 });
   registrarGlobais();
   nosAtalhos.avisa();
 }
@@ -86,10 +86,15 @@ function converter(m) {
   ate(9).forEach(n => { if ("play" + n in m) { if (!("mudo" + n in m)) m["mudo" + n] = m["play" + n]; delete m["play" + n]; } });
   return m;
 }
+// até a 0.4.11 (sem versão no arquivo), Gravar era Ctrl+Alt+1 a 4. Quem estava com o padrão passa para o novo; o que a pessoa escolheu fica
+function semAltGr({ versao = 1, ...m }) {
+  if (versao < 2) ate(4).forEach(n => { const novo = PADRAO.global["rec" + n]; if (m["rec" + n] === "Ctrl+Alt+Digit" + n && !Object.values(m).includes(novo)) m["rec" + n] = novo; });
+  return m;
+}
 export function lerAtalhos(d) {
   const l = abrirTexto(d.atalhos), g = abrirTexto(d.atalhosGlobais);
   if (l) atalhos.local = { ...PADRAO.local, ...converter(l) };
-  if (g) atalhos.global = { ...PADRAO.global, ...converter(g) };
+  if (g) atalhos.global = { ...PADRAO.global, ...semAltGr(converter(g)) };
   registrarGlobais();
   nosAtalhos.avisa();
 }

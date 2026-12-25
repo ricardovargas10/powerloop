@@ -1,19 +1,25 @@
 // Editor de corte, dentro da faixa: início, fim, trechos aparados e zoom. O corte é do loop (estado); o zoom é só desta tela.
+// O corte vale para o loop inteiro: enquanto um editor está aberto, as outras faixas gravadas mostram a mesma marcação e o mesmo zoom, sem as alças.
 import { loop, naFaixa, noMarcador, enviarCorte, corteAutomatico, pedirDetalhe, irParaNaGravacao, marcadorNaGravacao } from "../estado/loop.js";
 import { MAX_APAROS, moverAlca, valorDaAlca, novoAparo, aparado, duracao } from "../estado/corte.js";
 import { avisar } from "../estado/janelas.js";
+import { sinal } from "../estado/sinal.js";
 import { desenharOndaDeCorte } from "./onda.js";
 import { arrastavel } from "./arrastar.js";
 import { icone } from "./icones.js";
 import { T } from "../aparencia/textos.js";
 
+const abertos = [], nosEditores = sinal();                  // { f, vista() } de cada editor aberto; vale o último
 export const naOnda = (w, e) => { const r = w.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
 
 export function editorDeCorte(c, f) {
   const t = c.el, q = s => t.querySelector(s), w = q(".wave"), trechos = q(".w-aparos"), agulha = q(".playhead");
-  let vista = { a: 0, b: 1 }, alvo = null, ultimoFim = null, espera = null;
+  let vista = { a: 0, b: 1 }, alvo = null, ultimoFim = null, espera = null, espelho = null, pedido = "";
+  const eu = { f, vista: () => vista };
   const aberto = () => t.classList.contains("cortando");
-  const mudou = () => naFaixa.avisa(f, "corte");
+  const mudou = () => { naFaixa.avisa(f, "corte"); nosEditores.avisa(); };
+  const daqui = () => aberto() ? eu : espelho;               // de quem são o corte e o zoom que esta faixa mostra
+  const vistaDaqui = () => daqui() ? daqui().vista() : { a: 0, b: 1 };
 
   // ---------- o pedaço que aparece ----------
   function limita(a, b) {
@@ -21,12 +27,22 @@ export function editorDeCorte(c, f) {
     a = Math.max(0, Math.min(1 - span, a));
     return { a, b: a + span };
   }
-  function ver(a, b) { vista = limita(a, b); posicionar(); marcar(); desenhar(); pedir(); }
+  function ver(a, b) { vista = limita(a, b); posicionar(); marcar(); desenhar(); pedir(); nosEditores.avisa(); }
   function verTudoDoCorte() {
     const { ini, fim, total } = f.corte, m = Math.max((fim - ini) * 0.12, 0.25 / (total || 1));
     vista = limita(ini - m, fim + m);
   }
-  function pedir() { clearTimeout(espera); espera = setTimeout(() => pedirDetalhe(f, vista.a, vista.b), 40); }
+  function pedir() { clearTimeout(espera); espera = setTimeout(() => { const { a, b } = vistaDaqui(); pedirDetalhe(f, a, b); }, 40); }
+  // a faixa que só mostra o corte de outra
+  function espelhar() {
+    const dono = abertos[abertos.length - 1], agora = !aberto() && dono && dono.f !== f && f.onda && f.onda.inteiro ? dono : null;
+    if (!agora && !espelho) return;
+    espelho = agora; t.classList.toggle("espelho", !!espelho);
+    if (!espelho) agulha.style.left = agulha.style.display = "";
+    posicionar(); marcar(); desenhar();
+    const v = espelho ? JSON.stringify(vistaDaqui()) : "";
+    if (v !== pedido) { pedido = v; if (v) pedir(); }
+  }
   // aproxima no marcador de tempo: na tela, ele fica parado onde está; fora dela, a tela vai até ele. Sem marcador, no ponto x
   function zoom(fator, x) {
     const span = (vista.b - vista.a) * fator, m = marcadorNaGravacao(f);
@@ -42,7 +58,7 @@ export function editorDeCorte(c, f) {
   // ---------- desenho ----------
   const seg = x => (x * f.corte.total).toFixed(2).replace(".", ",") + " s";
   function posicionar() {
-    const k = f.corte, v = aberto() ? vista : { a: 0, b: 1 }, span = v.b - v.a, px = x => (x - v.a) / span, lim = x => Math.max(0, Math.min(1, x));
+    const k = (daqui() || eu).f.corte, v = vistaDaqui(), span = v.b - v.a, px = x => (x - v.a) / span, lim = x => Math.max(0, Math.min(1, x));
     q(".w-fora-l").style.width = lim(px(k.ini)) * 100 + "%";
     q(".w-fora-r").style.width = lim(1 - px(k.fim)) * 100 + "%";
     if (trechos.childElementCount !== k.aparos.length * 3) {           // refaz só quando muda a quantidade
@@ -65,22 +81,27 @@ export function editorDeCorte(c, f) {
     });
     if (k.total) q(".w-info").textContent = T.corte.leitura(seg(k.ini), seg(k.fim), k.aparos.length ? seg(aparado(k)) : "", seg(duracao(k)));
   }
-  function desenhar() { if (aberto() && f.onda) desenharOndaDeCorte(q(".w-cv"), f.onda, f.detalhe, vista, f.corte.total || 0); }
+  function desenhar() { if (daqui() && f.onda) desenharOndaDeCorte(q(".w-cv"), f.onda, f.detalhe, vistaDaqui(), aberto() ? f.corte.total || 0 : 0); }
   // com zoom, o marcador desta faixa é o da própria onda
   function marcar() {
-    if (!aberto()) return;
-    const m = marcadorNaGravacao(f), x = m == null ? -1 : (m - vista.a) / (vista.b - vista.a);
+    if (!daqui()) return;
+    const v = vistaDaqui(), m = marcadorNaGravacao(daqui().f), x = m == null ? -1 : (m - v.a) / (v.b - v.a);
     agulha.style.display = x >= 0 && x <= 1 ? "" : "none"; agulha.style.left = x * 100 + "%";
   }
 
   // ---------- abrir e fechar ----------
   function abrir() {
     alvo = ultimoFim = null;
-    t.classList.add("cortando"); q(".b-cut").classList.add("on");
-    verTudoDoCorte(); posicionar(); marcar(); desenhar(); pedir();
+    espelho = null; t.classList.remove("espelho");
+    t.classList.add("cortando"); q(".b-cut").classList.add("on"); abertos.push(eu);
+    verTudoDoCorte(); posicionar(); marcar(); desenhar(); pedir(); nosEditores.avisa();
     q(".w-ini").focus();
   }
-  function fechar() { if (!aberto()) return; t.classList.remove("cortando"); q(".b-cut").classList.remove("on"); agulha.style.left = agulha.style.display = ""; posicionar(); }
+  function fechar() {
+    if (!aberto()) return;
+    t.classList.remove("cortando"); q(".b-cut").classList.remove("on"); agulha.style.left = agulha.style.display = ""; abertos.splice(abertos.indexOf(eu), 1);
+    posicionar(); nosEditores.avisa();
+  }
 
   // ---------- alças ----------
   function restaurar(i) { f.corte.aparos.splice(i, 1); ultimoFim = null; mudou(); enviarCorte(f, true); }
@@ -139,15 +160,15 @@ export function editorDeCorte(c, f) {
     };
   }));
   function levarMarcador(x, enviar) {
-    const g = vista.a + x * (vista.b - vista.a);
+    const v = vistaDaqui(), g = v.a + x * (v.b - v.a);
     if (enviar) alvo = g;                                    // o próximo Aparar nasce aqui
-    irParaNaGravacao(f, g, enviar);
+    irParaNaGravacao((daqui() || eu).f, g, enviar);
   }
 
-  c.quando(noMarcador, marcar);
+  c.quando(noMarcador, marcar); c.quando(nosEditores, espelhar); c.aoRemover(fechar);
   const tamanho = new ResizeObserver(desenhar);              // também quando a página volta para a tela
   tamanho.observe(w);
   c.aoRemover(() => tamanho.disconnect());
   c.aoRemover(() => clearTimeout(espera));
-  return { aberto, fechar, posicionar, desenhar, levarMarcador, novaGravacao() { verTudoDoCorte(); pedir(); } };
+  return { aberto, fechar, posicionar, levarMarcador, mostraOCorte: () => !!daqui(), desenhar() { espelhar(); desenhar(); }, novaGravacao() { verTudoDoCorte(); pedir(); } };
 }

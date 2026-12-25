@@ -26,6 +26,9 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
   volume e mudo. Botão só com ícone leva `aria-label` e `title`. O botão de parar usa o ícone de pausa, nunca um quadrado (pedido do Ric, 25/12/2026).
 - Toque: todo controle responde em pelo menos 40 px, mesmo quando é desenhado menor (`--alem`, em `pecas.css`). Arrastar é sempre com `arrastavel` (`componentes/arrastar.js`).
   Cor ao passar o mouse só dentro de `@media (hover: hover)`.
+- Contraste: chave, trilho e passo vazio usam `--controle` (3 para 1 com os painéis). Botão giratório: arrastar, roda, Shift para ajuste fino, clique duplo restaura e o número
+  pode ser digitado, sempre pelo `botao-giratorio.js`.
+- Ação que apaga ou restaura tem Desfazer no aviso (`avisar(texto, desfazer)`). Volume e nível sempre com o número ao lado.
 - Nada quebra de 360 × 640 a 2560 × 1440, deitado ou em pé: os tamanhos do `testar.py` são conferidos em todas as páginas.
 
 ## Janelas flutuantes (regra fixa do Ric)

@@ -25,9 +25,9 @@ const HTML = id => `
     <div class="w-alca w-ini" data-q="ini" role="slider" tabindex="0" aria-label="${C.inicio}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-alca w-fim" data-q="fim" role="slider" tabindex="0" aria-label="${C.fim}" aria-valuemin="0" aria-valuemax="100"></div>
     <div class="w-aparos"></div><i class="playhead"></i></div>
-  <div class="t-vol"><button class="bt q liso b-mute" aria-label="${F.mudo}">${icone("volume")}</button><input type="range" min="0" max="100" aria-label="${F.volume}" title="${F.volume}"></div>
+  <div class="t-vol"><button class="bt q liso b-mute" aria-label="${F.mudo}">${icone("volume")}</button><input type="range" min="0" max="100" aria-label="${F.volume}" title="${F.volume}"><span class="num s"></span></div>
   <div class="t-actions"><button class="bt b-cut" title="${C.dicaCortar}" aria-label="${C.cortar}">${icone("aparar")}<span>${C.cortar}</span></button>${maisAcoes}<button class="grava"></button></div>
-  <div class="w-tools"><button class="bt b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="bt b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><span class="linha"><button class="bt q b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("afastar")}</button><button class="bt q b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("aproximar")}</button><button class="bt b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><button class="bt forte b-ok">${C.pronto}</button></div>
+  <div class="w-tools"><button class="bt b-aparar" title="${C.dicaAparar}">${C.aparar}</button><button class="bt b-auto" title="${C.dicaAutomatico}">${C.automatico}</button><span class="linha"><button class="bt q b-zout" title="${C.afastar}" aria-label="${C.afastar}">${icone("afastar")}</button><button class="bt q b-zin" title="${C.aproximar}" aria-label="${C.aproximar}">${icone("aproximar")}</button><button class="bt b-ztudo" title="${C.dicaTudo}">${C.tudo}</button></span><span class="linha w-fecho"><span class="s w-todas">${C.todas}</span><button class="bt forte b-ok">${C.pronto}</button></span></div>
   <p class="w-info s num"></p>
 </article>`;
 
@@ -49,7 +49,7 @@ export function faixa(f) {
   // marcador de tempo: clicar ou arrastar na onda; no corte, só o próprio marcador. Com o dedo, ele só anda depois do primeiro movimento: pode ser a página rolando
   c.aoRemover(arrastavel(onda, e => {
     if (e.target.closest(".w-alca, .w-aparo-x") || (corte.aberto() && !e.target.closest(".playhead")) || !loop.existe || loop.gravando) return;
-    const levar = (ev, enviar) => corte.aberto() ? corte.levarMarcador(naOnda(onda, ev), enviar) : irPara(naOnda(onda, ev), enviar), mover = ev => { loop.segurando = true; levar(ev, false); };
+    const levar = (ev, enviar) => corte.mostraOCorte() ? corte.levarMarcador(naOnda(onda, ev), enviar) : irPara(naOnda(onda, ev), enviar), mover = ev => { loop.segurando = true; levar(ev, false); };
     e.preventDefault();
     if (e.pointerType !== "touch") mover(e);
     return { mover, soltar(ev, concluido) { loop.segurando = false; if (concluido) levar(ev, true); } };
@@ -72,6 +72,7 @@ export function faixa(f) {
     if (nome.value !== f.nome) nome.value = f.nome;
     t.classList.toggle("muted", f.mudo); pressionado(q(".b-mute"), f.mudo); trocarIcone(q(".b-mute .ic"), f.mudo ? "mudo" : "volume");
     if (+volume.value !== Math.round(f.vol)) volume.value = f.vol;
+    volume.nextElementSibling.textContent = Math.round(f.vol);
     inst.atualizar();
   }
   function estado() {

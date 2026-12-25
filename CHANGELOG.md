@@ -13,6 +13,29 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.12] - 2026-12-25
+
+### Novo
+- **Controles giratórios**: clique duplo restaura o valor de fábrica, a roda do mouse ajusta, Shift reduz o passo e o valor pode ser digitado.
+- **Valor numérico** no Master e no volume das faixas.
+- **Restaurar** na página Voz, com Desfazer.
+- **Desfazer** ao excluir um preset.
+- Indicação de latência baixa (até 10 ms), média (até 20 ms) ou alta.
+
+### Alterado
+- **Edição do loop**: indicação "Aplicado a todas as faixas", com o corte exibido também nas demais faixas gravadas.
+- **Atalhos globais** de Gravar faixa 1 a 4: Ctrl+Shift+F1 a F4, no lugar de Ctrl+Alt+1 a 4. Atalhos personalizados não mudam.
+- Setas com Shift nos controles giratórios: ajuste fino. PageUp e PageDown ajustam em passos de 10.
+- Botões com nome próprio: Salvar preset, Salvar loop e Ver loop.
+- Maior contraste em chaves, volumes e passos do sequenciador.
+- **Timbre**: pedal inteiro visível em telas de notebook.
+- Aviso ao gravar em uma faixa nova pelo transporte e ao excluir um loop, com o destino na Lixeira.
+- Presets com nome repetido não são aceitos.
+
+### Corrigido
+- Atalhos globais de gravação em conflito com os símbolos ¹ ² ³ £ do teclado ABNT2.
+- Teclado nas janelas: Tab permanece na janela aberta e, ao fechar, o foco retorna ao botão de origem.
+
 ## [0.4] - 2026-12-25
 
 ### Novo

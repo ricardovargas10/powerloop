@@ -10,11 +10,13 @@
 .bt.perigo { color: var(--erro-texto); }
 .campo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: var(--canto-botao); background: var(--painel-2); width: 100%; }
 @media (hover: hover) { .campo:hover { background: var(--linha); } }
-.chave { width: 44px; height: 26px; border-radius: 13px; background: var(--linha); position: relative; flex: none; }
+.chave { width: 44px; height: 26px; border-radius: 13px; background: var(--controle); position: relative; flex: none; }
 .chave::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--texto); }
 .chave.on { background: var(--destaque); }
 .chave.on::after { left: 21px; background: var(--sobre-destaque); }
-input[type="range"] { accent-color: var(--destaque); width: 100%; height: 40px; cursor: pointer; }
+/* régua: o trilho é desenhado a partir do botão, amarelo até ele e cinza depois. Assim o preenchimento acompanha o valor sozinho */
+input[type="range"] { appearance: none; background: none; width: 100%; height: 40px; border-radius: 9px; overflow: hidden; cursor: pointer; }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--destaque); border-image: linear-gradient(90deg, var(--destaque) 50%, var(--controle) 0) 0 1 / calc(50% - 2px) 100vw / 0 100vw; }
 .nivel { display: inline-block; width: 72px; height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; }
 .nivel i { display: block; height: 100%; background: var(--certo); transform: scaleX(0); transform-origin: left; }
 .nivel.alto i { background: var(--destaque); }
@@ -73,6 +75,7 @@ input[type="range"] { accent-color: var(--destaque); width: 100%; height: 40px; 
 @media (hover: hover) { .vago:hover { border-color: var(--texto-3); color: var(--texto); } }
 @container corpo (max-width: 860px) { .colunas { grid-template-columns: minmax(0,1fr); } }
 @container corpo (max-width: 620px) { .regua { grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; } .regua input { grid-column: 1 / -1; grid-row: 2; } }
+.master .num, .t-vol .num, .ajuste .linha .num { flex: none; width: 28px; text-align: right; }
 /* área de toque: 40 px ou mais em volta do que é desenhado menor, sem mudar a aparência */
 .troca > button:not(.nome), .chave, .atalho-da-pagina, .seg button, .toast button, .t-inst .dd-btn, .t-campo, .w-aparo-x { --alem: -4px; }
 .seg button { --alem: -4px 0; }

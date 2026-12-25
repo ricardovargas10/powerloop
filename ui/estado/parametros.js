@@ -78,6 +78,7 @@ function numero(id, fabrica, op = {}) {
   PARAMETROS[id] = { id, fabrica, continuo: true,
     ajusta: v => entre(+v, 0, 100),
     texto: v => passos ? passos[Math.round(v / 100 * (passos.length - 1))] : Math.round(min + (max - min) * v / 100) + sufixo,
+    doTexto: passos ? null : t => (parseFloat(String(t).replace("−", "-").replace(",", ".")) - min) / (max - min) * 100,      // o que a pessoa digita, na unidade do controle
     ...op };
 }
 const opcao = (id, fabrica, quantas, op = {}) => { PARAMETROS[id] = { id, fabrica, ajusta: v => entre(Math.round(+v), 0, quantas - 1), ...op }; };

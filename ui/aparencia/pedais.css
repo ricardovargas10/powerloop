@@ -37,6 +37,11 @@
 .k-ptr { position: absolute; left: 50%; top: 4px; width: 4px; height: 21px; margin-left: -2px; border-radius: var(--canto-fino); background: var(--branco); box-shadow: 0 0 3px rgba(0,0,0,.6); }
 .k-label { font-weight: 500; font-size: var(--letra-botao); white-space: nowrap; order: 1; }
 .k-val { font-weight: 700; font-size: var(--letra-texto); font-variant-numeric: tabular-nums; }
+.k-val.digita { position: relative; padding: 0 14px; cursor: text; }
+.knob:not(.arco) .k-val.digita::before { content: ""; position: absolute; inset: -2px 0 -20px; }      /* responde também embaixo, em cima do nome */
+.k-campo { position: relative; width: 68px; height: 24px; margin: -2px -14px -1px; padding: 0; text-align: center; font-weight: 700; background: rgba(0,0,0,.6); border: 0; border-radius: var(--canto-tecla); outline: 2px solid var(--accent); }
+.arco .k-val.digita { position: absolute; padding: 0; }
+.arco .k-campo { width: 56px; height: 28px; margin: 0 -4px; }
 
 /* miniatura */
 .mini { position: relative; border-radius: 12px; min-height: 124px; padding: 16px 10px 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; box-shadow: 0 8px 14px rgba(0,0,0,.45), inset 0 1px 1px rgba(255,255,255,.42), inset 0 -5px 1px rgba(0,0,0,.4); }
@@ -82,6 +87,25 @@
 .opcao.tem .ic { color: var(--certo); }
 .ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--accent); }
 
+/* janela baixa, como a de um notebook: o pedal inteiro à vista, para ligar e desligar sem rolar a página */
+@container app (max-height: 890px) and (min-width: 641px) {
+  .timbre { gap: 10px; }
+  .cadeia { padding-bottom: 8px; }
+  .cadeia .mini, .elo-amp { min-height: 100px; }
+  .cadeia .mini { padding: 10px 10px 12px; }
+  .tablado { padding: 14px 24px 18px; }
+  .cabo { top: 107px; }
+  .pedal { min-height: 380px; padding: 26px 22px 20px; gap: 10px; }
+  .jaque { top: 80px; }
+  .pedal .k-dial { width: 84px; height: 84px; }
+  .pedal .k-body { inset: 15px; }
+  .pedal .k-ptr { height: 18px; }
+  .p-title { font-size: 26px; }
+  .pedal .pisa { width: 62px; height: 62px; margin: 2px 0 8px; }
+  .timbre .aparelho { min-height: 380px; padding: 22px 26px; gap: 18px; }
+  .timbre .giros { gap: 16px 14px; }
+  .timbre .arco .k-dial { width: 88px; height: 88px; }
+}
 @container corpo (max-width: 1080px) {
   .duas { grid-template-columns: minmax(0,1fr); }
   .grupos { columns: 190px; column-gap: 20px; }

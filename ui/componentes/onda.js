@@ -18,7 +18,7 @@ export function desenharOnda(quadro, picos, gravando) {
   return true;
 }
 
-// onda grande do corte. vista = o pedaço que aparece (0 a 1); detalhe = a onda de perto, quando já chegou
+// onda grande do corte. vista = o pedaço que aparece (0 a 1); detalhe = a onda de perto, quando já chegou; total = os segundos da régua (0: sem régua)
 export function desenharOndaDeCorte(cv, onda, detalhe, vista, total) {
   const dpr = window.devicePixelRatio || 1, W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -35,7 +35,7 @@ export function desenharOndaDeCorte(cv, onda, detalhe, vista, total) {
       g.fillStyle = "rgba(255,255,255,.4)"; g.fillText(s.toFixed(casas).replace(".", ",") + " s", x + 4 * dpr, H - 6 * dpr);
     }
   }
-  const n = fonte.picos.length, fspan = fonte.ate - fonte.de, meio = H / 2, alt = H / 2 - 20 * dpr, passoX = Math.max(2, Math.round(3 * dpr)), larg = Math.max(1, passoX - Math.max(1, Math.round(dpr)));
+  const n = fonte.picos.length, fspan = fonte.ate - fonte.de, meio = H / 2, alt = H / 2 - (total > 0 ? 20 : 4) * dpr, passoX = Math.max(2, Math.round(3 * dpr)), larg = Math.max(1, passoX - Math.max(1, Math.round(dpr)));
   g.fillStyle = getComputedStyle(cv).getPropertyValue("--onda");
   for (let x = 0; x < W; x += passoX) {                      // uma barra a cada 3 px
     const f0 = vista.a + x / W * span, f1 = vista.a + (x + passoX) / W * span, i0 = Math.max(0, Math.floor((f0 - fonte.de) / fspan * n)), i1 = Math.min(n, Math.max(i0 + 1, Math.ceil((f1 - fonte.de) / fspan * n)));

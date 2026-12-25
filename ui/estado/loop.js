@@ -71,12 +71,14 @@ export function gravar(f, e) {
   loop.ultima = f.id;
   cmd("faixa.rec", { id: f.id, quando: Math.round(Date.now() - (e ? performance.now() - e.timeStamp : 0)) });
 }
-// Gravar da barra de transporte: encerra o que estiver gravando ou grava na primeira faixa vazia (sem nenhuma, em uma nova)
+// Gravar da barra de transporte: encerra o que estiver gravando ou grava na primeira faixa vazia (sem nenhuma, em uma nova, com aviso)
 export const armada = f => ["gravando", "aguardando", "contagem"].includes(f.estado);
 export function gravarOuEncerrar(e) {
   const ativas = loop.faixas.filter(armada);
   if (ativas.length) return ativas.forEach(f => gravar(f, e));
-  gravar(loop.faixas.find(f => f.estado === "vazia" && !f.reservada) || novaFaixa(), e);
+  let f = loop.faixas.find(f => f.estado === "vazia" && !f.reservada);
+  if (!f) { f = novaFaixa(); avisar(T.loop.adicionada(f.nome)); }
+  gravar(f, e);
 }
 export const tocarOuParar = () => cmd(loop.tocando ? "loop.pararTudo" : "loop.tocarTudo");
 export const desfazer = () => cmd("loop.desfazer");

@@ -33,7 +33,7 @@
     return r;
   }
   // toque: em volta do meio de cada controle, 40 px que respondem a ele. O sequenciador tem 16 casas por linha, e o menu do celular deitado, 10 páginas em 390 px
-  const PARA_TOCAR = "button, .t-campo, input[type=range], .k-dial, .w-alca";
+  const PARA_TOCAR = "button, .t-campo, input[type=range], .k-dial, .k-val.digita, .w-alca";
   function confereToque(raiz) {
     const z = TAMANHO / 100, r = [];
     for (const e of $$(PARA_TOCAR, raiz)) {
@@ -84,7 +84,11 @@
       ir("loops"); await espera(15); E("tracks").querySelector(".b-cut").click(); E("tracks").querySelector(".b-aparar").click(); await espera(40); anota("editando", confere(E("tracks").firstElementChild));
       document.documentElement.classList.add("toque"); anota("editando com o dedo", [...confere(E("tracks").firstElementChild), ...confereToque(E("tracks").firstElementChild)]); document.documentElement.classList.remove("toque");
       E("btnNovo").click(); anota("loop novo", confere(document.querySelector(".cabeca"))); E("novoNao").click();
-      ir("timbre"); for (const b of $$("[data-pedal]")) { b.click(); await espera(5); anota("pedal " + b.dataset.pedal, [...confere(E("destaque")), ...confereToque(E("destaque"))]); } anota("todos os pedais", confere(E("cadeia").parentElement)); document.querySelector(".elo-amp").click(); await espera(5); anota("amplificador", confere(E("destaque")));
+      ir("timbre"); for (const b of $$("[data-pedal]")) {
+        b.click(); await espera(5); document.querySelector(".corpo").scrollTop = 0; const pisante = caixa($$(".tablado > .pedal .pisa").find(visivel)).bottom, fim = caixa(document.querySelector(".corpo")).bottom;
+        if (TAMANHO === 100 && innerWidth >= 1280 && innerHeight >= 688 && pisante > fim - 4) r.push(`pedal ${b.dataset.pedal}: pisante cortado (${Math.round(pisante)} em ${Math.round(fim)})`);      // no computador, liga e desliga sem rolar a página
+        anota("pedal " + b.dataset.pedal, [...confere(E("destaque")), ...confereToque(E("destaque"))]);
+      } anota("todos os pedais", confere(E("cadeia").parentElement)); document.querySelector(".elo-amp").click(); await espera(5); anota("amplificador", confere(E("destaque")));
       ir("palco"); await espera(15); anota("palco com todos os pedais", confere(document.querySelector(".palco")));
       const pr = document.querySelector("#presetList, [data-e=presetList]"); const acao = (lugar, titulo) => { lugar.querySelector(".mais-acoes .dd-btn").click(); [...lugar.querySelectorAll(".dd-opt")].find(o => o.textContent.startsWith(titulo)).click(); };
       for (const [pagina, qual] of [["presets:todos", () => pr.children[6]], ["biblioteca:loops", () => E("loopList").firstElementChild]]) { ir(...pagina.split(":")); await espera(10); const l = qual(); for (const x of ["Excluir", "Renomear", "Substituir"]) { acao(l, x); anota(`${pagina}, ${x}`, confere(l)); l.querySelector('[data-a="nao"]').click(); } }

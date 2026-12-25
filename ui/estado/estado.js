@@ -37,6 +37,12 @@ export function mudar(id, v) {
 }
 export const receber = (id, v) => { guarda(id, v); };
 export const alternar = id => mudar(id, valores[id] ? 0 : 1);
+// volta aos valores de fábrica; devolve a função que desfaz
+export function restaurarFabrica(ids) {
+  const antes = ids.map(id => [id, valores[id]]);
+  ids.forEach(id => mudar(id, PARAMETROS[id].fabrica));
+  return () => antes.forEach(([id, v]) => mudar(id, v));
+}
 
 export function observar(ids, f) {
   [ids].flat().forEach(id => { if (!ouvintes.has(id)) ouvintes.set(id, new Set()); ouvintes.get(id).add(f); });
@@ -48,4 +54,4 @@ export function observar(ids, f) {
 export const mandarTudo = () => Object.keys(PARAMETROS).forEach(manda);
 
 // o que um botão giratório precisa saber de um valor
-export const valorDe = id => ({ id, ler: () => ler(id), mudar: v => mudar(id, v), observar: f => observar(id, f), texto: PARAMETROS[id].texto });
+export const valorDe = id => { const { texto, doTexto, passos, fabrica } = PARAMETROS[id]; return { id, texto, doTexto, passos, fabrica, ler: () => ler(id), mudar: v => mudar(id, v), observar: f => observar(id, f) }; };
