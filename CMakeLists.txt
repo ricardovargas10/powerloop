@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 3.22)
 # Versão no padrão SemVer (semver.org): MAJOR.MINOR.PATCH
 #   PATCH (0.1.1): só correção  ·  MINOR (0.2.0): coisa nova  ·  MAJOR (1.0.0): versão pronta/estável pras lives
 #   Correção: preencha POWERLOOP_TESTE com o número da correção (ex.: "1" vira 0.2.7-1, que vem depois da 0.2.7)
-project(PowerLoop VERSION 0.4.7 LANGUAGES C CXX)
+project(PowerLoop VERSION 0.4.8 LANGUAGES C CXX)
 set(POWERLOOP_TESTE "")
 # Launcher: versão própria, separada da do app. Suba só quando o launcher mudar (correção = último número, novidade = o do meio).
 # Sempre acima de 0.x: os launchers até a 0.2.1 usavam o número do app e não podem ficar por cima deste.
-set(POWERLOOP_LAUNCHER_VERSAO 1.0.3)
+set(POWERLOOP_LAUNCHER_VERSAO 1.1.0)
 # Número interno que os launchers comparam (1.2.3 = 10203). Sai da versão acima: não editar.
 string(REPLACE "." ";" LV "${POWERLOOP_LAUNCHER_VERSAO}")
 list(GET LV 0 LV_A)
@@ -94,7 +94,9 @@ target_sources(PowerLoopLauncher PRIVATE
     Source/Janela.cpp)
 
 juce_add_binary_data(PowerLoopLauncherUI HEADER_NAME LauncherData.h NAMESPACE LauncherData
-    SOURCES launcher/index.html assets/icone-256.png)
+    SOURCES launcher/index.html launcher/launcher.css launcher/textos.js launcher/versoes.js launcher/estado.js launcher/tela.js
+            # do PowerLoop, sem cópia: as cores, a letra, os botões, as listas, os ícones e o bloqueio do que é do navegador
+            ui/aparencia/cores.css ui/aparencia/medidas.css ui/aparencia/base.css ui/aparencia/pecas.css ui/componentes/icones.js ui/estado/navegador.js assets/geist.woff2)
 
 target_compile_definitions(PowerLoopLauncher PRIVATE
     JUCE_WEB_BROWSER=1

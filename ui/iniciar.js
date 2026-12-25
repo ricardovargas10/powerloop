@@ -10,10 +10,11 @@ import { comecar } from "./estado/loop.js";
 import { lerSalvos } from "./estado/salvos.js";
 import { lerAtalhos, ligarTeclado } from "./estado/atalhos.js";
 import { cmd, ouvir } from "./estado/ponte.js";
+import { semNavegador } from "./estado/navegador.js";
 
 comecar();
 document.body.append(telaPrincipal(), afinador().el, janelaSincronia().el, janelaInicio().el, janelaLicencas().el, aviso().el);
-ligarTeclado();
+semNavegador(); ligarTeclado();
 
 ouvir("dados", d => { lerAtalhos(d); lerSalvos(d); });
 mandarTudo();

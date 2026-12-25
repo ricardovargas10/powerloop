@@ -471,6 +471,12 @@
       dois.remover(); escreve(F(um, 1).querySelector(".t-input"), "Outra"); t.igual("o que ficou continua", $("#pistas h3").textContent, "Outra");
     }],
 
+    ["Nada do navegador: recarregar, imprimir, zoom, voltar e ferramentas", "", async t => {
+      const barrada = (key, mods = {}) => { const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods }); document.body.dispatchEvent(e); return e.defaultPrevented; }, C = { ctrlKey: true };
+      t.igual("barradas", [["F5"], ["F12"], ["p", C], ["R", C], ["+", C], ["0", C], ["I", { ...C, shiftKey: true }], ["ArrowLeft", { altKey: true }]].map(x => barrada(...x)), Array(8).fill(true)); t.igual("copiar, colar e desfazer continuam", ["c", "v", "x", "a", "z"].map(k => barrada(k, C)), Array(5).fill(false));
+      const roda = ctrlKey => { const e = new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey }); document.body.dispatchEvent(e); return e.defaultPrevented; }; t.igual("roda do mouse: só com Ctrl", [roda(true), roda(false)], [true, false]);
+    }],
+
     ["Avisos do programa: o código vira texto", "", async t => {
       MOTOR.emitir("aviso", "loop-ja-existe"); t.igual("texto", $("#toastMsg").textContent, "Já existe um loop com este nome"); t.ok("aparece", !$("#toast").hidden);
     }],

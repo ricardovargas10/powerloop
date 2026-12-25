@@ -4,7 +4,7 @@
 // - o launcher tem versão própria (POWERLOOP_LAUNCHER_VERSAO) e Release própria no GitHub (tag launcher-vX.Y.Z);
 //   ele se atualiza sozinho por ela, seja qual for o canal do app. "Geração" é a versão em número (1.2.3 = 10203);
 // - na primeira abertura num PC, ele instala a versão mais nova, sem opção de pular;
-// - duas escolhas: Estável (só as versões que fecham um número) e Acompanhar tudo (cada parte);
+// - dois canais: Release (só as versões que fecham um número) e Pre-release (cada parte);
 // - no PC fica só a versão em uso: as outras são apagadas;
 // - atualizar o app é escolha da pessoa; só quando uma mudança técnica exige, a gente define uma versão mínima
 //   (publicar.py --minima), com prazo avisado antes. Quem fica abaixo dela depois do prazo precisa atualizar.
@@ -203,43 +203,23 @@ namespace
 
     std::optional<Resource> recurso (const juce::String& url)
     {
-        auto path = url.upToFirstOccurrenceOf ("?", false, false).trimCharactersAtStart ("/");
-        if (path.isEmpty())
-            path = "index.html";
+        auto nome = url.upToFirstOccurrenceOf ("?", false, false).fromLastOccurrenceOf ("/", false, false);
+        if (nome.isEmpty())
+            nome = "index.html";
 
-        auto doDisco = [] (const juce::File& f, const char* mime) -> std::optional<Resource>
+        // a tela e as peças que vêm do PowerLoop (cores, letra, botões e ícones), embutidas no programa e achadas pelo nome
+        for (int i = 0; i < LauncherData::namedResourceListSize; ++i)
         {
-            juce::MemoryBlock mb;
-            if (! f.loadFileAsData (mb))
-                return std::nullopt;
+            if (nome != LauncherData::originalFilenames[i]) continue;
+            int size = 0;
+            auto* data = LauncherData::getNamedResource (LauncherData::namedResourceList[i], size);
             Resource r;
-            r.data.resize (mb.getSize());
-            std::memcpy (r.data.data(), mb.getData(), mb.getSize());
-            r.mimeType = mime;
+            r.data.resize ((size_t) size);
+            std::memcpy (r.data.data(), data, (size_t) size);
+            r.mimeType = nome.endsWith (".js") ? "text/javascript" : nome.endsWith (".css") ? "text/css" : nome.endsWith (".woff2") ? "font/woff2" : "text/html";
             return r;
-        };
-
-        if (path.startsWith ("fonts/"))   // mesma fonte do app (Adobe Fonts do Ric), se existir neste PC
-        {
-            auto livetype = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Adobe/CoreSync/plugins/livetype/r");
-            auto id = path == "fonts/nh-bold" ? "39500" : path == "fonts/nh-reg" ? "39496" : "";
-            return *id != 0 ? doDisco (livetype.getChildFile (id), "font/otf") : std::nullopt;
         }
-
-        const char* nome = path == "index.html" ? "index_html" : path == "icone-256.png" ? "icone256_png" : nullptr;
-        if (nome == nullptr)
-            return std::nullopt;
-
-        int size = 0;
-        auto* data = LauncherData::getNamedResource (nome, size);
-        if (data == nullptr)
-            return std::nullopt;
-
-        Resource r;
-        r.data.resize ((size_t) size);
-        std::memcpy (r.data.data(), data, (size_t) size);
-        r.mimeType = path.endsWith (".png") ? "image/png" : "text/html";
-        return r;
+        return std::nullopt;
     }
 }
 
@@ -253,7 +233,12 @@ public:
     {
         addAndMakeVisible (browser);
         browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
-        setSize (1040, 640);
+        // em monitor estreito (em pé), a janela abre mais alta, com as notas embaixo
+        juce::Rectangle<int> tela (0, 0, 1040, 640);
+        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            tela = d->userBounds.toNearestInt();
+        const bool estreita = tela.getWidth() < 1100;
+        setSize (juce::jmin (estreita ? 640 : 1040, tela.getWidth() - 40), juce::jmin (estreita ? 860 : 640, tela.getHeight() - 60));
     }
 
     ~LauncherComponent() override
@@ -275,7 +260,7 @@ private:
             .withBackend (Opt::Backend::webview2)
             .withWinWebView2Options (Opt::WinWebView2{}
                                          .withUserDataFolder (dados)
-                                         .withBackgroundColour (juce::Colour (0xff0d0e10))
+                                         .withBackgroundColour (juce::Colour (0xff141413))
                                          .withStatusBarDisabled())
             .withNativeIntegrationEnabled()
             .withResourceProvider ([] (const juce::String& url) { return recurso (url); })
@@ -732,11 +717,12 @@ private:
     {
     public:
         explicit Janela (const juce::String& nome)
-            : DocumentWindow (nome, juce::Colour (0xff0d0e10), DocumentWindow::closeButton | DocumentWindow::minimiseButton)
+            : DocumentWindow (nome, juce::Colour (0xff141413), DocumentWindow::closeButton | DocumentWindow::minimiseButton)
         {
             setUsingNativeTitleBar (true);
             setContentOwned (new LauncherComponent(), true);
-            setResizable (false, false);
+            setResizable (true, false);
+            setResizeLimits (480, 560, 4096, 4096);
             centreWithSize (getWidth(), getHeight());
             if (args().foraDaTela)
                 setTopLeftPosition (-6000, -6000);   // teste: roda sem aparecer na tela

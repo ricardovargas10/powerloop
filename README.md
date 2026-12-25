@@ -43,6 +43,7 @@ powershell -ExecutionPolicy Bypass -File preparar.ps1
 - `Source/`: o programa (C++ / JUCE). `motor/` é o som: um arquivo por pedal, `Corrente.h` com a ordem deles, `loop/`, voz e afinador. `testes/` são os testes internos (`PowerLoop.exe --teste-som <pasta>`).
 - `ui/`: a tela. `estado/` guarda os valores e fala com o motor, `componentes/` são as peças, `telas/` são a estrutura e as páginas, e `aparencia/` tem as cores, as medidas e os textos.
 - `launcher/`: o launcher (confere as versões publicadas em Releases).
+- `testes/launcher.mjs`: testes do launcher, com um servidor local no lugar do GitHub (precisa do Node.js). O `publicar.py --launcher` roda antes de publicar.
 - `testes/testar.py`: testes de som, loop, arquivos salvos e tela (precisa do Python com Pillow e do Edge). O `publicar.py` roda antes de publicar.
 - `empacotar.ps1`: gera os `.zip` de uma versão nova para subir em Releases (a tag é `v` + a versão do `CMakeLists.txt`).
 - Nova versão: mude a versão no `CMakeLists.txt`, anote no `CHANGELOG.md`, rode o `empacotar.ps1`, crie a tag e a Release com os dois `.zip` e o texto do CHANGELOG.

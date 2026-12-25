@@ -3,6 +3,20 @@
 O PowerLoop Launcher tem versão própria, separada da versão do PowerLoop: correção sobe o último número,
 novidade sobe o do meio.
 
+## [1.1.0] - 2026-12-25
+
+### Novo
+- **Novo visual**, igual ao do PowerLoop, com as notas da versão na tela principal.
+- **Todas as versões**: notas de cada versão do canal, sem abrir o navegador.
+- Janela redimensionável, com organização própria para monitor vertical.
+
+### Alterado
+- Textos revisados.
+- **Abrir** permanece disponível quando há atualização. A atualização tem botão próprio.
+
+### Corrigido
+- Falha de download exibida como falha ao verificar atualizações.
+
 ## [1.0.3] - 2026-12-23
 
 ### Corrigido

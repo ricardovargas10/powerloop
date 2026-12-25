@@ -1,0 +1,51 @@
+/* Launcher: só a organização da tela e o que não existe no PowerLoop. Cores, letra, botões e listas vêm de ui/aparencia */
+body { container: app / size; overflow: auto; }
+/* Pre-release: destaque roxo. Release: o amarelo da marca */
+.pre-release { --destaque: var(--loop); --sobre-destaque: var(--sobre-claro); }
+.launcher { min-height: 100%; height: 100%; padding: 32px; display: grid; grid-template-columns: 320px minmax(0,1fr); gap: 32px; }
+.painel { display: flex; flex-direction: column; gap: 16px; }
+.marca { display: flex; align-items: center; gap: 12px; }
+.simbolo { width: 36px; height: 36px; flex: none; fill: none; stroke-width: 11; stroke-linecap: round; }
+.simbolo .aro { stroke: var(--destaque); }
+.simbolo .haste { stroke: var(--texto); }
+.vao { flex: 1; }
+.caixa { background: var(--painel); border-radius: var(--canto-painel); padding: 18px 20px; }
+.aviso, .andamento { display: flex; flex-direction: column; gap: 8px; }
+.aviso .linha { margin-top: 6px; }
+.aviso[data-tipo="instalado"] .t3, .aviso[data-tipo="launcherAtualizado"] .t3 { color: var(--certo); }
+.aviso:is([data-tipo="obrigatorio"], [data-tipo^="sem"], [data-tipo^="falha"]) .t3 { color: var(--erro-texto); }
+#canalNome { margin-bottom: 6px; }
+.abre { margin-top: 12px; }
+.abre > .bt { flex: 1; min-height: 56px; font-size: var(--letra-secao); }
+.abre .dd-btn { width: 56px; min-height: 56px; }
+.abre .dd-btn .ic { width: 22px; height: 22px; }
+.abre .open .dd-btn .ic { transform: none; }
+.abre .dd-panel { left: auto; right: 0; width: 260px; }
+.rodape-do-menu { padding: 8px 10px 6px; }
+.andamento .trilho { height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; margin: 4px 0; }
+.andamento .trilho i { display: block; height: 100%; background: var(--destaque); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+/* notas */
+.notas { padding: 0; display: flex; flex-direction: column; min-height: 0; }
+.notas-topo { padding: 24px 28px 14px; align-items: flex-start; }
+.notas-topo .bt { flex: none; margin-top: -8px; }
+.notas-corpo { flex: 1; min-height: 0; overflow: auto; padding: 4px 28px 28px; display: flex; flex-direction: column; gap: 20px; user-select: text; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+.notas-corpo:focus-visible { outline-offset: -2px; border-radius: var(--canto-painel); }
+.notas-corpo h3 { margin-bottom: 6px; }
+.notas-corpo .s { padding: 3px 0; }
+.notas-corpo .s b { color: var(--texto); font-weight: 600; }
+.versoes { display: flex; flex-direction: column; margin: 0 -12px; }
+.versao { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: var(--canto-botao); }
+.versao .t3 { width: 76px; }
+.versao .dd-tag { margin-left: auto; }
+@media (hover: hover) { .versao:hover { background: var(--painel-2); } }
+/* abertura */
+.carregando { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--fundo); transition: opacity .25s; }
+.carregando.sumiu { opacity: 0; pointer-events: none; }
+.giro { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--linha); border-top-color: var(--destaque); animation: girar .9s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+/* janela estreita ou monitor em pé: as notas embaixo */
+@container app (max-width: 799px) {
+  .launcher { height: auto; padding: 24px 20px; grid-template: auto minmax(0,1fr) / minmax(0,1fr); gap: 24px; }
+  .painel .vao { display: none; }
+  .notas-corpo { overflow: visible; }
+}

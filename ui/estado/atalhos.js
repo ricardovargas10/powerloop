@@ -120,8 +120,6 @@ export function executar(acao, e) {
 export function ligarTeclado() {
   window.addEventListener("keydown", e => { if (atalhos.esperando) escolher(e); }, true);
   document.addEventListener("keydown", e => {
-    // teclas do navegador que atrapalhariam
-    if (["F5", "F3", "F7"].includes(e.key) || ((e.ctrlKey || e.metaKey) && ["r", "f", "p", "g", "u"].includes(e.key.toLowerCase()))) e.preventDefault();
     if (janelas.aberta && e.key === "Escape") return fechar();
     if (janelas.aberta && janelas.aberta !== "afinador") return;
     if (e.metaKey || e.repeat || ["Control", "Alt", "Shift"].includes(e.key)) return;

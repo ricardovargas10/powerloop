@@ -14,7 +14,7 @@ void barraEscura (void* nativeHandle)
     BOOL escuro = TRUE;
     DwmSetWindowAttribute (hwnd, 20 /* modo escuro */, &escuro, sizeof (escuro));
 
-    COLORREF fundo = RGB (13, 14, 16), texto = RGB (231, 233, 238), borda = RGB (44, 48, 55);
+    COLORREF fundo = RGB (13, 13, 12), texto = RGB (245, 243, 236), borda = RGB (43, 43, 40);      // menu, texto e painel-2 (ui/aparencia/cores.css)
     DwmSetWindowAttribute (hwnd, 35 /* cor da barra */,  &fundo, sizeof (fundo));
     DwmSetWindowAttribute (hwnd, 36 /* cor do texto */,  &texto, sizeof (texto));
     DwmSetWindowAttribute (hwnd, 34 /* cor da borda */,  &borda, sizeof (borda));

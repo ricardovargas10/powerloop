@@ -13,6 +13,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.8] - 2026-12-25
+
+### Alterado
+- **Launcher 1.1**, com o novo visual e as notas de todas as versões.
+
+### Corrigido
+- Atalhos do navegador ativos na janela: recarregar, salvar página, zoom, voltar e ferramentas de desenvolvedor.
+
 ## [0.4.7] - 2026-12-25
 
 ### Novo

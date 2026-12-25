@@ -89,6 +89,14 @@ def publicar_launcher():
     print(f"GitHub:   {repo}  ·  tag {tag}  ·  fica como Latest")
     print(f"Arquivo:  {os.path.basename(arquivo)}  ({os.path.getsize(arquivo) / 1048576:.1f} MB)")
     print("Texto:    " + notas.splitlines()[0] + f"  (+{len(notas.splitlines()) - 1} linhas)")
+    # os testes do launcher, no arquivo que vai subir
+    pasta = tempfile.mkdtemp(prefix="powerloop-publicar-")
+    try:
+        shutil.unpack_archive(arquivo, pasta)
+        if subprocess.run(["node", os.path.join(PASTA, "testes", "launcher.mjs"), os.path.join(pasta, "PowerLoop Launcher.exe")], cwd=PASTA).returncode != 0:
+            parar("um teste do launcher falhou")
+    finally:
+        shutil.rmtree(pasta, ignore_errors=True)
     cod, saida = rodar("git", "ls-remote", "--tags", "origin", tag)
     tem_tag = cod == 0 and tag in saida
     if simular:
