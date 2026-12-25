@@ -15,7 +15,13 @@
   "p13-eco-modulado.wav": "0cac0981a10f1a2e17629854fc364e0ea3a372c30ebef6c8381266202fe35e66",
   "p14-eco-reverso.wav": "0c2b6adcfb8ec0197a9127abca3e29a8c1ada7c27d8274b449105f3cb399b3ed",
   "p15-reverb-de-mola.wav": "c4352152468280b31ef48a211d06551628ed19da2e31148e09915cfba68dece2",
+  "p16-oitavas.wav": "e16746c761516937f6698e64c8417b8b3a180aefdba550b073e2766a91d5a8f7",
+  "p17-phaser.wav": "896e17e950c68ac5f6a578734c458b7187c2c21da4f31dcbbf39a5aa8c3c1db4",
+  "p18-phaser-intenso.wav": "8a6fa0011ee45ad712cae0d0be45429436f89d23e6c588680a7aaa24a35b7d3c",
+  "p19-flanger.wav": "1e4b8a2008bd81f26da0c779a0a39aed97a8b428d63ffbb2bf880fef1d1a17e4",
   "p2-wah-parado.wav": "85a3562df3df7a3edd2d9a9bdce92d10fb5b5753cb0b756a5dd0ab951f8712bd",
+  "p20-tremolo.wav": "b294ef70593fa6395e0d3030e70b38abf60da41f86c12d100e479ec303446865",
+  "p21-tremolo-cortado.wav": "4e21918c15a8eb62ef459747238856424fbfe3feaa3feb2bf2b41be36d9b0c08",
   "p3-compressor.wav": "8c78affdae653200589527be55c241ba18d3da3662f8a1dd2a91d2d9231edb17",
   "p4-fuzz.wav": "7830cd3c39ce4578a3eaf5693c0b23819dc4d3d20d66e2030538cf891d346e79",
   "p5-distorcao-solo.wav": "ec139609de82ab1c06d373ca356a29d4cd2f8813375815d3a1346877ec51c160",
@@ -84,7 +90,13 @@
    "p12-eco-analogico: pico=0.608437 rms=0.0742397",
    "p13-eco-modulado: pico=0.613266 rms=0.0747245",
    "p14-eco-reverso: pico=0.64351 rms=0.100103",
-   "p15-reverb-de-mola: pico=0.627157 rms=0.077438"
+   "p15-reverb-de-mola: pico=0.627157 rms=0.077438",
+   "p16-oitavas: pico=0.528933 rms=0.0719578",
+   "p17-phaser: pico=0.734197 rms=0.0625386",
+   "p18-phaser-intenso: pico=0.656424 rms=0.0640547",
+   "p19-flanger: pico=0.695407 rms=0.0690148",
+   "p20-tremolo: pico=0.731594 rms=0.0704581",
+   "p21-tremolo-cortado: pico=0.885245 rms=0.0772936"
   ],
   "14-afinador.txt": [
    "41.20 Hz -> E1 -0.1 cents (lido 41.20 Hz)",

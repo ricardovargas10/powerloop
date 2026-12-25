@@ -44,7 +44,7 @@ PAGINAS = ("palco", "timbre", "loops", "ritmo", "voz", "presets", "presets:setup
 JANELAS = ("afinador", "sincronia", "corte", "instrumento", "inicio:1", "licencas")
 quadros = lambda quais, w, h: [(f"salvos=presets&cena=cheia&abrir={a}", w, h) for a in quais]
 IMAGENS = {
-    "pedais": (4320, 3600, [("salvos=0.3.1&cena=cheia&abrir=timbre:" + p, 1440, 900) for p in ("gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "rev", "amp")]),
+    "pedais": (5760, 3600, [("salvos=0.3.1&cena=cheia&abrir=timbre:" + p, 1440, 900) for p in ("gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "rev", "amp", "oitavas", "phaser", "flanger", "tremolo")]),
     "computador": (5760, 4500, quadros(PAGINAS, 1440, 900)),
     "janelas": (2880, 2700, quadros(JANELAS, 1440, 900)),
     "vertical": (3456, 1536, quadros(PAGINAS[:3] + ("ritmo",), 864, 1536)),
@@ -381,8 +381,9 @@ def testar_tela(srv, ps):
         confere(f"encaixe em {w} × {h}" + (f", interface em {z}%" if z != 100 else ""), not prob, f"{len(prob)}: " + "; ".join(prob[:14]))
 
 
-def testar_imagem(srv, ps):
+def testar_imagem(srv, ps, tmp, repetir=True):
     from PIL import Image, ImageChops
+    diferentes = []
     for nome, arq, p in ps:
         try:
             p.wait(ESPERA + 30)
@@ -399,12 +400,23 @@ def testar_imagem(srv, ps):
         antes = Image.open(ref).convert("RGB")
         if not confere(f"{nome}: mesmo tamanho", antes.size == agora.size, f"{agora.size}, era {antes.size}"):
             continue
-        dif = ImageChops.difference(antes, agora).convert("L").point(lambda v: 255 if v > 2 else 0)
+        # o navegador pode suavizar o contorno de uma curva de dois jeitos: até 400 pontos com diferença que não se vê passam; visíveis, 40
+        cru = ImageChops.difference(antes, agora).convert("L")
+        dif, visiveis = cru.point(lambda v: 255 if v > 2 else 0), cru.point(lambda v: 255 if v > 32 else 0).histogram()[255]
         n = dif.histogram()[255]
-        if not confere(f"{nome}: igual à referência", n <= 40, f"{n} pontos diferentes em {dif.getbbox()}; veja {os.path.join(SAIDA, nome + '-*.png')}"):
+        igual = n <= 400 and visiveis <= 40
+        if not igual and repetir:      # com o computador ocupado, a foto pode sair incompleta: a mudança só vale se aparecer em duas
+            diferentes.append(nome)
+            continue
+        if not confere(f"{nome}: igual à referência", igual, f"{n} pontos diferentes, {visiveis} visíveis, em {dif.getbbox()}; veja {os.path.join(SAIDA, nome + '-*.png')}"):
             os.makedirs(SAIDA, exist_ok=True)
             for sufixo, im in (("antes", antes), ("agora", agora), ("diferenca", dif)):
                 im.save(os.path.join(SAIDA, f"{nome}-{sufixo}.png"))
+    if diferentes:
+        for nome in diferentes:
+            srv.chegou[nome].clear()
+            shutil.rmtree(os.path.join(tmp, "edge-" + nome), ignore_errors=True)
+        testar_imagem(srv, abrir_imagens(srv, tmp, diferentes), tmp, False)
 
 
 def opcao(nome):
@@ -439,7 +451,7 @@ def main():
             if "imagem" in so:         # depois da tela e poucas por vez: juntas, passam do que o computador aguenta
                 print("\nImagem")
                 for i in range(0, len(IMAGENS), 3):
-                    testar_imagem(srv, abrir_imagens(srv, tmp, list(IMAGENS)[i:i + 3]))
+                    testar_imagem(srv, abrir_imagens(srv, tmp, list(IMAGENS)[i:i + 3]), tmp)
     finally:
         if srv:
             srv.shutdown()

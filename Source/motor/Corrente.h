@@ -3,13 +3,17 @@
 #include "Base.h"
 #include "Amplificador.h"
 #include "pedais/NoiseGate.h"
+#include "pedais/Oitavas.h"
 #include "pedais/WahWah.h"
 #include "pedais/Compressor.h"
 #include "pedais/Fuzz.h"
 #include "pedais/DistorcaoSolo.h"
 #include "pedais/Distortion.h"
 #include "pedais/Saturacao.h"
+#include "pedais/Phaser.h"
+#include "pedais/Flanger.h"
 #include "pedais/Chorus.h"
+#include "pedais/Tremolo.h"
 #include "pedais/Eco.h"
 #include "pedais/Delay.h"
 #include "pedais/ReverbDeMola.h"
@@ -19,8 +23,8 @@
 // na corrente (process) e a entrada na lista da tela (ui/estado/parametros.js).
 //
 // Corrente completa da guitarra:
-// gate → (baixo) → wah wah → compressor → fuzz → distorção solo → distorção → saturação → amp → caixa
-// → chorus → eco → delay → reverb de mola → reverb   (do chorus em diante, em estéreo)
+// gate → (baixo) → oitavas → wah wah → compressor → fuzz → distorção solo → distorção → saturação → amp → caixa
+// → phaser → flanger → chorus → tremolo → eco → delay → reverb de mola → reverb   (do phaser em diante, em estéreo)
 class GuitarChain
 {
 public:
@@ -40,6 +44,10 @@ public:
         chorusOn, chorusModo, chorusVel, chorusProf, chorusNivel,
         ecoOn, ecoModo, ecoTempo, ecoRep, ecoMix,
         molaOn, molaDecai, molaTom, molaMix,
+        oitavasOn, oitavasAbaixo, oitavasAcima, oitavasDireto,
+        phaserOn, phaserModo, phaserVel, phaserProf, phaserRes,
+        flangerOn, flangerVel, flangerProf, flangerIntens,
+        tremoloOn, tremoloModo, tremoloVel, tremoloProf, tremoloNivel,
         numParams
     };
 
@@ -59,7 +67,11 @@ public:
             "sat.on", "sat.ganho", "sat.tom", "sat.nivel",
             "chorus.on", "chorus.modo", "chorus.vel", "chorus.prof", "chorus.nivel",
             "eco.on", "eco.modo", "eco.tempo", "eco.rep", "eco.mix",
-            "mola.on", "mola.decai", "mola.tom", "mola.mix"
+            "mola.on", "mola.decai", "mola.tom", "mola.mix",
+            "oitavas.on", "oitavas.abaixo", "oitavas.acima", "oitavas.direto",
+            "phaser.on", "phaser.modo", "phaser.vel", "phaser.prof", "phaser.res",
+            "flanger.on", "flanger.vel", "flanger.prof", "flanger.intens",
+            "tremolo.on", "tremolo.modo", "tremolo.vel", "tremolo.prof", "tremolo.nivel"
         };
 
         for (int i = 0; i < numParams; ++i)
@@ -79,7 +91,11 @@ public:
                                             0, 45, 55, 50,                            // saturação
                                             0, 0, 30, 50, 50,                         // chorus
                                             0, 0, 28, 35, 30,                         // eco
-                                            0, 40, 60, 30 };                          // reverb de mola
+                                            0, 40, 60, 30,                            // reverb de mola
+                                            0, 60, 35, 70,                            // oitavas
+                                            0, 0, 30, 60, 40,                         // phaser
+                                            0, 25, 60, 50,                            // flanger
+                                            0, 0, 55, 60, 50 };                       // tremolo
         for (int i = 0; i < numParams; ++i) p[i].store (defaults[i]);
     }
 
@@ -111,8 +127,10 @@ public:
         wah.prepare (fs);
         comp.prepare (fs, 10, 150);
         chorus.prepare (fs); eco.prepare (fs); mola.prepare (fs);
+        oitavas.prepare (fs); phaser.prepare (fs); flanger.prepare (fs); tremolo.prepare (fs);
         molaResto = 0;
-        for (auto* f : { &fGate, &fDist, &fDelay, &fRev, &fAmp, &fAmpPre, &fBass, &fWah, &fComp, &fFuzz, &fSolo, &fSat, &fChorus, &fEco, &fMola }) f->prepare (fs);
+        for (auto* f : { &fGate, &fDist, &fDelay, &fRev, &fAmp, &fAmpPre, &fBass, &fWah, &fComp, &fFuzz, &fSolo, &fSat, &fChorus, &fEco, &fMola, &fOitavas, &fPhaser, &fFlanger, &fTremolo }) f->prepare (fs);
+        fOitavas.value = p[oitavasOn] > 0.5f; fPhaser.value = p[phaserOn] > 0.5f; fFlanger.value = p[flangerOn] > 0.5f; fTremolo.value = p[tremoloOn] > 0.5f;
         fSat.value = p[satOn] > 0.5f; fChorus.value = p[chorusOn] > 0.5f; fEco.value = p[ecoOn] > 0.5f; fMola.value = p[molaOn] > 0.5f;
         fWah.value = p[wahOn] > 0.5f; fComp.value = p[compOn] > 0.5f; fFuzz.value = p[fuzzOn] > 0.5f; fSolo.value = p[soloOn] > 0.5f;
         fGate.value = p[gateOn] > 0.5f; fDist.value = p[distOn] > 0.5f; fAmp.value = fAmpPre.value = p[ampOn] > 0.5f;
@@ -157,6 +175,7 @@ private:
         switch (i)
         {
             case gateOn: case distOn: case delayOn: case revOn: case ampOn: case wahOn: case compOn: case fuzzOn: case soloOn: case satOn: case chorusOn: case ecoOn: case molaOn:
+            case oitavasOn: case phaserOn: case flangerOn: case tremoloOn: case phaserModo: case tremoloModo:
             case wahModo: case soloModo: case chorusModo: case ecoModo: case ampCanal: case modoBaixo: case bpm: case delayTempo: return true;
             default: return false;
         }
@@ -184,6 +203,11 @@ private:
                 s += (o - s) * b;
                 octaveWarm = b > 0;
             }
+
+            // oitavas: desligado, não gasta nada; ao ligar, começa limpo
+            const float oi = fOitavas.next (p[oitavasOn] > 0.5f);
+            if (oi > 0) { if (! oitavasSoando) oitavas.limpar(); s += (oitavas.process (s) - s) * oi; }
+            oitavasSoando = oi > 0;
 
             // wah wah
             const float wv = fWah.next (p[wahOn] > 0.5f);
@@ -227,6 +251,7 @@ private:
         }
 
         oversampler->processSamplesDown (block);
+        const bool phaserWanted = p[phaserOn] > 0.5f, flangerWanted = p[flangerOn] > 0.5f, tremoloWanted = p[tremoloOn] > 0.5f;
         const bool chorusWanted = p[chorusOn] > 0.5f, ecoWanted = p[ecoOn] > 0.5f, molaWanted = p[molaOn] > 0.5f;
 
         for (int i = 0; i < n; ++i)
@@ -236,17 +261,23 @@ private:
             const float a = fAmp.next (ampWanted);
             if (a > 0) s += (amp.tomECaixa (s) - s) * a;
 
-            // chorus: daqui em diante o som é estéreo
-            float sl = s, sr = s;
-            const float cf = fChorus.next (chorusWanted);
-            if (cf > 0)
-            {
-                const float ch = cf * cf * (3.0f - 2.0f * cf);   // entra e sai em curva: a cópia pode estar em outra fase
-                float wl, wr;
-                chorus.process (s, wl, wr);
-                sl += (wl - s) * ch; sr += (wr - s) * ch;
-            }
-            else chorus.guardar (s);
+            // daqui em diante o som é estéreo. Phaser, flanger e chorus entram e saem em curva: a cópia pode estar em outra fase
+            float sl = s, sr = s, wl, wr;
+            auto curva = [] (float f) { return f * f * (3.0f - 2.0f * f); };
+            const float pf = curva (fPhaser.next (phaserWanted));
+            if (pf > 0) { if (! phaserSoando) phaser.limpar(); phaser.process (sl, sr, wl, wr); sl += (wl - sl) * pf; sr += (wr - sr) * pf; }
+            phaserSoando = pf > 0;
+
+            const float ff = curva (fFlanger.next (flangerWanted));
+            if (ff > 0) { flanger.process (sl, sr, wl, wr); sl += (wl - sl) * ff; sr += (wr - sr) * ff; }
+            else flanger.guardar (sl, sr);
+
+            const float cf = curva (fChorus.next (chorusWanted)), centro = (sl + sr) * 0.5f;
+            if (cf > 0) { chorus.process (centro, wl, wr); sl += (wl - sl) * cf; sr += (wr - sr) * cf; }
+            else chorus.guardar (centro);
+
+            const float tr = fTremolo.next (tremoloWanted);
+            if (tr > 0) { const float g = 1.0f + (tremolo.process() - 1.0f) * tr; sl *= g; sr *= g; }
 
             // eco (as repetições continuam soando depois de desligar)
             {
@@ -305,6 +336,10 @@ private:
         sat.ajustar (osFs, v (satGanho), v (satTom), v (satNivel));
         amp.ajustar (fs, osFs, bassMode, v (ampCanal), v (ampGanho), v (ampGrave), v (ampMedio), v (ampAgudo), v (ampPresenca), v (ampVolume));
         chorus.ajustar (v (chorusModo), v (chorusVel), v (chorusProf), v (chorusNivel));
+        oitavas.ajustar (v (oitavasAbaixo), v (oitavasAcima), v (oitavasDireto));
+        phaser.ajustar (v (phaserModo), v (phaserVel), v (phaserProf), v (phaserRes));
+        flanger.ajustar (v (flangerVel), v (flangerProf), v (flangerIntens));
+        tremolo.ajustar (v (tremoloModo), v (tremoloVel), v (tremoloProf), v (tremoloNivel));
         eco.ajustar (v (ecoModo), v (ecoTempo), v (ecoRep), v (ecoMix));
         delay.ajustar (fs, v (bpm), v (delayTempo), v (delayRep), v (delayMix));
         mola.ajustar (v (molaDecai), v (molaTom), v (molaMix));
@@ -325,6 +360,7 @@ private:
 
     efx::Gate gate;
     efx::OctaveDown octave;
+    efx::Oitavas oitavas;
     efx::WahWah wah;
     efx::Compressor comp;
     efx::Fuzz fuzz;
@@ -332,14 +368,17 @@ private:
     efx::Distortion dist;
     efx::Saturacao sat;
     efx::Amplificador amp;
+    efx::Phaser phaser;
+    efx::Flanger flanger;
     efx::Chorus chorus;
+    efx::Tremolo tremolo;
     efx::Eco eco;
     efx::Delay delay;
     efx::ReverbMola mola;
     efx::Reverb reverb;
 
-    efx::Fade fGate, fDist, fDelay, fRev, fAmp, fAmpPre, fBass, fWah, fComp, fFuzz, fSolo, fSat, fChorus, fEco, fMola;
+    efx::Fade fGate, fDist, fDelay, fRev, fAmp, fAmpPre, fBass, fWah, fComp, fFuzz, fSolo, fSat, fChorus, fEco, fMola, fOitavas, fPhaser, fFlanger, fTremolo;
     float fDistOs = 0, fAmpOs = 0, fFuzzOs = 0, fSoloOs = 0, fSatOs = 0;
     int molaResto = 0;
-    bool octaveWarm = false, bassMode = false;
+    bool octaveWarm = false, bassMode = false, oitavasSoando = false, phaserSoando = false;
 };

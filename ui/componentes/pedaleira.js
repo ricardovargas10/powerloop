@@ -3,7 +3,7 @@ import { componente } from "./componente.js";
 import { pedal, miniatura } from "./pedal.js";
 import { amplificador } from "./amplificador.js";
 import { ler, observar } from "../estado/estado.js";
-import { PEDAIS, GRUPOS_DE_PEDAIS } from "../estado/parametros.js";
+import { PEDAIS, GRUPOS_DE_PEDAIS, PRIMEIRO_DEPOIS_DO_AMP } from "../estado/parametros.js";
 import { selecao, naSelecao, selecionar, adicionar, tirar, restaurar, pedalDe, temPedal } from "../estado/cadeia.js";
 import { T } from "../aparencia/textos.js";
 
@@ -32,7 +32,7 @@ export function pedaleira() {
   c.ouvir(elo.el, "click", () => selecionar("amp"));
   c.observar(["amp.on", "instrumento"], () => { const on = !!ler("amp.on"); elo.el.classList.toggle("off", !on); elo.el.classList.toggle("bass", ler("instrumento") === 1); elo.el.lastChild.textContent = on ? B.ativo : B.bypass; });
 
-  const depois = PEDAIS.findIndex(p => p.id === "chorus"), ordem = id => PEDAIS.findIndex(p => p.id === id);
+  const ordem = id => PEDAIS.findIndex(p => p.id === id), depois = ordem(PRIMEIRO_DEPOIS_DO_AMP);
   function montar() {
     const lista = ler("cadeia");
     for (const [id, m] of elos) if (!lista.includes(id)) { m.remover(); elos.delete(id); }

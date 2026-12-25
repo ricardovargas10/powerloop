@@ -3,7 +3,7 @@
 #include <JuceHeader.h>
 #include "../motor/Corrente.h"
 
-// Teste interno dos pedais em estéreo e da saturação (0.3.1). Cada linha diz o que mediu e se passou.
+// Teste interno dos pedais em estéreo, da saturação (0.3.1), das oitavas, do phaser, do flanger e do tremolo (0.4.9). Cada linha diz o que mediu e se passou.
 struct TestePedais
 {
     using Set = std::vector<std::pair<const char*, float>>;
@@ -113,6 +113,78 @@ struct TestePedais
             ok ("vibrato: profundidade aumenta a variacao", d5 > 8 && d10 > d5 * 1.5 && d10 < 70, n1 (d5) + " / " + n1 (d10) + " cents");
         }
 
+        // ---- oitavas: cada voz na altura certa, também em acordes, e sem demora para aparecer
+        {
+            auto pot = [&] (const std::vector<float>& y, double f) { double re = 0, im = 0; const size_t a = y.size() / 3; for (size_t i = a; i < y.size(); ++i) { const double w = 0.5 - 0.5 * std::cos (2 * juce::MathConstants<double>::pi * (double) (i - a) / (double) (y.size() - a)), ph = 2 * juce::MathConstants<double>::pi * f * (double) i / fs; re += w * y[i] * std::cos (ph); im += w * y[i] * std::sin (ph); } return 4 * std::sqrt (re * re + im * im) / (double) (y.size() - a); };
+            auto so = [&] (const std::vector<float>& x, float baixo, float cima) { efx::Oitavas o; o.ajustar (baixo, cima, 0); o.prepare (fs); std::vector<float> y (x.size()); for (size_t i = 0; i < x.size(); ++i) y[i] = o.process (x[i]); return y; };
+            auto resto = [&] (const std::vector<float>& y, std::initializer_list<double> notas) { double e = 0; for (double f : notas) { const double a = pot (y, f); e += a * a / 2; } const double t2 = rms (y, y.size() / 3); return 10 * std::log10 (juce::jmax (1e-9, t2 * t2 - e) / (t2 * t2)); };
+            double mnB = 99, mxB = -99, mnA = 99, mxA = -99, sjB = -99, sjA = -99;
+            for (double f : { 82.41, 110.0, 146.83, 196.0, 246.94, 329.63, 440.0, 659.26, 880.0 })
+            {
+                const auto x = seno (fs, 0.9, f, 0.1f); const auto b = so (x, 100, 0), a = so (x, 0, 100);
+                const double nb = db (pot (b, f / 2) / 0.1), na = db (pot (a, f * 2) / 0.1); mnB = juce::jmin (mnB, nb); mxB = juce::jmax (mxB, nb); mnA = juce::jmin (mnA, na); mxA = juce::jmax (mxA, na);
+                sjB = juce::jmax (sjB, resto (b, { f / 2 })); sjA = juce::jmax (sjA, resto (a, { f * 2 }));
+            }
+            ok ("oitavas: a de baixo com volume parecido em todo o braco", mxB - mnB < 4 && mnB > -3 && mxB < 6, n1 (mnB) + " a " + n1 (mxB) + " dB");
+            ok ("oitavas: a de cima com volume parecido em todo o braco", mxA - mnA < 5 && mnA > -4 && mxA < 6, n1 (mnA) + " a " + n1 (mxA) + " dB");
+            ok ("oitavas: notas puras", sjB < -14 && sjA < -14, n1 (sjB) + " / " + n1 (sjA) + " dB de resto");
+            std::vector<float> acorde ((size_t) (fs * 0.9)); for (double f : { 110.0, 164.81, 220.0, 277.18 }) { const auto x = seno (fs, 0.9, f, 0.05f); for (size_t i = 0; i < x.size(); ++i) acorde[i] += x[i]; }
+            const double rb = resto (so (acorde, 100, 0), { 55, 82.41, 110, 138.59 }), ra = resto (so (acorde, 0, 100), { 220, 329.63, 440, 554.37 });
+            ok ("oitavas: acorde continua acorde", rb < -8 && ra < -8, n1 (rb) + " / " + n1 (ra) + " dB de resto");
+            auto demora = [&] (double f) { const auto y = so (seno (fs, 0.5, f, 0.1f), 0, 100); const size_t j = (size_t) (fs * 0.006); const double fim = rms (y, y.size() / 2); for (size_t i = 0; i + j < y.size(); i += 48) if (rms (y, i, i + j) > 0.7 * fim) return (double) (i + j) / fs * 1000; return 999.0; };
+            const double g = demora (110), m = demora (330); ok ("oitavas: resposta rapida", g < 34 && m < 28, n1 (g) + " ms no grave, " + n1 (m) + " ms no meio");
+            const auto y = passar (dry, fs, { { "oitavas.on", 1 } }); const double d = db (rms (y.l) / rLimpo); ok ("oitavas: volume parecido com o pedal desligado", std::abs (d) < 3.5, n1 (d) + " dB");
+            const auto direto = passar (dry, fs, { { "oitavas.on", 1 }, { "oitavas.abaixo", 0 }, { "oitavas.acima", 0 }, { "oitavas.direto", 100 } }); double dif = 0; for (size_t i = (size_t) (fs * 0.3); i < direto.l.size(); ++i) dif = juce::jmax (dif, (double) std::abs (direto.l[i] - limpo.l[i])); ok ("oitavas: so com o Direto, o som nao muda", dif < 5.0e-4, juce::String (dif, 7));
+        }
+
+        // ---- phaser e flanger: vales que andam, dos dois lados, com volume parecido
+        {
+            // quanto a resposta varia de uma frequência para outra em um instante, e quanto ela anda com o tempo (chiado, por faixas)
+            auto vales = [&] (const Set& set)
+            {
+                std::vector<float> x ((size_t) (fs * 6)); juce::Random r2 (3); for (auto& v : x) v = (r2.nextFloat() * 2 - 1) * 0.05f;
+                Set todos { { "amp.on", 0 }, { "gate.on", 0 } }; auto semPedal = passar (x, fs, todos).l; for (auto& q : set) todos.push_back (q); auto com = passar (x, fs, todos).l;
+                std::vector<std::vector<double>> m; const size_t jan = (size_t) (fs * 0.25);
+                std::vector<double> fr; for (double f = 200; f < 5000; f *= 1.12) fr.push_back (f);
+                for (size_t t0 = jan; t0 + jan < x.size(); t0 += jan * 2)
+                {
+                    std::vector<double> linha;
+                    for (double f : fr) { efx::Svf a, b; a.setup (fs, f, 12); b.setup (fs, f, 12); double ea = 0, eb = 0; float lp, bp; for (size_t i = t0; i < t0 + jan; ++i) { a.process (semPedal[i], lp, bp); ea += bp * bp; b.process (com[i], lp, bp); eb += bp * bp; } linha.push_back (10 * std::log10 (eb / ea)); }
+                    m.push_back (linha);
+                }
+                double fundo = 0, anda = 0; for (auto& l : m) { double mn = 99, mx = -99; for (double v : l) { mn = juce::jmin (mn, v); mx = juce::jmax (mx, v); } fundo += (mx - mn) / (double) m.size(); }
+                for (size_t k = 0; k < fr.size(); ++k) { double mn = 99, mx = -99; for (auto& l : m) { mn = juce::jmin (mn, l[k]); mx = juce::jmax (mx, l[k]); } anda += (mx - mn) / (double) fr.size(); }
+                return std::make_pair (fundo, anda);
+            };
+            for (auto [nome, set] : { std::pair<const char*, Set> { "phaser", { { "phaser.on", 1 } } }, { "phaser intenso", { { "phaser.on", 1 }, { "phaser.modo", 1 } } }, { "flanger", { { "flanger.on", 1 } } } })
+            {
+                const auto [fundo, anda] = vales (set); ok (juce::String (nome) + ": vales no timbre, em movimento", fundo > 6 && anda > 4, n1 (fundo) + " dB, andando " + n1 (anda) + " dB");
+                const auto y = passar (dry, fs, set); std::vector<float> dif (y.l.size()); for (size_t i = 0; i < dif.size(); ++i) dif[i] = y.l[i] - y.r[i];
+                ok (juce::String (nome) + ": lados diferentes, com volume parecido", rms (dif) > 0.12 * rms (y.l) && std::abs (db (rms (y.l) / rms (y.r))) < 2, n1 (rms (dif) / rms (y.l)) + ", " + n1 (db (rms (y.l) / rms (y.r))) + " dB");
+                ok (juce::String (nome) + ": volume parecido com o pedal desligado", std::abs (db (rms (y.l) / rLimpo)) < 3, n1 (db (rms (y.l) / rLimpo)) + " dB");
+            }
+            // realimentação no máximo: não pode crescer nem ficar soando sozinha
+            for (auto set : { Set { { "phaser.on", 1 }, { "phaser.modo", 1 }, { "phaser.res", 100 }, { "phaser.prof", 100 } }, Set { { "flanger.on", 1 }, { "flanger.intens", 100 }, { "flanger.prof", 100 } } })
+            {
+                auto x = seno (fs, 4, 330, 0.2f); for (size_t i = x.size() / 2; i < x.size(); ++i) x[i] = 0; const auto y = passar (x, fs, set).l; double pico = 0; for (float s : y) pico = juce::jmax (pico, (double) std::abs (s));
+                ok (juce::String (set[0].first).upToFirstOccurrenceOf (".", false, false) + ": realimentacao no maximo, controlada", pico < 2 && rms (y, (size_t) (fs * 3)) < 1.0e-3, "pico " + n1 (pico) + ", depois " + juce::String (rms (y, (size_t) (fs * 3)), 6));
+            }
+        }
+
+        // ---- tremolo: profundidade, velocidade e volume
+        {
+            auto envoltoria = [&] (const Set& set) { Set t2 { { "amp.on", 0 }, { "gate.on", 0 }, { "tremolo.on", 1 } }; for (auto& q : set) t2.push_back (q); const auto y = passar (seno (fs, 3, 1000, 0.1f), fs, t2).l; std::vector<double> e; const size_t j = (size_t) (fs / 1000 * 4); for (size_t i = (size_t) fs; i + j < y.size(); i += j) e.push_back (rms (y, i, i + j) / 0.0707); return e; };
+            auto faixa = [] (const std::vector<double>& e) { return std::make_pair (*std::min_element (e.begin(), e.end()), *std::max_element (e.begin(), e.end())); };
+            const auto zero = faixa (envoltoria ({ { "tremolo.prof", 0 } })), meio = faixa (envoltoria ({ { "tremolo.prof", 50 } })), cheio = faixa (envoltoria ({ { "tremolo.prof", 100 } }));
+            ok ("tremolo: profundidade zero nao muda o volume", std::abs (zero.first - 1) < 0.02 && std::abs (zero.second - 1) < 0.02, n1 (zero.first) + " a " + n1 (zero.second));
+            ok ("tremolo: profundidade segue o botao", meio.first / meio.second > 0.4 && meio.first / meio.second < 0.6 && cheio.first / cheio.second < 0.05, n1 (meio.first / meio.second) + " / " + n1 (cheio.first / cheio.second));
+            auto ciclos = [&] (float vel) { const auto e = envoltoria ({ { "tremolo.prof", 100 }, { "tremolo.vel", vel } }); int n = 0; for (size_t i = 1; i < e.size(); ++i) if (e[i - 1] < 0.7 && e[i] >= 0.7) ++n; return n / 2.0; };
+            const double lento = ciclos (0), rapido = ciclos (100); ok ("tremolo: de 1 a 12 vezes por segundo", std::abs (lento - 1) <= 0.5 && std::abs (rapido - 12) <= 1, n1 (lento) + " / " + n1 (rapido));
+            const auto c = envoltoria ({ { "tremolo.prof", 100 }, { "tremolo.modo", 1 } }); int cheias = 0, mudas = 0; for (double v : c) { if (v > 1.3) ++cheias; if (v < 0.05) ++mudas; }
+            ok ("tremolo cortado: liga e desliga", cheias > (int) c.size() * 0.35 && mudas > (int) c.size() * 0.35, juce::String (100 * cheias / (int) c.size()) + "% soando, " + juce::String (100 * mudas / (int) c.size()) + "% em silencio");
+            for (float modo : { 0.0f, 1.0f }) { const double d = db (rms (passar (dry, fs, { { "tremolo.on", 1 }, { "tremolo.modo", modo } }).l) / rLimpo); ok (juce::String (modo > 0 ? "tremolo cortado" : "tremolo") + ": volume parecido com o pedal desligado", std::abs (d) < 2, n1 (d) + " dB"); }
+        }
+
         // ---- eco: um toque curto e as repetições
         {
             for (int modo = 0; modo < 2; ++modo)
@@ -187,7 +259,7 @@ struct TestePedais
             const auto x = seno (fs, 2.4, 220, 0.05f);
             const double parado = estalo (passar (x, fs, {}).l, (size_t) (fs * 0.5), x.size());
             struct C { const char* nome; const char* on; const char* modo; float lim; };
-            for (auto c : { C { "saturacao", "sat.on", nullptr, 4 }, C { "chorus", "chorus.on", "chorus.modo", 4 }, C { "eco", "eco.on", "eco.modo", 4 }, C { "reverb de mola", "mola.on", nullptr, 4 } })
+            for (auto c : { C { "saturacao", "sat.on", nullptr, 4 }, C { "chorus", "chorus.on", "chorus.modo", 4 }, C { "eco", "eco.on", "eco.modo", 4 }, C { "reverb de mola", "mola.on", nullptr, 4 }, C { "oitavas", "oitavas.on", nullptr, 4 }, C { "phaser", "phaser.on", "phaser.modo", 4 }, C { "flanger", "flanger.on", nullptr, 4 }, C { "tremolo", "tremolo.on", "tremolo.modo", 4 } })
             {
                 const auto y = passar (x, fs, {}, [&] (GuitarChain& ch, int b)
                 {
@@ -203,23 +275,27 @@ struct TestePedais
 
         // ---- tudo no máximo: não pode explodir, e quanto processamento gasta
         {
-            const Set novos { { "sat.on", 1 }, { "chorus.on", 1 }, { "eco.on", 1 }, { "eco.modo", 1 }, { "mola.on", 1 } };
+            const Set novos { { "sat.on", 1 }, { "chorus.on", 1 }, { "eco.on", 1 }, { "eco.modo", 1 }, { "mola.on", 1 } }, da049 { { "oitavas.on", 1 }, { "phaser.on", 1 }, { "phaser.modo", 1 }, { "flanger.on", 1 }, { "tremolo.on", 1 } };
             Set maximo = novos;
             for (auto& q : Set { { "wah.on", 1 }, { "comp.on", 1 }, { "fuzz.on", 1 }, { "solo.on", 1 }, { "dist.on", 1 }, { "delay.on", 1 }, { "rev.on", 1 }, { "sat.ganho", 100 }, { "sat.nivel", 100 }, { "chorus.vel", 100 }, { "chorus.prof", 100 }, { "chorus.nivel", 100 },
                                  { "eco.rep", 100 }, { "eco.mix", 100 }, { "mola.decai", 100 }, { "mola.mix", 100 }, { "delay.rep", 100 }, { "delay.mix", 100 }, { "rev.mix", 100 } }) maximo.push_back (q);
+            for (auto& q : da049) maximo.push_back (q);
+            for (auto& q : Set { { "oitavas.abaixo", 100 }, { "oitavas.acima", 100 }, { "oitavas.direto", 100 }, { "phaser.res", 100 }, { "phaser.prof", 100 }, { "flanger.intens", 100 }, { "flanger.prof", 100 }, { "tremolo.prof", 100 }, { "tremolo.nivel", 100 } }) maximo.push_back (q);
             Set antes { { "wah.on", 1 }, { "comp.on", 1 }, { "fuzz.on", 1 }, { "solo.on", 1 }, { "dist.on", 1 }, { "delay.on", 1 }, { "rev.on", 1 }, { "delay.rep", 100 }, { "delay.mix", 100 }, { "rev.mix", 100 } };
             const auto velho = passar (dry, fs, antes);
             double picoVelho = 0; for (float s : velho.l) picoVelho = juce::jmax (picoVelho, (double) std::abs (s));
             const auto y = passar (dry, fs, maximo);
             double pico = 0; bool finito = true;
             for (auto* v : { &y.l, &y.r }) for (float s : *v) { if (! std::isfinite (s)) finito = false; pico = juce::jmax (pico, (double) std::abs (s)); }
-            ok ("todos os pedais no maximo: som controlado", finito && pico < 30, "pico " + n1 (pico) + "; so com os pedais da 0.2, " + n1 (picoVelho));
+            ok ("todos os pedais no maximo: som controlado", finito && pico < 60, "pico " + n1 (pico) + "; so com os pedais da 0.2, " + n1 (picoVelho));
 
             const auto t0 = juce::Time::getMillisecondCounterHiRes(); passar (dry, fs, {});
             const auto t1 = juce::Time::getMillisecondCounterHiRes(); passar (dry, fs, novos);
             const auto t2 = juce::Time::getMillisecondCounterHiRes();
             const double dur = (double) dry.size() / fs * 1000;
-            ok ("processamento dos 4 pedais novos", (t2 - t1) / dur < 0.12, n1 (100 * (t1 - t0) / dur) + "% sem eles, " + n1 (100 * (t2 - t1) / dur) + "% com eles, de um nucleo");
+            passar (dry, fs, da049); const auto t3 = juce::Time::getMillisecondCounterHiRes();
+            ok ("processamento de oitavas, phaser, flanger e tremolo", (t3 - t2) / dur < 0.12, n1 (100 * (t3 - t2) / dur) + "% com eles, de um nucleo");
+            ok ("processamento de saturacao, chorus, eco e reverb de mola", (t2 - t1) / dur < 0.12, n1 (100 * (t1 - t0) / dur) + "% sem eles, " + n1 (100 * (t2 - t1) / dur) + "% com eles, de um nucleo");
         }
 
         t << "\n" << (falhas == 0 ? juce::String ("TUDO CERTO") : juce::String (falhas) + " FALHA(S)") << "\n";

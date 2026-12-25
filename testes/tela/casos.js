@@ -477,6 +477,12 @@
       const roda = ctrlKey => { const e = new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey }); document.body.dispatchEvent(e); return e.defaultPrevented; }; t.igual("roda do mouse: só com Ctrl", [roda(true), roda(false)], [true, false]);
     }],
 
+    ["Todos os pedais: cada um no lugar dele na cadeia, e o amplificador entre os de ganho e os de modulação", "salvos=presets", async t => {
+      vai("presets"); $$("#presetList .cartao")[6].querySelector('[data-a="usar"]').click(); await espera(40); vai("timbre");
+      t.igual("ordem", $$("#cadeia > *").map(e => e.classList.contains("elo-amp") ? "amp" : e.className.match(/p-(\w+)/)[1]).join(), "gate,oitavas,wah,comp,fuzz,solo,dist,sat,amp,phaser,flanger,chorus,tremolo,eco,delay,mola,rev");
+      t.igual("todos ligados no motor", Object.keys(MOTOR.param).filter(id => /\.on$/.test(id) && !/^(amp|voz)/.test(id) && MOTOR.param[id] !== 1), []); t.igual("todos na lista de adicionar", $$("[data-pedal]").length, 16);
+    }],
+
     ["Avisos do programa: o código vira texto", "", async t => {
       MOTOR.emitir("aviso", "loop-ja-existe"); t.igual("texto", $("#toastMsg").textContent, "Já existe um loop com este nome"); t.ok("aparece", !$("#toast").hidden);
     }],

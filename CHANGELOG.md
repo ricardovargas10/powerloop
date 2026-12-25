@@ -13,6 +13,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.9] - 2026-12-25
+
+### Novo
+- **Oitavas**: oitava abaixo e acima, em notas e acordes.
+- **Phaser**, com os modos Suave e Intenso.
+- **Flanger**, com profundidade e intensidade.
+- **Tremolo**, com os modos Suave e Cortado.
+
 ## [0.4.8] - 2026-12-25
 
 ### Alterado

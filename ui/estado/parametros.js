@@ -5,6 +5,8 @@
 export const PEDAIS = [
   { id: "gate", nome: "Noise Gate", sub: "Redução de ruído", ligado: 1,
     controles: [["limite", "Limite", 45, { min: -80, max: 0, sufixo: " dB" }], ["soltura", "Soltura", 30, { min: 20, max: 300, sufixo: " ms" }]] },
+  { id: "oitavas", nome: "Oitavas", sub: "Oitava abaixo e acima",
+    controles: [["abaixo", "Abaixo", 60], ["acima", "Acima", 35], ["direto", "Direto", 70]] },
   { id: "wah", nome: "Wah Wah", sub: "Filtro dinâmico",
     modo: { opcoes: ["Automático", "Fixo"], dica: "Automático: resposta à palhetada. Fixo: posição constante." },
     controles: [["posicao", "Posição", 35], ["sens", "Abertura", 60], ["intens", "Intensidade", 50]] },
@@ -19,9 +21,17 @@ export const PEDAIS = [
     controles: [["drive", "Drive", 65], ["tom", "Tom", 50], ["nivel", "Nível", 70]] },
   { id: "sat", nome: "Saturação", sub: "Overdrive valvulado",
     controles: [["ganho", "Ganho", 45], ["tom", "Tom", 55], ["nivel", "Nível", 50]] },
+  { id: "phaser", nome: "Phaser", sub: "Modulação de fase",
+    modo: { opcoes: ["Suave", "Intenso"], dica: "Suave: 4 estágios. Intenso: 8 estágios." },
+    controles: [["vel", "Velocidade", 30], ["prof", "Profundidade", 60], ["res", "Ressonância", 40]] },
+  { id: "flanger", nome: "Flanger", sub: "Modulação com realimentação",
+    controles: [["vel", "Velocidade", 25], ["prof", "Profundidade", 60], ["intens", "Intensidade", 50]] },
   { id: "chorus", nome: "Chorus", sub: "Modulação estéreo",
     modo: { opcoes: ["Chorus", "Vibrato"], dica: "Vibrato: somente o sinal modulado." },
     controles: [["vel", "Velocidade", 30], ["prof", "Profundidade", 50], ["nivel", "Nível", 50]] },
+  { id: "tremolo", nome: "Tremolo", sub: "Modulação de volume",
+    modo: { opcoes: ["Suave", "Cortado"], dica: "Suave: variação gradual. Cortado: interrupções rítmicas." },
+    controles: [["vel", "Velocidade", 55], ["prof", "Profundidade", 60], ["nivel", "Nível", 50]] },
   { id: "eco", nome: "Eco", sub: "Tempo livre",
     modo: { opcoes: ["Analógico", "Modulado", "Reverso"], dica: "Analógico: repetições mais escuras. Modulado: chorus nas repetições. Reverso: repetições invertidas." },
     controles: [["tempo", "Tempo", 28, { min: 60, max: 1250, sufixo: " ms" }], ["rep", "Repetições", 35], ["mix", "Mix", 30]] },
@@ -33,7 +43,8 @@ export const PEDAIS = [
     controles: [["tamanho", "Tamanho", 55], ["tom", "Tom", 45], ["mix", "Mix", 30]] }
 ];
 
-export const GRUPOS_DE_PEDAIS = [["Dinâmica", "gate", "comp"], ["Filtro", "wah"], ["Drive", "sat", "solo", "dist", "fuzz"], ["Modulação", "chorus"], ["Tempo", "delay", "eco"], ["Ambiência", "rev", "mola"]];
+export const PRIMEIRO_DEPOIS_DO_AMP = "phaser";                         // os anteriores da lista passam pelo amplificador
+export const GRUPOS_DE_PEDAIS = [["Dinâmica", "gate", "comp"], ["Pitch", "oitavas"], ["Filtro", "wah"], ["Drive", "sat", "solo", "dist", "fuzz"], ["Modulação", "chorus", "phaser", "flanger", "tremolo"], ["Tempo", "delay", "eco"], ["Ambiência", "rev", "mola"]];
 
 export const AMPLIFICADOR = [["ganho", "Ganho", 62], ["grave", "Grave", 55], ["medio", "Médio", 48], ["agudo", "Agudo", 60], ["presenca", "Presença", 40], ["volume", "Volume", 70]];
 

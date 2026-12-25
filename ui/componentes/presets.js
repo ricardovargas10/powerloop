@@ -25,7 +25,7 @@ function cartao(p, i, ordenar) {
   const on = i === predefinicoes.emUso, pedais = pedaisDo(p), t = i < 4 ? teclaDe("som" + (i + 1)) : "", fav = !!p.favorito;
   const c = componente(`
 <article class="cartao${on ? " on" : ""}" aria-label="${esc(p.nome)}">
-  <div class="palquinho${pedais.length > 5 ? " muitos" : ""}" aria-hidden="true">${pedais.map(peca).join("") || `<span class="xs">${P.semPedais}</span>`}</div>
+  <div class="palquinho${pedais.length > 12 ? " muitos todos" : pedais.length > 5 ? " muitos" : ""}" aria-hidden="true">${pedais.map(peca).join("") || `<span class="xs">${P.semPedais}</span>`}</div>
   <div class="corpinho">
     <div class="linha entre"><div><h2 class="t2 corta">${esc(p.nome)}</h2><p class="xs corta">${INSTRUMENTOS[instrumentoDo(p)]}, ${P.pedais(pedais.length)}</p></div><button class="bt q liso favorito${fav ? " on" : ""}" data-a="favorito" aria-pressed="${fav}" aria-label="${fav ? P.desfavoritar : P.favoritar}" title="${fav ? P.desfavoritar : P.favoritar}">${icone("estrela")}</button></div>
     <div class="linha entre"><button class="bt${on ? " liso" : ""}" data-a="usar">${on ? P.emUso : P.usar}</button><span class="linha"><span class="key">${esc(t || P.semAtalho)}</span>${maisAcoes}</span></div>

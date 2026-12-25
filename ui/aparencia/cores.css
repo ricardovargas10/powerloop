@@ -79,13 +79,17 @@
 
 /* Cada pedal: tinta em cima, tinta embaixo e a cor do nome e da luz */
 .p-gate   { --c1: #8b929c; --c2: #33373e; --accent: #ccff7d; }
+.p-oitavas { --c1: #565a66; --c2: #15161b; --accent: #ffd98a; }
 .p-wah    { --c1: #b03a92; --c2: #430f36; --accent: #ffa9dd; }
 .p-comp   { --c1: #4a82da; --c2: #152e5c; --accent: #bcd8ff; }
 .p-fuzz   { --c1: #cc3059; --c2: #520b21; --accent: #ffb3c1; }
 .p-solo   { --c1: #dfa417; --c2: #694803; --accent: #fff0a8; }
 .p-dist   { --c1: #e0652a; --c2: #662508; --accent: #ffd0a3; }
 .p-sat    { --c1: #bda57f; --c2: #52442f; --accent: #fff0d3; }
+.p-phaser { --c1: #2fa67f; --c2: #0a3b2b; --accent: #a2ffdc; }
+.p-flanger { --c1: #9a46c6; --c2: #34104a; --accent: #e9c0ff; }
 .p-chorus { --c1: #6a59de; --c2: #28206b; --accent: #d3cbff; }
+.p-tremolo { --c1: #a9523c; --c2: #3c170d; --accent: #ffc8b5; }
 .p-eco    { --c1: #8fae24; --c2: #364408; --accent: #efff9a; }
 .p-delay  { --c1: #379b52; --c2: #0f3d1d; --accent: #a6ffbd; }
 .p-mola   { --c1: #98a8b8; --c2: #3e4a55; --accent: #eef7ff; }

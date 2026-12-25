@@ -20,7 +20,7 @@ Correção sobe o último número (0.1.1), coisa nova sobe o do meio (0.2.0) e a
 ## O que tem
 
 - **Palco**: presets, pedais e faixas do loop em botões grandes, para tocar.
-- **Timbre**: pedaleira montada com os pedais escolhidos entre 12 e amplificador com caixa 2x12 para guitarra ou 2x10 para baixo.
+- **Timbre**: pedaleira montada com os pedais escolhidos entre 16 e amplificador com caixa 2x12 para guitarra ou 2x10 para baixo.
 - **Ritmo**: bateria com 6 estilos, sequenciador de 16 passos, metrônomo, tap tempo e virada.
 - **Loops**: faixas ilimitadas, gravação em camadas, edição com corte e trechos aparados, exportação em WAV.
 - **Voz**: redução de ruído, compressão, harmonia, dobra e efeitos.

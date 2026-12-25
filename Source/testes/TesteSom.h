@@ -66,6 +66,12 @@ inline void rodar (const juce::File& folder)
         { "p13-eco-modulado", { { "delay.on", 0 }, { "rev.on", 0 }, { "eco.on", 1 }, { "eco.modo", 1 } } },
         { "p14-eco-reverso", { { "delay.on", 0 }, { "rev.on", 0 }, { "eco.on", 1 }, { "eco.modo", 2 }, { "eco.mix", 100 } } },
         { "p15-reverb-de-mola", { { "delay.on", 0 }, { "rev.on", 0 }, { "mola.on", 1 } } },
+        { "p16-oitavas", { { "delay.on", 0 }, { "rev.on", 0 }, { "oitavas.on", 1 } } },
+        { "p17-phaser", { { "delay.on", 0 }, { "rev.on", 0 }, { "phaser.on", 1 } } },
+        { "p18-phaser-intenso", { { "delay.on", 0 }, { "rev.on", 0 }, { "phaser.on", 1 }, { "phaser.modo", 1 }, { "phaser.res", 80 } } },
+        { "p19-flanger", { { "delay.on", 0 }, { "rev.on", 0 }, { "flanger.on", 1 } } },
+        { "p20-tremolo", { { "delay.on", 0 }, { "rev.on", 0 }, { "tremolo.on", 1 } } },
+        { "p21-tremolo-cortado", { { "delay.on", 0 }, { "rev.on", 0 }, { "tremolo.on", 1 }, { "tremolo.modo", 1 }, { "tremolo.prof", 100 } } },
     };
     juce::String logPedais;
 

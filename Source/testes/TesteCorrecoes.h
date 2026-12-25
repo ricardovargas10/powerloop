@@ -87,7 +87,7 @@ struct TesteCorrecoes
     {
         double pior = 0; juce::String qual;
         for (auto* id : { "gate.limite", "wah.posicao", "wah.sens", "wah.intens", "comp.sust", "comp.ataque", "comp.nivel", "fuzz.sust", "fuzz.tom", "fuzz.volume", "solo.drive", "solo.tom", "solo.nivel", "dist.drive", "dist.tom", "dist.nivel",
-                          "sat.ganho", "sat.tom", "sat.nivel", "chorus.vel", "chorus.prof", "chorus.nivel", "eco.rep", "eco.mix", "delay.rep", "delay.mix", "mola.decai", "mola.tom", "mola.mix", "rev.tamanho", "rev.tom", "rev.mix",
+                          "sat.ganho", "sat.tom", "sat.nivel", "chorus.vel", "chorus.prof", "chorus.nivel", "oitavas.abaixo", "oitavas.acima", "oitavas.direto", "phaser.vel", "phaser.prof", "phaser.res", "flanger.vel", "flanger.prof", "flanger.intens", "tremolo.vel", "tremolo.prof", "tremolo.nivel", "eco.rep", "eco.mix", "delay.rep", "delay.mix", "mola.decai", "mola.tom", "mola.mix", "rev.tamanho", "rev.tom", "rev.mix",
                           "amp.ganho", "amp.grave", "amp.medio", "amp.agudo", "amp.presenca", "amp.volume" })
         {
             const juce::String nome (id);

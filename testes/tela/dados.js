@@ -53,7 +53,7 @@ window.EXEMPLOS = {
     // vários presets, com instrumento, favorito e muitos pedais ligados
     presets: {
       predefinicoes: JSON.stringify([["Base limpa", 0, true, "comp", "delay", "rev"], ["Base com drive", 0, false, "sat", "rev"], ["Solo", 0, true, "gate", "solo", "delay", "rev"], ["Ambiente", 2, false, "chorus", "eco", "mola"], ["Funk com wah", 0, false, "comp", "wah", "rev"],
-        ["Baixo com compressão", 1, false, "comp"], ["Todos os pedais ligados, com um nome bem comprido", 0, false, "gate", "wah", "comp", "fuzz", "solo", "dist", "sat", "chorus", "eco", "delay", "mola", "rev"], ["Direto", 1, false]
+        ["Baixo com compressão", 1, false, "comp"], ["Todos os pedais ligados, com um nome bem comprido", 0, false, "gate", "oitavas", "wah", "comp", "fuzz", "solo", "dist", "sat", "phaser", "flanger", "chorus", "tremolo", "eco", "delay", "mola", "rev"], ["Direto", 1, false]
       ].map(([nome, instrumento, favorito, ...ligados], i) => ({ id: "exemplo-" + i, nome, favorito, criado: 1766000000000, alterado: 1766000000000, estado: { versao: 1, knobs: {}, grupos: { instrumento }, bpm: 92, pedais: Object.fromEntries(ligados.map(id => [id + ".on", true])), cadeia: ligados } }))),
       atual: JSON.stringify({ knobs: {}, grupos: {}, pedais: { "gate.on": true, "dist.on": true, "rev.on": true, "amp.on": true, "voz.on": true } })
     },
