@@ -247,10 +247,79 @@ struct TesteCorrecoes
                  juce::String (esquerdo.first, 3) + " " + juce::String (direito.second, 3));
     }
 
+    // ---------- os pedais em outras taxas de amostragem: a placa pode ser de 44,1, 96 ou 192 kHz ----------
+    void taxas()
+    {
+        auto nivel = [] (double taxa, const char* id, bool& finito)
+        {
+            GuitarChain c; for (auto* d : { "gate.on", "delay.on", "rev.on" }) c.setParam (GuitarChain::paramIndex (d), 0);
+            if (id != nullptr) c.setParam (GuitarChain::paramIndex (juce::String (id) + ".on"), 1);
+            c.prepare (taxa, 512);
+            double e = 0; const int total = (int) (taxa * 4) / 512; std::vector<float> x (512), l (512), r (512);
+            for (int b = 0; b < total; ++b)
+            {
+                for (size_t i = 0; i < 512; ++i) { const double t = (double) (b * 512 + (int) i) / taxa, a = std::exp (-2.0 * std::fmod (t, 1.0)); x[i] = (float) (a * (0.08 * std::sin (juce::MathConstants<double>::twoPi * 196 * t) + 0.05 * std::sin (juce::MathConstants<double>::twoPi * 392 * t) + 0.03 * std::sin (juce::MathConstants<double>::twoPi * 880 * t))); }
+                c.process (x.data(), l.data(), r.data(), 512);
+                for (size_t i = 0; i < 512; ++i) { if (! std::isfinite (l[i]) || ! std::isfinite (r[i])) finito = false; e += l[i] * l[i] + r[i] * r[i]; }
+            }
+            return 10 * std::log10 (e / taxa);
+        };
+        for (double taxa : { 44100.0, 96000.0, 192000.0 })
+        {
+            double pior = 0; juce::String qual; bool finito = true;
+            for (auto* id : { (const char*) nullptr, "oitavas", "wah", "comp", "fuzz", "solo", "dist", "sat", "phaser", "flanger", "chorus", "tremolo", "eco", "delay", "mola", "rev" })
+                if (const double d = std::abs (nivel (taxa, id, finito) - nivel (fs, id, finito)); d > pior) { pior = d; qual = id != nullptr ? id : "sem pedais"; }
+            confere ("pedais iguais em " + juce::String (taxa / 1000, 1) + " kHz", finito && pior < 1.5, "a maior diferenca e " + qual + ", " + juce::String (pior, 2) + " dB");
+        }
+    }
+
+    // ---------- loop: comandos ao acaso, um atrás do outro, como em um ensaio agitado ----------
+    void loopAoAcaso()
+    {
+        int comandos = 0; bool finito = true, marcador = true, tamanho = true; float pico = 0;
+        for (int semente = 1; semente <= 4; ++semente)
+        {
+            juce::Random r (semente); auto g = std::make_unique<Groove>(); g->prepare (fs, 960, 480);
+            juce::Array<int> ids; int proximo = 1; for (int i = 0; i < 4; ++i) { g->addTrack (proximo); ids.add (proximo++); }
+            auto uma = [&] { return ids[r.nextInt (ids.size())]; };
+            juce::AudioBuffer<float> io (2, 480);
+            for (int b = 0, falta = 0; b < 6000; ++b)      // 60 s
+            {
+                if (--falta <= 0)
+                {
+                    ++comandos; falta = 3 + r.nextInt (60);
+                    switch (r.nextInt (17))
+                    {
+                        case 0: case 1: case 2: case 3: g->pressRec (uma(), r.nextInt (30)); break;
+                        case 4: g->stopAll(); break;
+                        case 5: case 6: g->playAll(); break;
+                        case 7: g->undo(); break;
+                        case 8: g->setMuted (uma(), r.nextBool()); break;
+                        case 9: g->clearTrack (uma()); break;
+                        case 10: { const double a = r.nextDouble() * 0.6, z = a + 0.1 + r.nextDouble() * (0.9 - a); juce::Array<juce::var> par { a + (z - a) * 0.3, a + (z - a) * 0.5 }, aparos { juce::var (par) }; g->setCorte (a, z, r.nextBool() ? juce::var (aparos) : juce::var()); break; }
+                        case 11: g->autoCorte(); break;
+                        case 12: g->setPosicao (r.nextDouble()); break;
+                        case 13: g->setDrums (r.nextBool()); g->requestFill(); break;
+                        case 14: g->setMetronomo (r.nextBool()); g->setCountIn (r.nextBool()); g->setBpm (60.0f + r.nextFloat() * 120.0f); break;
+                        case 15: { const int id = uma(); g->hideTrack (id, true); g->hideTrack (id, false); g->setTrackVolume (id, r.nextFloat() * 100.0f); break; }
+                        default: if (ids.size() < 8) { g->addTrack (proximo); ids.add (proximo++); } break;
+                    }
+                }
+                for (int i = 0; i < 480; ++i) { const float v = 0.1f * (float) std::sin (0.02 * (double) (b * 480 + i)); io.setSample (0, i, v); io.setSample (1, i, v); }
+                g->service(); g->process (io.getWritePointer (0), io.getWritePointer (1), nullptr, nullptr, 480);
+                if (! efx::tudoFinito (io.getReadPointer (0), 480) || ! efx::tudoFinito (io.getReadPointer (1), 480)) finito = false;
+                pico = juce::jmax (pico, io.getMagnitude (0, 480));
+                if (b % 50 == 0) { const auto d = g->describe(); const double pos = d["pos"], dur = d["dur"]; if (pos < 0 || pos > 1) marcador = false; if (dur < 0 || dur > 200) tamanho = false; }
+            }
+        }
+        confere ("loop: comandos ao acaso, som sempre valido", finito && pico < 40, juce::String (comandos) + " comandos, pico " + juce::String (pico, 2));
+        confere ("loop: marcador e tamanho sempre dentro do loop", marcador && tamanho);
+    }
+
     static juce::String rodar()
     {
         TesteCorrecoes t;
-        t.saida(); t.botoes(); t.invalidos(); t.entradas(); t.calibracao(); t.transmissao(); t.testeDeSaida();
+        t.saida(); t.botoes(); t.invalidos(); t.entradas(); t.calibracao(); t.transmissao(); t.testeDeSaida(); t.taxas(); t.loopAoAcaso();
         t.txt << (t.falhas == 0 ? "TUDO CERTO" : "FALHAS: " + juce::String (t.falhas)) << "\n";
         return t.txt;
     }

@@ -113,6 +113,42 @@ struct TestePedais
             ok ("vibrato: profundidade aumenta a variacao", d5 > 8 && d10 > d5 * 1.5 && d10 < 70, n1 (d5) + " / " + n1 (d10) + " cents");
         }
 
+        // ---- volume percebido: ligar um pedal, nos valores de fábrica, não pode fazer o som saltar. Ponderação K, a dos medidores de LUFS
+        {
+            auto volume = [&] (const Som& s)
+            {
+                double e = 0;
+                for (auto* lado : { &s.l, &s.r }) { efx::Biquad sh, hp; sh.shelf (fs, 1500, 4, true); hp.highPass (fs, 38, 0.5); for (float v : *lado) { const double y = hp.process (sh.process (v)); e += y * y; } }
+                return 10 * std::log10 (e);
+            };
+            // quem toca mais fraco ou mais forte também conta: a guitarra direto no computador varia muito de uma para outra
+            for (auto& [forca, folga, nome] : { std::tuple<float, double, const char*> { 1.0f, 0, "" }, { 0.4f, 6, ", toque leve" } })
+            {
+                auto x = dry; for (auto& v : x) v *= forca;
+                const double zero = volume (passar (x, fs, {}));
+                struct V { const char* id; const char* modo; double de, ate; };
+                for (auto v : { V { "comp", nullptr, 0, 4.5 }, V { "sat", nullptr, 0, 5 }, V { "solo", nullptr, 0, 6 }, V { "solo", "solo.modo", 0, 7 }, V { "dist", nullptr, 0, 6 }, V { "fuzz", nullptr, 0, 6 }, V { "wah", nullptr, -3, 3 }, V { "wah", "wah.modo", -3, 3 },
+                                V { "oitavas", nullptr, -2.5, 2 }, V { "phaser", nullptr, -2.5, 2 }, V { "phaser", "phaser.modo", -2.5, 2 }, V { "flanger", nullptr, -2.5, 2 }, V { "chorus", nullptr, -2, 2 }, V { "chorus", "chorus.modo", -2, 2 }, V { "tremolo", nullptr, -2, 2 }, V { "tremolo", "tremolo.modo", -2, 2 } })
+                {
+                    const auto liga = juce::String (v.id) + ".on"; Set s { { liga.toRawUTF8(), 1 } }; if (v.modo != nullptr) s.push_back ({ v.modo, 1 });
+                    const double d = volume (passar (x, fs, s)) - zero;
+                    ok ("volume ao ligar: " + juce::String (v.modo != nullptr ? v.modo : v.id) + nome, d >= v.de && d <= v.ate + (v.ate > 3 ? folga : 0), n1 (d) + " dB");      // distorção e compressor levantam o toque leve: é o que eles fazem
+                }
+            }
+        }
+
+        // ---- limpeza: compressor sem distorcer o grave, e pouco som falso (aliasing) nas distorções com nota aguda
+        {
+            for (float a : { 0.0f, 30.0f }) { const double t1 = thd (passar (seno (fs, 1.5, 82.41, 0.12f), fs, { { "amp.on", 0 }, { "gate.on", 0 }, { "comp.on", 1 }, { "comp.ataque", a } }).l, fs, 82.41); ok ("compressor: grave limpo, ataque " + juce::String (a, 0), t1 < (a > 0 ? 2.5 : 6.0), n1 (t1) + "% de distorcao"); }
+            for (auto id : { "sat", "solo", "dist", "fuzz" })
+            {
+                const auto liga = juce::String (id) + ".on"; const double f = 1318.51; const auto y = passar (seno (fs, 1, f, 0.15f), fs, { { "amp.on", 0 }, { "gate.on", 0 }, { liga.toRawUTF8(), 1 }, { "sat.ganho", 100 }, { "solo.drive", 100 }, { "dist.drive", 100 }, { "fuzz.sust", 100 } }).l;
+                std::vector<float> resto (y.begin() + (long) (fs * 0.5), y.end()); double centro = 0; for (float v : resto) centro += v / (double) resto.size(); for (auto& v : resto) v -= (float) centro; const double total = rms (resto);
+                for (int k = 1; k * f < fs / 2; ++k) { double re = 0, im = 0; const double w = 2 * juce::MathConstants<double>::pi * f * k / fs, m = (double) resto.size(); for (size_t i = 0; i < resto.size(); ++i) { re += resto[i] * std::cos (w * (double) i); im += resto[i] * std::sin (w * (double) i); } for (size_t i = 0; i < resto.size(); ++i) resto[i] -= (float) (2 / m * (re * std::cos (w * (double) i) + im * std::sin (w * (double) i))); }
+                const double d = db (rms (resto) / total); ok (juce::String (id) + ": sem som falso no agudo, ganho maximo", d < -38, n1 (d) + " dB");
+            }
+        }
+
         // ---- oitavas: cada voz na altura certa, também em acordes, e sem demora para aparecer
         {
             auto pot = [&] (const std::vector<float>& y, double f) { double re = 0, im = 0; const size_t a = y.size() / 3; for (size_t i = a; i < y.size(); ++i) { const double w = 0.5 - 0.5 * std::cos (2 * juce::MathConstants<double>::pi * (double) (i - a) / (double) (y.size() - a)), ph = 2 * juce::MathConstants<double>::pi * f * (double) i / fs; re += w * y[i] * std::cos (ph); im += w * y[i] * std::sin (ph); } return 4 * std::sqrt (re * re + im * im) / (double) (y.size() - a); };

@@ -82,12 +82,12 @@ public:
 
     GuitarChain()
     {
-        const float defaults[numParams] = { 1, 45, 30,   0, 65, 50, 70,   1, 62, 40, 25,   1, 55, 45, 30,
+        const float defaults[numParams] = { 1, 45, 30,   0, 65, 50, 55,   1, 62, 40, 25,   1, 55, 45, 30,
                                             1, 0, 62, 55, 48, 60, 40, 70,   0, 92,     // amp sempre limpo (canal 0)
                                             0, 0, 35, 60, 50,                         // wah wah (desligado)
-                                            0, 55, 30, 50,                            // compressor
-                                            0, 60, 45, 55,                            // fuzz
-                                            0, 0, 55, 55, 55,                         // distorção solo
+                                            0, 55, 30, 25,                            // compressor
+                                            0, 60, 45, 40,                            // fuzz
+                                            0, 0, 55, 55, 42,                         // distorção solo
                                             0, 45, 55, 50,                            // saturação
                                             0, 0, 30, 50, 50,                         // chorus
                                             0, 0, 28, 35, 30,                         // eco

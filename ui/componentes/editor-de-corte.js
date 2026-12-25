@@ -60,7 +60,7 @@ export function editorDeCorte(c, f) {
     q(".b-aparar").disabled = k.aparos.length >= MAX_APAROS;
     w.querySelectorAll(".w-alca").forEach(h => {
       const v0 = valorDaAlca(k, h.dataset.q), x = px(v0);
-      h.style.left = x * 100 + "%"; h.style.visibility = x < -0.001 || x > 1.001 ? "hidden" : "";
+      h.style.left = x * 100 + "%"; h.hidden = x < -0.001 || x > 1.001;      // fora da vista, sai da página: só invisível, ela alargava a tela
       h.setAttribute("aria-valuenow", Math.round(v0 * 100)); h.setAttribute("aria-valuetext", seg(v0));
     });
     if (k.total) q(".w-info").textContent = T.corte.leitura(seg(k.ini), seg(k.fim), k.aparos.length ? seg(aparado(k)) : "", seg(duracao(k)));

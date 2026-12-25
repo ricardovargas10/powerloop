@@ -345,6 +345,12 @@
       $("#ddInst .dd-btn").click(); dedo(w, "pointerdown", em(.5), y); dedo(w, "pointercancel", em(.5), y); t.ok("tocar fora fecha a lista", $("#ddInst .dd-panel").hidden);
     }],
 
+    ["Corte com zoom: as alças fora da vista não alargam a página", "cena=cheia", async t => {
+      vai("loops"); const c = $(".corpo"), sobra = () => c.scrollWidth - c.clientWidth; faixa(1).querySelector(".b-cut").click(); for (let i = 0; i < 5; i++) faixa(1).querySelector(".b-zin").click(); await espera(20);
+      t.igual("alça do fim escondida, página na largura certa", [faixa(1).querySelector(".w-fim").hidden, sobra()], [true, 0]); faixa(1).querySelector(".b-ztudo").click(); t.igual("volta com a gravação inteira", faixa(1).querySelector(".w-fim").hidden, false);
+      const nome = faixa(2).querySelector(".t-input"), w = faixa(2).querySelector(".wave"); MOTOR.emitir("transporte", MOTOR.transporte({ faixas: MOTOR.transporte().faixas.map(f => f.id === 3 ? { ...f, estado: "parada" } : f) })); nome.focus(); aponta(w, "pointerdown", 400, 300); aponta(w, "pointerup", 400, 300); t.ok("tocar na onda sai do nome que estava sendo escrito", document.activeElement !== nome);
+    }],
+
     ["Corte: início, aparar e restaurar", "cena=cheia", async t => {
       vai("loops");
       faixa(1).querySelector(".b-cut").click(); t.ok("abriu", faixa(1).classList.contains("cortando"));

@@ -13,6 +13,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.4.10] - 2026-12-25
+
+### Alterado
+- **Volume de fábrica** de Compressor, Fuzz, Distorção Solo e Distorção nivelado com o som sem pedais. Presets salvos não mudam.
+
+### Corrigido
+- Rolagem horizontal na página Loops durante a edição com zoom.
+- Atalhos de teclado inativos após renomear uma faixa e selecionar a onda.
+
 ## [0.4.9] - 2026-12-25
 
 ### Novo
