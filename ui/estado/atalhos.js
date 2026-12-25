@@ -6,7 +6,7 @@ import { loop, gravar, mudarMudo, desfazer, tocarOuParar, tocarBateria, virada }
 import { usar } from "./predefinicoes.js";
 import { guardar, abrirTexto } from "./guardar.js";
 import { janelas, abrir, fechar, avisar } from "./janelas.js";
-import { menu, menuAberto, voltar, avancar } from "./navegacao.js";
+import { voltar, avancar } from "./navegacao.js";
 import { sinal } from "./sinal.js";
 import { T } from "../aparencia/textos.js";
 
@@ -134,7 +134,6 @@ export function ligarTeclado() {
   window.addEventListener("keydown", e => { if (atalhos.esperando) escolher(e); }, true);
   document.addEventListener("keydown", e => {
     if (janelas.aberta && e.key === "Escape") return fechar();
-    if (menu.aberto && e.key === "Escape") return menuAberto(false);
     if (janelas.aberta && janelas.aberta !== "afinador") return;
     if (e.metaKey || e.repeat || ["Control", "Alt", "Shift"].includes(e.key)) return;
     if (e.target.closest && e.target.closest("input:not([type=range]), textarea, .dd")) return;

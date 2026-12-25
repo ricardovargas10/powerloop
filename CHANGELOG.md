@@ -13,6 +13,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.5.2-1] - 2026-12-25
+
+### Corrigido
+- **Menu**: abre e fecha pelo mesmo botão, permanece aberto ao trocar de página e não cobre o conteúdo. O estado é mantido ao reabrir o programa.
+
 ## [0.5.2] - 2026-12-25
 
 ### Alterado

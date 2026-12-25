@@ -153,6 +153,7 @@ escolha("geral.preset", "", v => typeof v === "string", { ajuste: "preset" });  
 escolha("interface.inicio", "palco", v => PAGINAS_INICIAIS.includes(v), { ajuste: "inicio" });
 escolha("interface.tamanho", 100, v => TAMANHOS_DA_INTERFACE.includes(v), { ajuste: "tamanho" });
 liga("geral.configurado", 0, { ajuste: "configurado", comando: null });      // a configuração inicial já foi concluída ou dispensada
+liga("interface.menu", 0, { ajuste: "menu", comando: null });            // o menu lateral aberto, como a pessoa deixou
 liga("interface.semAnimacao", 0, { ajuste: "semAnimacao", comando: null });
 export const DURACOES = [0, 1, 2, 4, 8];                                 // da primeira gravação, em compassos; 0 = livre
 escolha("loop.duracao", 0, v => DURACOES.includes(v), { comando: v => ["loop.duracao", v] });

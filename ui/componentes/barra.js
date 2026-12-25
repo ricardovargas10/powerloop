@@ -2,19 +2,19 @@
 import { componente, marcaDeAlterado } from "./componente.js";
 import { lista, campoLista } from "./lista.js";
 import { medidor } from "./medidor.js";
-import { icone } from "./icones.js";
-import { ler, mudar, observar } from "../estado/estado.js";
+import { icone, marca } from "./icones.js";
+import { ler, mudar, alternar, observar } from "../estado/estado.js";
 import { INSTRUMENTOS } from "../estado/parametros.js";
 import { naSituacao, nosAparelhos, latencia } from "../estado/aparelhos.js";
 import { predefinicoes, nasPredefinicoes, naAlteracao, usarVizinho } from "../estado/predefinicoes.js";
 import { abrir } from "../estado/janelas.js";
-import { ir, naNavegacao, menu, menuAberto, voltar, avancar, podeVoltar, podeAvancar } from "../estado/navegacao.js";
+import { ir, naNavegacao, voltar, avancar, podeVoltar, podeAvancar } from "../estado/navegacao.js";
 import { T } from "../aparencia/textos.js";
 
 const B = T.topo, A = T.ajustes;
 const html = () => `
 <header class="topo">
-  <div class="caminho"><button class="bt q liso so-tablet" data-e="abrirMenu" aria-label="${B.menu}" title="${B.menu}">${icone("menu")}</button><button class="bt q liso" data-e="voltar" aria-label="${B.voltar}" title="${B.voltar}">${icone("voltar")}</button><button class="bt q liso so-tablet" data-e="avancar" aria-label="${B.avancar}" title="${B.avancar}">${icone("avancar")}</button></div>
+  <div class="caminho"><button class="bt q liso so-tablet" data-e="abrirMenu" aria-label="${B.menu}" title="${B.menu}">${icone("menu")}</button><span class="logo so-largo">${marca}<span>PowerLoop</span></span><button class="bt q liso" data-e="voltar" aria-label="${B.voltar}" title="${B.voltar}">${icone("voltar")}</button><button class="bt q liso so-tablet" data-e="avancar" aria-label="${B.avancar}" title="${B.avancar}">${icone("avancar")}</button></div>
   <div class="troca">
     <button data-e="presetAnterior" aria-label="${B.anterior}" title="${B.anterior}">${icone("anterior")}</button>
     <button class="nome" data-e="presetNome" title="${B.escolher}"><span class="corta"></span>${marcaDeAlterado}</button>
@@ -38,7 +38,7 @@ export function barra() {
   c.aoRemover(listaDeInstrumentos(c.$("ddInst")).remover);
 
   const andou = () => { c.$("voltar").disabled = !podeVoltar(); c.$("avancar").disabled = !podeAvancar(); };
-  c.ouvir(c.$("abrirMenu"), "click", () => menuAberto(!menu.aberto)); c.ouvir(c.$("voltar"), "click", voltar); c.ouvir(c.$("avancar"), "click", avancar);
+  c.ouvir(c.$("abrirMenu"), "click", () => alternar("interface.menu")); c.observar("interface.menu", () => c.$("abrirMenu").setAttribute("aria-expanded", String(!!ler("interface.menu")))); c.ouvir(c.$("voltar"), "click", voltar); c.ouvir(c.$("avancar"), "click", avancar);
   c.quando(naNavegacao, andou); andou();
 
   function preset() {

@@ -73,7 +73,8 @@
       while (!MOTOR.pronto) await espera(10);
       const { ir } = await import("/estado/navegacao.js");
       await document.fonts.ready; await espera(100);
-      { const m = E("abrirMenu"), gaveta = visivel(m); if (gaveta) m.click(); await espera(gaveta ? 220 : 0); anota("menu", [...confere(document.querySelector(".nav")), ...confereToque(document.querySelector(".nav"))]); if (gaveta) E("veu").click(); await espera(gaveta ? 220 : 0); }
+      if (visivel(E("abrirMenu"))) E("abrirMenu").click();      // aberto do começo ao fim: é quando as páginas têm menos espaço
+      anota("menu", [...confere(document.querySelector(".nav")), ...confereToque(document.querySelector(".nav"))]);
       anota("estrutura", [".topo", ".trans"].flatMap(s => [...confere(document.querySelector(s)), ...confereToque(document.querySelector(s))])); r.push(...confereListas(document.querySelector(".topo"), "barra"));
       const PAGINAS = ["palco", "timbre", "loops", "ritmo", "voz", "presets:todos", "presets:setups", "plugins", "biblioteca:loops", "biblioteca:gravadas", "biblioteca:musicas", "estudio", ...["audio", "transmissao", "desempenho", "atalhos", "interface", "sobre"].map(s => "ajustes:" + s), "ajuda", "mais"];
       for (const p of PAGINAS) {

@@ -31,6 +31,11 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
 - Ação que apaga ou restaura tem Desfazer no aviso (`avisar(texto, desfazer)`). Volume e nível sempre com o número ao lado.
 - Nada quebra de 360 × 640 a 2560 × 1440, deitado ou em pé: os tamanhos do `testar.py` são conferidos em todas as páginas.
 
+## Menu lateral (regra fixa do Ric)
+
+- Botão hambúrguer liga e desliga: um clique abre, o menu **fica aberto** ao lado da página, e outro clique no mesmo botão fecha. Nunca cobre a página, nunca fecha sozinho
+  e o botão não sai do lugar.
+
 ## Janelas flutuantes (regra fixa do Ric)
 
 - Toda janela flutuante (afinador, compensação de gravação e as próximas) abre **no centro da tela**, na horizontal e na vertical.
