@@ -34,6 +34,9 @@ export function latencia() {
   return { texto: ms + " ms", cor, nivel: T.ajustes.niveisDeLatencia[cor] };
 }
 
+// o microfone em uso, ou vazio
+export const microfone = () => aparelhos.vozEscolha === "auto" ? aparelhos.vozDetectada : aparelhos.vozEscolha;
+
 ouvir("dispositivos", d => { Object.assign(aparelhos, d); if (d.chamadaEscolha) mudar("transmissao.aparelho", d.chamadaEscolha); nosAparelhos.avisa(); });
 ouvir("status", d => { Object.assign(situacao, { cpu: 0, falhas: 0 }, d); naSituacao.avisa(); });
 ouvir("nivel", d => nosNiveis.avisa(d));

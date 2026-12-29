@@ -8,19 +8,20 @@ export const T = {
     diminuir: "Diminuir andamento", aumentar: "Aumentar andamento", bpm: n => Math.round(n) + " BPM", compasso: "Compasso e tempo", contagem: "Contagem", metronomo: "Metrônomo", bateria: "Bateria", master: "Master"
   },
   palco: { presets: "Presets", verTodos: "Ver todos", primeira: "Gravar loop", sobreAPrimeira: "A primeira gravação define a duração", pedais: "Pedais em uso", pedaleira: "Abrir pedaleira", faixas: "Ver loop", camada: "Gravar camada" },
-  timbre: { ativo: "Ativo", bypass: "Bypass", ativar: "Ativar", desativar: "Desativar", abrir: "Abrir", adicionar: "Adicionar pedal", incluir: "Adicionar", naCadeia: "Na cadeia", mais: "Mais pedais", restaurar: "Restaurar", remover: "Remover" },
+  timbre: { ativar: "Ativar", desativar: "Desativar", abrir: "Abrir", adicionar: "Adicionar pedal", incluir: "Adicionar", naCadeia: "Na cadeia", mais: "Mais pedais", restaurar: "Restaurar", remover: "Remover" },
   loop: {
-    atual: "Loop atual", semGravacao: "Sem gravações", resumo: (s, n) => `${s.toFixed(1).replace(".", ",").replace(",0", "")} s, ${n} ${n === 1 ? "faixa gravada" : "faixas gravadas"}`, porSalvar: "Não salvo",
+    atual: "Loop atual", semGravacao: "Sem gravações", nenhumAberto: "Nenhum loop aberto", resumo: (s, n) => `${s.toFixed(1).replace(".", ",").replace(",0", "")} s, ${n} ${n === 1 ? "faixa gravada" : "faixas gravadas"}`, porSalvar: "Não salvo",
     botoes: {
       contagem: ["Contagem", "Um compasso antes da gravação"], metronomo: ["Metrônomo", "Somente no monitor, fora da gravação"],
-      duracao: "Duração", desfazer: ["Desfazer"], gravadas: "Importar da biblioteca", novo: "Novo loop", exportar: "Exportar", adicionar: "Nova faixa"
+      duracao: "Duração", desfazer: ["Desfazer"], gravadas: "Importar da biblioteca", novo: "Novo loop", fechar: "Fechar loop", exportar: "Exportar", adicionar: "Nova faixa", adicionarVoz: "Faixa de voz"
     },
     exportar: { completo: "Loop completo", umArquivo: "Um arquivo WAV", separadas: "Faixas separadas", porFaixa: "Um arquivo WAV por faixa", arquivo: "Exportar loop", pasta: "Pasta de destino", pronto: nome => "Exportado: " + nome },
     estados: { vazia: "Vazia", contagem: "Contagem", aguardando: "Pronta para gravar", gravando: "Gravando", tocando: "Reproduzindo", parada: "Parada" },
     contando: n => "Contagem " + n,
     duracoes: n => n === 0 ? "Livre" : n === 1 ? "1 compasso" : `${n} compassos`, livre: "Encerramento manual", duracaoDefinida: "Definida pela primeira gravação",
     gravando: tempo => "Gravando " + tempo,
-    nomeDaFaixa: n => "Faixa " + n,
+    nomeDaFaixa: n => "Faixa " + n, nomeDaVoz: n => n === 1 ? "Voz" : "Voz " + n,
+    semMicrofone: "Nenhum microfone selecionado", abrirVoz: "Abrir Voz", microfoneEmMudo: "Microfone em mudo",
     removida: nome => `${nome} removida`, adicionada: nome => `${nome} adicionada`,
     semNome: "Informe o nome do loop",
     salvo: nome => `Loop "${nome}" salvo`, aberto: nome => `Loop "${nome}" aberto`,
@@ -72,10 +73,10 @@ export const T = {
     previa: { faixas: "Faixas", bateria: "Bateria", baixo: "Baixo", base: "Guitarra base", solo: "Solo", voz: "Voz", verso: "Verso", refrao: "Refrão", linha: "Linha de baixo" }
   },
   loops: {
-    sessao: "Última sessão", sessaoAnterior: "Sessão anterior",                      // também é o nome da pasta de cada uma: não mudar
-    recuperar: "Recuperar gravação", botaoRecuperar: "Recuperar", recuperada: "Gravação recuperada",
+    sessao: "Última sessão", sessaoAnterior: "Sessão anterior",                      // só o nome da pasta de cada uma, nunca aparece: não mudar
+    recuperada: "Gravação não salva da última sessão",
     exemplo: "Nome do loop", salvar: "Salvar loop", naoSalvar: "Não salvar", sobreONome: "O nome identifica o loop na Biblioteca", antesDeFechar: "O loop atual tem gravações não salvas", comoSalvar: "Grave um loop e selecione Salvar loop", botaoAbrir: "Abrir", dicaPorCima: "Pelas faixas atuais",
-    vazio: "Nenhum loop salvo", pasta: "Pasta", faixas: n => `${n} ${n === 1 ? "faixa" : "faixas"}`, abertoAgora: "Aberto agora", excluido: nome => `"${nome}" movido para a Lixeira`,
+    salvos: "Loops salvos", vazio: "Nenhum loop salvo", pasta: "Pasta", faixas: n => `${n} ${n === 1 ? "faixa" : "faixas"}`, abertoAgora: "Aberto agora", excluido: nome => `"${nome}" movido para a Lixeira`,
     trocar: nome => `Substituir "${nome}"?`, excluir: nome => `Excluir "${nome}"?`
   },
   gravadas: { vazio: "Nenhuma gravação salva", adicionar: "Adicionar", dicaAdicionar: "Adicionar ao loop atual" },
@@ -139,7 +140,9 @@ export const T = {
     assuntos: {
       guia: [
         { titulo: "Gravar um loop", vai: "loops", botao: "Abrir Loops", passos: ["Em Loops, selecione Gravar na faixa 1 e toque.", "Selecione Gravar novamente para encerrar. Esse ponto define a duração do loop. Com a Duração em compassos, a gravação é encerrada automaticamente.", "Grave as demais faixas. Todas têm a mesma duração e são reproduzidas juntas.", "Em uma faixa gravada, Gravar adiciona uma camada. Desfazer remove a última.", "Selecione Salvar loop e informe um nome. O loop salvo aparece na Biblioteca."] },
-        { titulo: "Montar a pedaleira", vai: "timbre", botao: "Abrir Timbre", passos: ["Em Timbre, selecione Adicionar pedal e escolha o efeito.", "Selecione o pedal na cadeia para ajustar os controles.", "O pisante liga e desliga o efeito.", "Nos botões giratórios, clique duplo restaura o valor, Shift reduz o passo do ajuste e o número pode ser digitado."] },
+        { titulo: "Gravar voz", vai: "loops", botao: "Abrir Loops", passos: ["Em Voz, selecione o microfone e confira o nível.", "Escolha os efeitos: Reverb, Harmonia e Efeito de voz entram na gravação. Para gravar sem reverb, selecione Desativado.", "Em Loops, selecione Faixa de voz e depois Gravar.", "Use fone de ouvido: com caixas de som, o microfone capta o loop."] },
+        { titulo: "Fechar o loop e abrir outro", vai: "loops", botao: "Abrir Loops", passos: ["Em Loops, selecione Fechar loop. Com gravações não salvas, o PowerLoop pergunta antes.", "Escolha um dos loops salvos ou selecione Novo loop."] },
+        { titulo: "Montar a pedaleira", vai: "timbre", botao: "Abrir Timbre", passos: ["Em Timbre, selecione Adicionar pedal e escolha o efeito.", "Selecione o pedal na cadeia para ajustar os controles. Amplificador abre os controles do amplificador.", "O pisante liga e desliga o efeito.", "Nos botões giratórios, clique duplo restaura o valor, Shift reduz o passo do ajuste e o número pode ser digitado."] },
         { titulo: "Baixar, ativar e desativar pedais", vai: "pedais:meus", botao: "Abrir Pedais", passos: ["Em Pedais, Catálogo, selecione Baixar no pacote ou no pedal avulso.", "Meus pedais mostra tudo o que está instalado, separado por pacote.", "A chave desativa um pedal ou o pacote inteiro: ele sai da cadeia, da lista Adicionar pedal e dos atalhos, sem ser removido.", "Remover retira o pacote do computador. Os presets que você alterou continuam na lista."] },
         { titulo: "Salvar e carregar presets", vai: "presets", botao: "Abrir Presets", passos: ["O preset guarda os pedais, o amplificador e o instrumento. Bateria, andamento e voz não mudam ao trocar de preset.", "Selecione Salvar preset para substituir o preset em uso ou salvar como novo. O ponto ao lado do nome indica alterações não salvas.", "Para carregar, selecione Carregar no cartão do preset.", "Os quatro primeiros presets têm atalho, de F1 a F4 no mapa padrão."] },
         { titulo: "Transmitir para Discord e OBS", vai: "ajustes:transmissao", botao: "Abrir Transmissão", passos: ["Em Configurações, Transmissão, selecione o dispositivo de um cabo virtual e ligue a chave.", "Selecione o conteúdo: instrumento, voz, loops e bateria.", "No outro programa, selecione o mesmo dispositivo como microfone.", "O metrônomo e a contagem são reproduzidos somente no monitor."] },

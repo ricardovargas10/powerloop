@@ -583,6 +583,7 @@ public:
     bool saveProject (const juce::File& folder, const juce::var& faixas, const juce::var& extra, const juce::var& ficha = {});
     bool comecaGuardar (const juce::File& folder, const juce::var& faixas, const juce::var& extra, const juce::var& ficha = {});
     int guardaUmPouco (double ms);
+    void paraDeGuardar()                  { guardando = nullptr; }
 
     // abre o loop salvo no lugar das faixas atuais; devolve a lista pra tela (so >= 0: lê o som só dessa faixa)
     juce::var loadProject (const juce::File& folder, int firstId, int so = -1);

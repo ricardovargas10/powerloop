@@ -1,7 +1,7 @@
 // Salvar preset e Salvar loop: substituir o que está em uso ou salvar como novo, sem sair da página. Sem nome, não salva.
 import { janela, topoDaJanela } from "./janela.js";
 import { predefinicoes, salvarSom, atualizarSom } from "../estado/predefinicoes.js";
-import { loops, salvarLoop, seguirSemSalvar, desistirDeFechar, fechandoLoop } from "../estado/salvos.js";
+import { loops, salvarLoop, naoSalvar, desistirDeFechar, fechandoLoop } from "../estado/salvos.js";
 import { fechar } from "../estado/janelas.js";
 import { T } from "../aparencia/textos.js";
 
@@ -33,7 +33,7 @@ ${novo("presetName", "presetAdd", P.exemplo)}` });
   return c;
 }
 
-// a mesma janela pergunta, antes de fechar um loop com gravações por salvar. Ela fecha quando o programa confirma que salvou
+// a mesma janela pede o nome antes de fechar um loop, ou o programa, com gravações por salvar. Ela fecha quando o programa confirma que salvou
 export function janelaSalvarLoop() {
   const c = janela({ nome: "salvarLoop", rotulo: L.salvar, classes: "sv-box", html: `
 ${topoDaJanela(L.salvar)}
@@ -43,7 +43,7 @@ ${novo("loopName", "loopAdd", L.exemplo)}
 <button class="bt liso sv-nao" data-e="loopNao">${L.naoSalvar}</button>` });
   const preparar = ligarNome(c, "loopName", "loopAdd", nome => salvarLoop(nome, false));
   c.ouvir(c.$("loopTrocar"), "click", () => salvarLoop(loops.aberto, true));
-  c.ouvir(c.$("loopNao"), "click", seguirSemSalvar);
+  c.ouvir(c.$("loopNao"), "click", naoSalvar);
   c.aoMostrar((aberta, estava) => {
     if (!aberta) return estava && desistirDeFechar();
     if (estava) return;

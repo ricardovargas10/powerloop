@@ -1,8 +1,9 @@
 // Página Biblioteca: só o que a pessoa salvou com nome. Loops salvos, as gravações de cada um e o lugar das músicas.
 import { componente } from "./componente.js";
-import { linha, vazio, quando, segundos, filtros, ligarBusca, marcarAbas } from "./linha.js";
+import { linha, vazio, segundos, filtros, ligarBusca, marcarAbas } from "./linha.js";
+import { loopSalvo } from "./loop-salvo.js";
 import { emBreve } from "./em-breve.js";
-import { loops, nosLoops, pedirLoops, salvarLoop, abrirLoop, renomearLoop, excluirLoop, antesDeFechar, porSalvar } from "../estado/salvos.js";
+import { loops, nosLoops, pedirLoops, salvarLoop, renomearLoop, excluirLoop, porSalvar } from "../estado/salvos.js";
 import { adicionarGravada, naFaixa, naLista } from "../estado/loop.js";
 import { abrir } from "../estado/janelas.js";
 import { nav, naNavegacao, ir } from "../estado/navegacao.js";
@@ -28,17 +29,10 @@ export function biblioteca() {
   let linhas = [];
 
   const montar = {
-    loops: () => loops.lista.filter(x => busca.acha(x.nome)).map(x => {
-      const aberto = x.nome === loops.aberto;
-      return linha({
-        nome: x.nome, detalhe: [L.faixas(x.faixas), segundos(x.seg)].filter(Boolean).join(", "), lado: aberto ? L.abertoAgora : quando(x.data), capa: "capa-loop", marcada: aberto,
-        acao: ["abrir", L.botaoAbrir, () => antesDeFechar(() => abrirLoop(x.nome))],
-        acoes: l => [
-          { titulo: G.substituir, sub: L.dicaPorCima, valor: () => l.confirmar(L.trocar(x.nome), G.substituir, () => salvarLoop(x.nome, true)) },
-          { titulo: G.renomear, valor: () => l.renomear(x.nome, v => renomearLoop(x.nome, v)) },
-          { titulo: G.excluir, perigo: true, valor: () => l.confirmar(L.excluir(x.nome), G.excluir, () => excluirLoop(x.nome)) }]
-      });
-    }),
+    loops: () => loops.lista.filter(x => busca.acha(x.nome)).map(x => loopSalvo(x, l => [
+      { titulo: G.substituir, sub: L.dicaPorCima, valor: () => l.confirmar(L.trocar(x.nome), G.substituir, () => salvarLoop(x.nome, true)) },
+      { titulo: G.renomear, valor: () => l.renomear(x.nome, v => renomearLoop(x.nome, v)) },
+      { titulo: G.excluir, perigo: true, valor: () => l.confirmar(L.excluir(x.nome), G.excluir, () => excluirLoop(x.nome)) }])),
     gravadas: () => loops.lista.flatMap(x => (x.gravadas || []).filter(f => busca.acha(f.nome, x.nome, INSTRUMENTOS[f.instrumento] || "")).map(f => linha({
       nome: f.nome, detalhe: [INSTRUMENTOS[f.instrumento] || INSTRUMENTOS[0], segundos(x.seg)].filter(Boolean).join(", "), lado: x.nome, capa: CAPAS[f.instrumento] || CAPAS[0],
       acao: ["adicionar", T.gravadas.adicionar, () => adicionarGravada(x.nome, f.indice), T.gravadas.dicaAdicionar]

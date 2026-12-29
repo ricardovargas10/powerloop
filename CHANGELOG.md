@@ -13,6 +13,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Ainda não lançado]
 
+## [0.6.2] - 2026-12-29
+
+### Novo
+- **Faixa de voz** na página Loops: grava o microfone com os efeitos da página Voz. No Palco, as faixas de voz aparecem depois da primeira gravação.
+- **Fechar loop**: mostra os loops salvos para abrir outro ou começar um novo.
+- **Nome antes de fechar o PowerLoop**: com gravações não salvas, a janela Salvar loop abre antes de encerrar.
+- **Aviso de microfone** ausente ou em mudo ao gravar voz ou violão.
+
+### Alterado
+- **Timbre**: a cadeia mostra somente os pedais. O amplificador abre pelo botão Amplificador.
+- **Reverb da voz** como opção, Desativado ou Ativado, ao lado de Harmonia e Efeito de voz.
+- **Gravação não salva** após uma interrupção: volta aberta na próxima vez, pronta para receber um nome.
+
+### Removido
+- **Recuperar gravação** na página Loops. Nenhuma gravação fica na lista sem nome.
+
 ## [0.6.1] - 2026-12-25
 
 ### Novo

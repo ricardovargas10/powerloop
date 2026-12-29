@@ -1,9 +1,12 @@
 // Loop station: as faixas, o marcador de tempo e os comandos. O som fica no motor; aqui fica o que as telas mostram.
 import { cmd, ouvir } from "./ponte.js";
-import { ler, receber } from "./estado.js";
+import { ler, mudar, receber } from "./estado.js";
 import { sinal } from "./sinal.js";
 import { avisar } from "./janelas.js";
 import { posicaoNoLoop, posicaoNaGravacao } from "./corte.js";
+import { INSTRUMENTO_VOZ } from "./parametros.js";
+import { microfone } from "./aparelhos.js";
+import { ir } from "./navegacao.js";
 import { T } from "../aparencia/textos.js";
 
 export const loop = {
@@ -33,14 +36,16 @@ function criar(d) {
     estado: "vazia", gravado: 0, contagem: 0, reservada: false, onda: null, detalhe: null, corte: { ini: 0, fim: 1, aparos: [], total: 0 }, ajustando: false };
 }
 
-export function novaFaixa() {
-  const f = criar({});
+export function novaFaixa(dados = {}) {
+  const f = criar(dados);
   loop.faixas.push(f);
   cmd("faixa.nova", { id: f.id });
+  if (dados.instrumento !== undefined) cmd("faixa.instrumento", { id: f.id, v: f.inst });
   cmd("faixa.vol", { id: f.id, v: f.vol });
   renumera();
   return f;
 }
+export const novaFaixaDeVoz = () => novaFaixa({ instrumento: INSTRUMENTO_VOZ, nome: T.loop.nomeDaVoz(loop.faixas.filter(f => f.inst === INSTRUMENTO_VOZ).length + 1) });
 export function removerFaixa(f) {
   const i = loop.faixas.indexOf(f);
   loop.faixas.splice(i, 1);
@@ -66,8 +71,17 @@ export function mudarVolume(f, v) {
   if (!envios.has(f.id)) envios.set(f.id, setTimeout(() => { envios.delete(f.id); cmd("faixa.vol", { id: f.id, v: f.vol }); }, 15));
 }
 
+// voz e violão entram pelo microfone: sem ele, ou com a voz em mudo, a gravação sairia vazia
+function microfonePronto(f) {
+  if (f.inst < 2) return true;
+  if (!microfone()) avisar(T.loop.semMicrofone, () => ir("voz"), null, T.loop.abrirVoz);
+  else if (f.inst === INSTRUMENTO_VOZ && ler("voz.mudo")) avisar(T.loop.microfoneEmMudo, () => mudar("voz.mudo", 0), null, T.timbre.ativar);
+  else return true;
+  return false;
+}
 // Rec: manda junto a hora em que o botão foi apertado, para o loop fechar nesse ponto
 export function gravar(f, e) {
+  if (!armada(f) && !microfonePronto(f)) return;
   loop.ultima = f.id;
   cmd("faixa.rec", { id: f.id, quando: Math.round(Date.now() - (e ? performance.now() - e.timeStamp : 0)) });
 }

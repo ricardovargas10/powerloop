@@ -54,11 +54,13 @@ export const AMPLIFICADOR = [["ganho", "Ganho", 62], ["grave", "Grave", 55], ["m
 export const VOZ = {
   controles: [["limpeza", "Redução de ruído", 50], ["compressor", "Compressão", 45], ["grave", "Grave", 50], ["médio", "Médio", 50], ["agudo", "Agudo", 55], ["reverb", "Reverb", 30], ["eco", "Eco", 10], ["volume", "Volume", 75]],
   dobra: ["dobra", "Quantidade", 35],
+  reverb: ["Desativado", "Ativado"],
   harmonia: ["Desativada", "3ª", "5ª", "Oitava"],
   zoeira: ["Nenhum", "Rádio", "Megafone", "Robô", "Grave", "Agudo"]
 };
 
 export const INSTRUMENTOS = ["Guitarra", "Baixo", "Violão", "Voz"];      // a Voz existe só como instrumento de faixa
+export const INSTRUMENTO_VOZ = 3;
 
 // bateria: 16 passos de bumbo, caixa e chimbal
 export const PECAS_DA_BATERIA = ["Bumbo", "Caixa", "Chimbal"];

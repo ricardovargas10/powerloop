@@ -8,7 +8,7 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
   const valor = p => $(`.knob[data-p="${p}"] .k-val`).textContent;
   window.addEventListener("error", e => falhas.push("erro: " + e.message));
   try {
-    ok("a tela montou", await ate(() => $$(".track").length === 4 && $$(".knob .k-val").length > 38), $$(".knob .k-val").length);
+    ok("a tela montou", await ate(() => $$(".track").length > 1 && $$(".knob .k-val").length > 38), $$(".knob .k-val").length);
     ok("versão nos Ajustes", /PowerLoop \d+\.\d+/.test(E("versao").textContent), E("versao").textContent); ok("a letra do programa", (await document.fonts.load("16px Geist")).length === 1 && document.fonts.check("16px Geist"));
     const vai = p => $(`.nav [data-ir="${p}"]`).click();
     if (VEZ === 1) {
@@ -32,6 +32,9 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       E("abrirSincronia").click(); E("sincronia").querySelector('[data-linha="guitarra"] [data-passo="1"]').click();
       ok("ajuste da sincronia", await ate(() => E("sincronia").querySelector(".sc-valor").textContent === "+1 ms"), E("sincronia").querySelector(".sc-valor").textContent);
       E("calibrar").click(); ok("calibração sem sinal", await ate(() => E("recado").textContent.length > 5), E("recado").textContent);
+    } else if (VEZ === 4) {
+      ok("a gravação por salvar voltou", await ate(() => $$(".track").length === 2 && !E("loopPorSalvar").hidden)); const pediu = await ate(() => !E("salvarLoop").hidden) || await ate(() => !E("salvarLoop").hidden); ok("o X da janela pede o nome", pediu);
+      if (pediu && !falhas.length) { await new Promise(r => setTimeout(r, 1500)); E("loopNao").click(); await new Promise(r => setTimeout(r, 4000)); ok("não fechou depois da resposta", false); }
     } else if (VEZ === 3) {
       ok("o som ligou", await ate(() => /\d+ ms|instrumento|desativada/i.test(E("latencia").textContent)), E("latencia").textContent);
       ok("tem saída", E("ddSaida").textContent.length > 3, E("ddSaida").textContent);
@@ -40,15 +43,11 @@ if (VEZ === 1) window.dispatchEvent(new ErrorEvent("error", { message: "erro de 
       ok("Fuzz ligado", $(".tablado .p-fuzz").classList.contains("on")); ok("preset em uso", E("presetNome").textContent.startsWith("Do teste"), E("presetNome").textContent); ok("andamento", E("bpm").textContent === "93", E("bpm").textContent);
       ok("Master", +E("volGeral").value === 35, E("volGeral").value); ok("preset", E("presetList").textContent.includes("Do teste"), E("presetList").textContent);
       const cadeia = $$('[data-e="cadeia"] .mini-nome').map(e => e.textContent).join(", "); ok("cadeia salva", cadeia === "Noise Gate, Fuzz, Distorção, Chorus, Delay, Reverb", cadeia);
-      ok("começa sem loop", $$(".track").length === 4);
-      $('[data-ir="biblioteca"]').click(); ok("a cópia da sessão fica fora da Biblioteca", await ate(() => $$('[data-e="loopList"] .m-row').length === 5 && $$('[data-e="sessoesList"] .m-row').length >= 1), $$('[data-e="loopList"] .m-row').length);
-      const sessao = $$('[data-e="sessoesList"] .m-row').find(l => l.textContent.includes("Última sessão")); ok("última sessão na lista", sessao && sessao.textContent.includes("3 faixas"), $$('[data-e="loopList"] .m-row').length);
-      if (sessao) {
-        $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes("0.2.11 loop")).querySelector('[data-a="abrir"]').click(); await ate(() => $$(".track").length === 2); await new Promise(r => setTimeout(r, 2600)); $$(".track .b-mute")[0].click(); await new Promise(r => setTimeout(r, 3200));
-        E("btnNovo").click(); ok("pergunta antes de fechar", !E("salvarLoop").hidden); E("loopNao").click(); ok("loop novo", await ate(() => $$(".track").length === 4 && $$(".track").every(t => t.dataset.estado === "vazia") && E("loopResumo").textContent === "Sem gravações"), E("loopResumo").textContent);
-        await new Promise(r => setTimeout(r, 2600)); $('[data-ir="biblioteca"]').click();
-        ok("loop novo mantém a última sessão", await ate(() => $$('[data-e="sessoesList"] .m-row').some(l => l.textContent.includes("Última sessão") && l.textContent.includes("2 faixas"))), $$('[data-e="sessoesList"] .m-row').map(l => l.textContent.trim().slice(0, 40)).join(" | "));
-      }
+      ok("a gravação por salvar volta aberta", await ate(() => $$(".track").length === 3 && $$(".track").every(t => t.dataset.estado !== "vazia") && !E("loopPorSalvar").hidden), $$(".track").length); ok("sem sair da página inicial", !$('[data-pagina="palco"]').hidden && /não salva/.test(E("toast").textContent), E("toast").textContent);
+      $('[data-ir="biblioteca"]').click(); ok("a cópia da sessão fica fora da Biblioteca", await ate(() => $$('[data-e="loopList"] .m-row').length === 5), $$('[data-e="loopList"] .m-row').length);
+      const espere = ms => new Promise(r => setTimeout(r, ms)), abre = async nome => { $('[data-ir="biblioteca"]').click(); $$('[data-e="loopList"] .m-row').find(l => l.textContent.includes(nome)).querySelector('[data-a="abrir"]').click(); };
+      await abre("0.2.11 loop"); ok("pergunta antes de abrir outro", !E("salvarLoop").hidden); E("loopNao").click(); ok("abriu o outro", await ate(() => $$(".track").length === 2 && $$(".track .wave > svg").length === 2)); await espere(2600); E("btnNovo").click(); ok("sem mudança, não pergunta", E("salvarLoop").hidden && await ate(() => E("loopResumo").textContent === "Sem gravações"), E("loopResumo").textContent);
+      await abre("0.2.11 loop"); ok("abriu de novo", await ate(() => $$(".track").length === 2 && $$(".track .wave > svg").length === 2)); $$(".track .b-mute")[0].click(); await espere(3200);      // fica por salvar: a cópia tem que estar pronta
       const diz = texto => ate(() => texto.test(E("toast").textContent)), nomes = () => $$('[data-e="presetList"] .cartao').map(e => e.getAttribute("aria-label")).join("|"), eram = nomes(), quantos = $$('[data-e="loopList"] .m-row').length, naAba = s => $('[data-secao="sobre"] ' + s);
       E("salvarDiagnostico").click(); ok("salva o diagnóstico, na janela do Windows", await diz(/Exportado: PowerLoop diagnóstico .*\.txt/), E("toast").textContent);
       E("exportarBackup").click(); ok("exporta o backup, na janela do Windows", await diz(/Exportado: PowerLoop \d{4}-\d\d-\d\d\.powerbackup/), E("toast").textContent);

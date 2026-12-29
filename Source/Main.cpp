@@ -173,6 +173,7 @@ private:
             };
             globais.definir (value);
         }
+        else if (action == "programa.fechar") { if ((bool) value) juce::JUCEApplication::getInstance()->systemRequestedQuit(); else pediuParaFechar = false; }
         else if (action == "telaCheia")     setTelaCheia (value.isBool() ? (bool) value : ! telaCheiaAgora());
     }
 
@@ -235,6 +236,16 @@ private:
             sendLoopList();
         }
         else if (action == "loop.guardar")       { guardarSessao (value); return true; }
+        else if (action == "loop.descartar")
+        {
+            // as cópias de segurança: a gravação já ganhou um nome (some) ou a pessoa não quis salvar (Lixeira)
+            if (fazendo.isNotEmpty()) return true;
+            g.paraDeGuardar();
+            for (int i = 0; i < value["nomes"].size(); ++i)
+                if (auto pasta = loopsFolder().getChildFile (cleanName (value["nomes"][i].toString())); pasta.isDirectory() && pasta.isAChildOf (loopsFolder()))
+                    (bool) value["lixeira"] && teste.isEmpty() ? pasta.moveToTrash() : pasta.deleteRecursively();
+            sendLoopList();
+        }
         else if (action == "loop.exportar")      { exportar (value); return true; }
         else if (action == "loop.abrir")
         {
@@ -319,6 +330,15 @@ public:
 
     // ----- tela cheia -----
     juce::File windowFile() const   { return dados.app.getChildFile ("tela-cheia.txt"); }
+    // O X da janela: com um loop gravado, a tela decide; por salvar, ela pede o nome. O segundo X fecha direto (a cópia de segurança volta na próxima vez)
+    bool perguntarAntesDeFechar()
+    {
+        if (pediuParaFechar || ! engine.groove.hasAudio()) return false;
+        pediuParaFechar = true;
+        browser.emitEventIfBrowserIsVisible ("fechar", {});
+        return true;
+    }
+
     bool telaCheiaSalva() const     { return windowFile().loadFileAsString().trim() == "1"; }
 
     bool telaCheiaAgora()
@@ -688,7 +708,7 @@ private:
     juce::WebBrowserComponent browser { makeOptions() };
     AtalhosGlobais globais;   // depois do browser: para antes dele ao fechar
     int ticks = 0;
-    bool sessaoComecou = false;
+    bool sessaoComecou = false, pediuParaFechar = false;
     juce::File pastaEscolhida;                         // a última, nas janelas de abrir e salvar, enquanto o programa está aberto
     std::unique_ptr<juce::FileChooser> seletor;
 
@@ -813,6 +833,8 @@ public:
 
         void closeButtonPressed() override
         {
+            if (isMinimised()) setMinimised (false);
+            if (auto* c = dynamic_cast<MainComponent*> (getContentComponent()); c != nullptr && c->perguntarAntesDeFechar()) return;
             JUCEApplication::getInstance()->systemRequestedQuit();
         }
 

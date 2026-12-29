@@ -42,7 +42,10 @@ segue o padrão de software comercial de áudio (Ableton, Logic, Pro Tools, Stea
   no Palco sem outra coisa sair.
 - **Pedais:** `estado/colecao.js` diz de qual pacote é cada pedal e se está ativo; `ativarPedal` e `ativarPacote`, em `estado/plugins.js`, mudam. Desativado, o pedal sai da
   cadeia, da lista Adicionar pedal e dos atalhos, e continua instalado.
-- **Biblioteca:** só entra o que a pessoa salvou com nome. A cópia automática ("Última sessão") fica em Recuperar gravação, na página Loops.
+- **Nada sem nome (Ric, 29/12/2026):** nenhuma lista mostra gravação sem um nome dado pela pessoa. Novo loop, Fechar loop, Abrir e o X da janela pedem o nome antes
+  (`antesDeFechar`, em `estado/salvos.js`); Não salvar manda a cópia de segurança para a Lixeira. Se o programa cair, a gravação volta aberta, por salvar.
+- **Timbre:** a cadeia só tem pedais. O amplificador abre pelo botão Amplificador, nunca na fila.
+- **Biblioteca:** só entra o que a pessoa salvou com nome.
 - **Menu:** Palco; Timbre, Pedais, Presets; Loops, Ritmo, Voz; Estúdio, Biblioteca.
 
 ## Janelas flutuantes (regra fixa do Ric)
@@ -76,6 +79,8 @@ pedais fica no `Corrente.h`. O motor não sabe nada da tela.
 ## Testes
 
 - `python testes/testar.py` antes de publicar (o `publicar.py` roda sozinho e para se algo falhar).
+- **Teste nunca aparece na tela (Ric, 29/12/2026):** tudo o que abre janela roda em uma área de trabalho separada, por `testes/escondido.py` (o `testar.py` já usa). Programa avulso: `python testes/escondido.py <comando>`.
+  Lá o Windows não aceita teclas simuladas: o teste do atalho global confere só o registro.
 - `node testes/launcher.mjs` testa o launcher; o `publicar.py --launcher` roda sozinho. O launcher usa as cores, a letra, os botões e os ícones de `ui/`.
 - Mudança visual ou de som feita de propósito: conferir e gravar a referência nova com `--aceitar`.
 

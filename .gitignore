@@ -6,3 +6,4 @@ dist/
 
 # baixados pelo preparar.ps1 (não vão pro GitHub)
 libs/Microsoft.Web.WebView2.*/
+__pycache__/

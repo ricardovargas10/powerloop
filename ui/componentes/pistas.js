@@ -1,4 +1,4 @@
-// Palco, na ordem de uso: presets, pedais da cadeia e as faixas do loop. Das faixas vazias, só a próxima aparece.
+// Palco, na ordem de uso: presets, pedais da cadeia e as faixas do loop. Das faixas vazias, só a próxima e as de voz aparecem.
 import { componente, esc, tecla, marcaDeAlterado } from "./componente.js";
 import { miniatura } from "./pedal.js";
 import { desenharOnda } from "./onda.js";
@@ -6,7 +6,7 @@ import { icone, trocarIcone } from "./icones.js";
 import { pressionado } from "./controles.js";
 import { tempo } from "./faixa.js";
 import { ler } from "../estado/estado.js";
-import { INSTRUMENTOS } from "../estado/parametros.js";
+import { INSTRUMENTOS, INSTRUMENTO_VOZ } from "../estado/parametros.js";
 import { pedalDe } from "../estado/cadeia.js";
 import { loop, armada, naLista, naFaixa, noTransporte, noMarcador, gravar, mudarMudo, novaFaixa } from "../estado/loop.js";
 import { predefinicoes, nasPredefinicoes, naAlteracao, usar } from "../estado/predefinicoes.js";
@@ -80,23 +80,24 @@ export function pistasDoPalco() {
   const c = componente(bloco("", "nomeDoLoop", P.faixas, "loops", `<div class="pistas" data-e="pistas"></div>`, `<button class="s atalho-da-pagina salva" data-e="palcoSalvar" hidden>${T.loops.salvar}</button>`)), caixa = c.$("pistas"), minhas = new Map();
   c.el.setAttribute("aria-label", T.paginas.loops);
   const nova = componente(`<button class="pista vago">${icone("somar")}<span>${L.botoes.adicionar}</span></button>`);
-  c.usar(nova); c.ouvir(nova.el, "click", novaFaixa);
+  c.usar(nova); c.ouvir(nova.el, "click", () => novaFaixa());
   function montar() {
     for (const [f, x] of minhas) if (!loop.faixas.includes(f)) { x.remover(); minhas.delete(f); }
     loop.faixas.forEach(f => { if (!minhas.has(f)) minhas.set(f, pista(f)); });
     mostrar();
   }
   function mostrar() {
-    const proxima = loop.faixas.find(f => f.estado === "vazia"), a_vista = [...loop.faixas.filter(f => f.estado !== "vazia" || f === proxima).map(f => minhas.get(f).el), ...(proxima ? [] : [nova.el])];
+    const proxima = loop.faixas.find(f => f.estado === "vazia"), gravou = loop.faixas.some(f => f.estado !== "vazia");
+    const a_vista = [...loop.faixas.filter(f => f.estado !== "vazia" || f === proxima || (gravou && f.inst === INSTRUMENTO_VOZ)).map(f => minhas.get(f).el), ...(proxima ? [] : [nova.el])];
     a_vista.forEach((el, i) => { if (caixa.children[i] !== el) caixa.insertBefore(el, caixa.children[i] || null); });      // o que já está no lugar não é tocado: pode estar sendo pressionado
     while (caixa.children.length > a_vista.length) caixa.lastElementChild.remove();
-    caixa.classList.toggle("primeira", loop.faixas.length > 0 && loop.faixas.every(f => f.estado === "vazia"));
+    caixa.classList.toggle("primeira", loop.faixas.length > 0 && !gravou);
     nome();
   }
   const nome = () => { c.$("nomeDoLoop").textContent = loops.aberto || L.atual; c.$("palcoSalvar").hidden = !porSalvar() || loop.faixas.some(armada); };
   c.ouvir(c.$("palcoSalvar"), "click", () => abrir("salvarLoop"));
   const marcar = () => { caixa.classList.toggle("com-loop", loop.existe); caixa.style.setProperty("--pos", loop.pos); };
-  c.quando(naLista, montar); c.quando(nosLoops, nome); c.quando(noMarcador, marcar); c.quando(naFaixa, (f, qual) => { if (qual === "estado") mostrar(); });
+  c.quando(naLista, montar); c.quando(nosLoops, nome); c.quando(noMarcador, marcar); c.quando(naFaixa, (f, qual) => { if (qual === "estado" || qual === "dados") mostrar(); });
   c.aoRemover(() => minhas.forEach(x => x.remover()));
   irAoClicar(c); montar(); marcar();
   return c;

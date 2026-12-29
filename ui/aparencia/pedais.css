@@ -71,10 +71,6 @@
 .cadeia { display: flex; gap: 12px; overflow-x: auto; padding: 0 0 14px; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 .cadeia > * { flex: 1 0 128px; }
 .cadeia .sel { outline: 3px solid var(--texto); outline-offset: -3px; }
-.elo-amp { border-radius: 12px; min-height: 124px; padding: 14px; background: var(--amp); color: var(--branco); display: flex; flex-direction: column; justify-content: space-between; }
-.elo-amp.bass { background: var(--amp-baixo); }
-.elo-amp.off { background: var(--painel); color: var(--texto-3); }
-.elo-amp .estado { font-size: var(--letra-dica); }
 .duas { display: grid; grid-template-columns: minmax(0,1fr) 384px; gap: 24px; align-items: start; }
 .tablado { position: relative; border-radius: var(--canto-janela); padding: 30px 30px 34px; overflow: hidden; background: repeating-linear-gradient(180deg, transparent 0 84px, var(--trilho-fenda) 84px 98px), linear-gradient(180deg, var(--trilho-1), var(--trilho-2)); box-shadow: inset 0 2px 18px rgba(0,0,0,.7); }
 .cabo { position: absolute; top: 159px; height: 14px; width: calc(50% - 198px); border-radius: 7px; background: linear-gradient(var(--cabo-claro), var(--cabo) 40%, var(--trilho-fenda)); box-shadow: 0 10px 10px rgba(0,0,0,.55); }
@@ -83,6 +79,7 @@
 .cabo.c-e::after { right: -4px; }
 .cabo.c-d { right: 0; }
 .cabo.c-d::after { left: -4px; }
+.do-amp { position: absolute; right: 16px; top: 16px; z-index: 2; }
 .do-pedal { position: absolute; right: 16px; bottom: 16px; z-index: 2; display: flex; flex-direction: column; gap: 8px; }
 .do-pedal .bt { justify-content: flex-start; }
 .lista-de-pedais .t2 { margin-bottom: 12px; }
@@ -100,8 +97,9 @@
 @container app (max-height: 890px) and (min-width: 641px) {
   .timbre { gap: 10px; }
   .cadeia { padding-bottom: 8px; }
-  .cadeia .mini, .elo-amp { min-height: 100px; }
+  .cadeia .mini { min-height: 100px; }
   .cadeia .mini { padding: 10px 10px 12px; }
+  .do-amp { top: 12px; }
   .tablado { padding: 14px 24px 18px; }
   .cabo { top: 107px; }
   .pedal { min-height: 380px; padding: 26px 22px 20px; gap: 10px; }
@@ -119,7 +117,7 @@
   .duas { grid-template-columns: minmax(0,1fr); }
   .grupos { columns: 190px; column-gap: 20px; }
 }
-@container corpo (max-width: 760px) { .cabo { width: calc(50% - 190px); } .tablado { display: flex; flex-direction: column; } .do-pedal { order: 1; position: static; flex-direction: row; justify-content: center; margin-top: 26px; } }
+@container corpo (max-width: 760px) { .cabo { width: calc(50% - 190px); } .tablado { display: flex; flex-direction: column; } .do-pedal { order: 1; position: static; flex-direction: row; justify-content: center; margin-top: 26px; } .do-amp { order: 2; position: static; align-self: center; margin-top: 8px; } }
 @container corpo (max-width: 480px) {
   .tablado { padding: 18px 16px; }
   .pedal { padding: 36px 14px 24px; min-height: 0; }

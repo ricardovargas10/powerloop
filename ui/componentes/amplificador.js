@@ -16,7 +16,7 @@ const html = () => `
     <button class="chave" role="switch" data-e="ampPower" aria-label="${A.ligar}"></button>
   </div>
   <div class="giros">${AMPLIFICADOR.map(([c, nome]) => giratorio("amp." + c, nome, "knob arco")).join("")}</div>
-  <div class="linha entre fim"><div class="falantes" aria-hidden="true"><i class="speaker"><b></b></i><i class="speaker"><b></b></i></div><button class="bt sobre-cor" data-e="ampRestaurar">${icone("restaurar")}${T.timbre.restaurar}</button></div>
+  <div class="linha entre quebra fim"><div class="falantes" aria-hidden="true"><i class="speaker"><b></b></i><i class="speaker"><b></b></i></div><div class="linha" data-e="ampAcoes"><button class="bt sobre-cor" data-e="ampRestaurar">${icone("restaurar")}${T.timbre.restaurar}</button></div></div>
 </article>`;
 
 export function amplificador() {

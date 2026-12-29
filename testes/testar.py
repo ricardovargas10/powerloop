@@ -15,6 +15,7 @@ O que confere:
     imagem   a tela principal e as janelas, comparadas com a referência
 
 Usa o Edge sem janela e o Pillow (pip install pillow). Nada do que está salvo no PC é lido ou alterado.
+Tudo roda em uma área de trabalho separada (escondido.py): nenhuma janela aparece na tela nem pega o teclado.
 """
 import ctypes
 import hashlib
@@ -30,6 +31,8 @@ import threading
 import time
 import wave
 import zipfile
+
+from escondido import esconder
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -168,7 +171,7 @@ def testar_programa(exe, tmp):
     with open(os.path.join(pasta, "dados", "atalhos.json"), "w") as f:
         f.write('{"play1": "KeyQ"}')
 
-    def rodar(vez):
+    def rodar(vez, abrir=lambda linha: subprocess.run(linha, timeout=40)):
         r = os.path.join(pasta, "resultado.txt")
         if os.path.isfile(r):
             os.remove(r)
@@ -178,7 +181,7 @@ def testar_programa(exe, tmp):
         with open(os.path.join(pasta, "roteiro.js"), "w", encoding="utf-8") as f:
             f.write(js)
         try:
-            subprocess.run(f'"{exe}" --teste-tela "{pasta}"', timeout=40)
+            abrir(f'"{exe}" --teste-tela "{pasta}"')
         except subprocess.TimeoutExpired:
             return ["o programa não fechou"]
         return json.loads(open(r, encoding="utf-8-sig").read()) if os.path.isfile(r) and open(r, encoding="utf-8-sig").read(1) == "[" else ["sem resultado"]
@@ -214,9 +217,29 @@ def testar_programa(exe, tmp):
     def faixas(nome):
         p = os.path.join(pasta, "Loops", nome, "projeto.json")
         return [f.get("mudo") for f in json.load(open(p, encoding="utf-8"))["faixas"] if f.get("arquivo") and os.path.getsize(os.path.join(pasta, "Loops", nome, f["arquivo"])) > 1000] if os.path.isfile(p) else None
-    confere("sessão guardada sozinha, e a anterior mantida", (faixas("Última sessão"), faixas("Sessão anterior")) == ([True, False], [False, True, False]), f"{faixas('Última sessão')} {faixas('Sessão anterior')}")
-    fichas = [json.load(open(os.path.join(pasta, "Loops", n, "projeto.json"), encoding="utf-8")) for n in ("Última sessão", "Sessão anterior")]
-    confere("loops salvos com identificação e hora", len({f.get("id") for f in fichas}) == 2 and all(re.fullmatch(r"[0-9a-f-]{36}", f.get("id") or "") and abs(f.get("salvo", 0) / 1000 - time.time()) < 600 for f in fichas), str([(f.get("id"), f.get("salvo")) for f in fichas]))
+    confere("gravação por salvar guardada sozinha, uma só", (faixas("Última sessão"), faixas("Sessão anterior")) == ([True, False], None), f"{faixas('Última sessão')} {faixas('Sessão anterior')}")
+    fichas = [json.load(open(os.path.join(pasta, "Loops", n, "projeto.json"), encoding="utf-8")) for n in ("Última sessão",)]
+    confere("loops salvos com identificação e hora", all(re.fullmatch(r"[0-9a-f-]{36}", f.get("id") or "") and abs(f.get("salvo", 0) / 1000 - time.time()) < 600 for f in fichas), str([(f.get("id"), f.get("salvo")) for f in fichas]))
+    depois_do_x = []
+
+    def com_x(linha):      # WM_CLOSE na janela do teste, como o X. A tela pergunta, o roteiro responde Não salvar e o programa fecha
+        p, u, dono = subprocess.Popen(linha), ctypes.windll.user32, ctypes.c_ulong()
+
+        def olha(janela, _):
+            u.GetWindowThreadProcessId(ctypes.c_void_p(janela), ctypes.byref(dono))
+            titulo = ctypes.create_unicode_buffer(64)
+            u.GetWindowTextW(ctypes.c_void_p(janela), titulo, 64)
+            if dono.value == p.pid and titulo.value == "PowerLoop" and u.IsWindowVisible(ctypes.c_void_p(janela)):
+                u.PostMessageW(ctypes.c_void_p(janela), 0x0010, None, None)
+            return True
+        time.sleep(5)
+        u.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)(olha), None)
+        time.sleep(1)
+        depois_do_x.append(p.poll() is None)
+        p.wait(40)
+    rodar(4, com_x)
+    r = os.path.join(pasta, "resultado.txt")
+    confere("fechar no X: pede o nome, e Não salvar fecha sem deixar cópia", depois_do_x == [True] and not os.path.isfile(r) and faixas("Última sessão") is None, f"aberto depois do X: {depois_do_x}, cópia {faixas('Última sessão')}, " + (open(r, encoding="utf-8-sig").read()[:200] if os.path.isfile(r) else ""))
     reg = os.path.join(pasta, "registro.txt")
     linhas = open(reg, encoding="utf-8-sig").read().splitlines() if os.path.isfile(reg) else []
     falta = [x for x in (f"PowerLoop {versao()} aberto", "PowerLoop fechado", "Tela: erro de teste (teste.js:7)", "Som ligado: ") if not any(x in y for y in linhas)]
@@ -442,6 +465,7 @@ def opcao(nome):
 
 
 def main():
+    esconder()
     aceitar.update(x for x in opcao("--aceitar").split(",") if x)
     so = set(x for x in opcao("--so").split(",") if x) or {"som", "tela", "imagem"}
     if (aceitar - {"som", "imagem", "tudo"}) or (so - {"som", "tela", "imagem"}):
